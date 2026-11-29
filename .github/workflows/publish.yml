@@ -47,7 +47,7 @@ jobs:
           # Only a missing catalog (the first publish) counts as serial 0; any other failure stops here.
           code=$(curl -sS -o live.json -w '%{http_code}' "$CATALOG_URL")
           case "$code" in
-            200) live=$(jq -er '.serial | select(type == "number")' live.json) ;;
+            200) live=$(jq -er '.serial | select(type == "number" and . == floor and . > 0)' live.json) ;;
             404) live=0 ;;
             *) echo "cannot read the published catalog: HTTP $code" >&2; exit 1 ;;
           esac

@@ -33,4 +33,10 @@ No other files are allowed in an add-on directory. Top-level files such as this 
 
 ## Publishing
 
-Every push to `main` validates the catalog again, then writes `catalog.json`: each file's path, size and SHA-256, plus a serial that only goes up. It signs that file into `catalog.json.sig` and publishes both, with the add-on files, to GitHub Pages. The signing key is available only to the `catalog-signing` environment on `main`. Appliances refuse an index whose signature doesn't verify, whose serial is lower than the one they already hold, or that lists a file whose hash doesn't match.
+Every push to `main` publishes the catalog in three jobs:
+
+1. **Build:** validates the catalog with `andaru-addon-lint` and writes `catalog.json`, which lists each file's path, size and SHA-256. Its serial is the commit time, and the job refuses a serial that is not above the one already published, so re-running an older run cannot roll appliances back. This job has no access to the signing key.
+2. **Sign:** runs in the `catalog-signing` environment, which only `main` can use. It checks every file against `catalog.json` with `sha256sum` and `jq` alone, then signs the index into `catalog.json.sig` with `openssl`.
+3. **Deploy:** publishes the signed site to GitHub Pages at <https://addons.andaru.io/>.
+
+Appliances refuse an index whose signature does not verify, whose serial is lower than the one they already hold, or that lists a file whose hash does not match.

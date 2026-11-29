@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 38">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2b2b"/>
+      <stop offset="1" stop-color="#1a1a1a"/>
+    </linearGradient>
+  </defs>
+  <rect width="38" height="38" rx="8.55" fill="url(#tile)"/>
+  <g fill="#ffffff">
+    <circle opacity="0.4" cx="10.9243" cy="10.9243" r="2.69191"/>
+    <circle opacity="0.4" cx="19.0000" cy="10.9243" r="2.69191"/>
+    <circle opacity="0.4" cx="27.0757" cy="10.9243" r="2.69191"/>
+    <circle cx="10.9243" cy="19.0001" r="2.69191"/>
+    <circle cx="19.0000" cy="19.0001" r="2.69191"/>
+    <circle cx="27.0757" cy="19.0001" r="2.69191"/>
+    <circle opacity="0.4" cx="10.9243" cy="27.0758" r="2.69191"/>
+    <circle cx="19.0000" cy="27.0758" r="2.69191"/>
+    <circle opacity="0.4" cx="27.0757" cy="27.0758" r="2.69191"/>
+  </g>
+</svg>

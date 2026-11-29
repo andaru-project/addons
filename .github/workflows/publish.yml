@@ -1,0 +1,124 @@
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Pin to a reviewed Andaru commit: this tool writes the index that the next job signs.
+  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@b119f7f6b27273cb0e754e7408e8e30fe66df766 # andaru#275
+  CATALOG_URL: https://addons.andaru.io/catalog.json
+
+jobs:
+  build:
+    name: build index
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Collect add-ons
+        run: |
+          mkdir site
+          for d in */; do if [ -f "$d/manifest.json" ]; then cp -R "$d" site/; fi; done
+
+      # The serial is the published commit's time, so re-running an older run cannot outrank a newer
+      # catalog, and publishing refuses a serial that is not above the one already live.
+      - name: Validate and write the index
+        run: |
+          serial=$(git log -1 --format=%ct)
+          # Only a missing catalog (the first publish) counts as serial 0; any other failure stops here.
+          code=$(curl -sS -o live.json -w '%{http_code}' "$CATALOG_URL")
+          case "$code" in
+            200) live=$(jq -er '.serial | select(type == "number" and . == floor and . > 0)' live.json) ;;
+            404) live=0 ;;
+            *) echo "cannot read the published catalog: HTTP $code" >&2; exit 1 ;;
+          esac
+          if ! [ "$serial" -gt "$live" ]; then
+            echo "commit serial $serial is not above the published serial $live" >&2
+            exit 1
+          fi
+          go run "$ADDON_LINT" -index site/catalog.json -serial "$serial" site
+
+      - name: Hand the unsigned site to the signing job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-site
+          path: site
+          if-no-files-found: error
+
+  sign:
+    name: verify and sign
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: catalog-signing
+    steps:
+      - name: Fetch the unsigned site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-site
+          path: site
+
+      # No build code runs here: the index is checked against the files with standard tools only.
+      - name: Check every file against the index
+        working-directory: site
+        run: |
+          jq -e '.formatVersion == 1 and (.serial | type == "number") and .serial > 0' catalog.json >/dev/null
+          jq -r '.files[] | "\(.sha256)  \(.path)"' catalog.json | sha256sum --check --strict --quiet
+          listed=$(jq -r '.files[].path' catalog.json | sort)
+          present=$(find . -type f ! -name catalog.json | sed 's#^\./##' | sort)
+          if [ "$listed" != "$present" ]; then
+            echo "the files on disk differ from the index" >&2
+            diff <(echo "$listed") <(echo "$present") >&2 || true
+            exit 1
+          fi
+
+      - name: Sign the index
+        env:
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+        run: |
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$CATALOG_SIGNING_KEY" > "$key"
+          openssl pkeyutl -sign -rawin -inkey "$key" -in site/catalog.json -out site/catalog.json.sig
+          openssl pkey -in "$key" -pubout -out site/catalog.pub
+          openssl pkeyutl -verify -rawin -pubin -inkey site/catalog.pub -in site/catalog.json -sigfile site/catalog.json.sig
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    name: deploy
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

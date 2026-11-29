@@ -1,0 +1,9 @@
+# 1.0.0
+
+Tailscale 1.104.7 (`ghcr.io/tailscale/tailscale`, tag `v1.104.7`).
+
+- First catalog release.
+- Joins your tailnet through the `tailscale0` interface. Bind it to a firewall zone, and Andaru stays the only owner of the firewall.
+- Supports an optional auth key for unattended enrollment, a custom tailnet hostname, advertised subnet routes, and four routing modes: standard node, accept peer routes, advertise exit node, or both.
+
+See the [upstream release notes](https://tailscale.com/changelog) for Tailscale's own changes.

@@ -1,0 +1,73 @@
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build and sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: catalog-signing
+    steps:
+      - name: Check out
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Collect add-ons
+        run: |
+          mkdir site
+          for d in */; do if [ -f "$d/manifest.json" ]; then cp -R "$d" site/; fi; done
+
+      # The serial is the build time, so a later publish always outranks an earlier one on appliances.
+      - name: Validate and write the index
+        run: go run github.com/andaru-project/andaru/cmd/andaru-addon-lint@main -index site/catalog.json -serial "$(date +%s)" site
+
+      - name: Sign the index
+        env:
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+        run: |
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$CATALOG_SIGNING_KEY" > "$key"
+          openssl pkeyutl -sign -rawin -inkey "$key" -in site/catalog.json -out site/catalog.json.sig
+          openssl pkeyutl -verify -rawin -pubin -inkey catalog.pub -in site/catalog.json -sigfile site/catalog.json.sig
+          cp catalog.pub site/
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

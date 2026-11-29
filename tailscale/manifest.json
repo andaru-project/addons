@@ -1,0 +1,188 @@
+{
+  "manifestVersion": 1,
+  "requires": [
+    {
+      "name": "andaru.extension-api",
+      "version": ">=1.0.0 <2.0.0"
+    }
+  ],
+  "id": "org.andaru.tailscale",
+  "slug": "tailscale",
+  "name": "Tailscale",
+  "description": {
+    "i18n": "description"
+  },
+  "version": "1.0.0",
+  "application": {
+    "name": "Tailscale",
+    "version": "1.104.7"
+  },
+  "permissions": [
+    {
+      "name": "logs",
+      "title": {
+        "i18n": "permissions.logs.title"
+      }
+    }
+  ],
+  "runtime": {
+    "image": "ghcr.io/tailscale/tailscale@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4",
+    "imageTag": "v1.104.7",
+    "network": "host",
+    "profile": "network-interface",
+    "capabilities": [
+      "NET_ADMIN"
+    ],
+    "devices": [
+      "/dev/net/tun"
+    ],
+    "env": {
+      "TS_USERSPACE": "false",
+      "TS_STATE_DIR": "/var/lib/tailscale",
+      "TS_ACCEPT_DNS": "false"
+    },
+    "settingsActivation": "recreate",
+    "stopTimeoutSeconds": 10
+  },
+  "interfaces": [
+    {
+      "name": "tailscale0",
+      "title": {
+        "i18n": "interfaces.tailscale0.title"
+      },
+      "zoneRequired": true
+    }
+  ],
+  "storage": [
+    {
+      "name": "state",
+      "purpose": "state",
+      "mountPath": "/var/lib/tailscale",
+      "backup": false
+    }
+  ],
+  "properties": [
+    {
+      "name": "authKey",
+      "type": "secret-reference",
+      "title": {
+        "i18n": "properties.authKey.title"
+      },
+      "description": {
+        "i18n": "properties.authKey.description"
+      },
+      "binding": {
+        "type": "file",
+        "name": "auth_key",
+        "format": "raw",
+        "env": "TS_AUTHKEY",
+        "prefix": "file:"
+      }
+    },
+    {
+      "name": "hostname",
+      "type": "string",
+      "format": "hostname",
+      "title": {
+        "i18n": "properties.hostname.title"
+      },
+      "description": {
+        "i18n": "properties.hostname.description"
+      },
+      "binding": {
+        "type": "environment",
+        "name": "TS_HOSTNAME"
+      }
+    },
+    {
+      "name": "advertiseRoutes",
+      "type": "string-list",
+      "itemFormat": "cidr",
+      "title": {
+        "i18n": "properties.advertiseRoutes.title"
+      },
+      "description": {
+        "i18n": "properties.advertiseRoutes.description"
+      },
+      "binding": {
+        "type": "environment",
+        "name": "TS_ROUTES",
+        "encoding": {
+          "mode": "join",
+          "separator": ","
+        }
+      }
+    },
+    {
+      "name": "routingMode",
+      "type": "enum",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "default": [
+        "--netfilter-mode=off --accept-routes=false --advertise-exit-node=false"
+      ],
+      "title": {
+        "i18n": "properties.routingMode.title"
+      },
+      "description": {
+        "i18n": "properties.routingMode.description"
+      },
+      "options": [
+        {
+          "value": "--netfilter-mode=off --accept-routes=false --advertise-exit-node=false",
+          "title": {
+            "i18n": "properties.routingMode.options.standard.title"
+          },
+          "description": {
+            "i18n": "properties.routingMode.options.standard.description"
+          }
+        },
+        {
+          "value": "--netfilter-mode=off --accept-routes=true --advertise-exit-node=false",
+          "title": {
+            "i18n": "properties.routingMode.options.acceptRoutes.title"
+          },
+          "description": {
+            "i18n": "properties.routingMode.options.acceptRoutes.description"
+          }
+        },
+        {
+          "value": "--netfilter-mode=off --accept-routes=false --advertise-exit-node=true",
+          "title": {
+            "i18n": "properties.routingMode.options.exitNode.title"
+          },
+          "description": {
+            "i18n": "properties.routingMode.options.exitNode.description"
+          }
+        },
+        {
+          "value": "--netfilter-mode=off --accept-routes=true --advertise-exit-node=true",
+          "title": {
+            "i18n": "properties.routingMode.options.acceptRoutesExitNode.title"
+          },
+          "description": {
+            "i18n": "properties.routingMode.options.acceptRoutesExitNode.description"
+          }
+        }
+      ],
+      "binding": {
+        "type": "environment",
+        "name": "TS_EXTRA_ARGS"
+      }
+    }
+  ],
+  "logs": [
+    {
+      "name": "application",
+      "title": {
+        "i18n": "logs.application.title"
+      },
+      "permission": "logs",
+      "source": {
+        "type": "runtime"
+      },
+      "format": "text"
+    }
+  ]
+}

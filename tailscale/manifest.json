@@ -120,7 +120,7 @@
       "minItems": 1,
       "maxItems": 1,
       "default": [
-        "--netfilter-mode=off --accept-routes=false --advertise-exit-node=false"
+        "--reset --netfilter-mode=off --accept-routes=false --advertise-exit-node=false"
       ],
       "title": {
         "i18n": "properties.routingMode.title"
@@ -130,7 +130,7 @@
       },
       "options": [
         {
-          "value": "--netfilter-mode=off --accept-routes=false --advertise-exit-node=false",
+          "value": "--reset --netfilter-mode=off --accept-routes=false --advertise-exit-node=false",
           "title": {
             "i18n": "properties.routingMode.options.standard.title"
           },
@@ -139,7 +139,7 @@
           }
         },
         {
-          "value": "--netfilter-mode=off --accept-routes=true --advertise-exit-node=false",
+          "value": "--reset --netfilter-mode=off --accept-routes=true --advertise-exit-node=false",
           "title": {
             "i18n": "properties.routingMode.options.acceptRoutes.title"
           },
@@ -148,7 +148,7 @@
           }
         },
         {
-          "value": "--netfilter-mode=off --accept-routes=false --advertise-exit-node=true",
+          "value": "--reset --netfilter-mode=off --accept-routes=false --advertise-exit-node=true",
           "title": {
             "i18n": "properties.routingMode.options.exitNode.title"
           },
@@ -157,7 +157,7 @@
           }
         },
         {
-          "value": "--netfilter-mode=off --accept-routes=true --advertise-exit-node=true",
+          "value": "--reset --netfilter-mode=off --accept-routes=true --advertise-exit-node=true",
           "title": {
             "i18n": "properties.routingMode.options.acceptRoutesExitNode.title"
           },

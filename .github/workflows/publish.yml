@@ -44,7 +44,13 @@ jobs:
       - name: Validate and write the index
         run: |
           serial=$(git log -1 --format=%ct)
-          live=$(curl -fsS "$CATALOG_URL" | jq -r '.serial') || live=0
+          # Only a missing catalog (the first publish) counts as serial 0; any other failure stops here.
+          code=$(curl -sS -o live.json -w '%{http_code}' "$CATALOG_URL")
+          case "$code" in
+            200) live=$(jq -er '.serial | select(type == "number")' live.json) ;;
+            404) live=0 ;;
+            *) echo "cannot read the published catalog: HTTP $code" >&2; exit 1 ;;
+          esac
           if [ "$serial" -le "$live" ]; then
             echo "commit serial $serial is not above the published serial $live" >&2
             exit 1

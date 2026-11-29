@@ -2,7 +2,7 @@
 
 This repository is the catalog of add-ons that [Andaru](https://github.com/andaru-project/andaru) appliances can install. Each add-on is a digest-pinned container image plus a manifest that describes its settings, interfaces, storage and logs.
 
-Appliances download the catalog from <https://andaru-project.github.io/addons/>. They accept it only when `catalog.json` carries a valid Ed25519 signature from the key whose public half ships in the Andaru image. That public key is also in [`catalog.pub`](catalog.pub).
+Appliances download the catalog from <https://addons.andaru.io/>. They accept it only when `catalog.json` carries a valid Ed25519 signature from the key whose public half ships in the Andaru image. That public key is also in [`catalog.pub`](catalog.pub).
 
 ## Layout
 

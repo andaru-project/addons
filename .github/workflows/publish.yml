@@ -51,7 +51,7 @@ jobs:
             404) live=0 ;;
             *) echo "cannot read the published catalog: HTTP $code" >&2; exit 1 ;;
           esac
-          if [ "$serial" -le "$live" ]; then
+          if ! [ "$serial" -gt "$live" ]; then
             echo "commit serial $serial is not above the published serial $live" >&2
             exit 1
           fi

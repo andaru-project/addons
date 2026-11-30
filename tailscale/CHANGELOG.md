@@ -1,3 +1,9 @@
+# 1.0.1
+
+Tailscale 1.104.7 (`ghcr.io/tailscale/tailscale`, tag `v1.104.7`).
+
+- Declares that it runs with system access, and why: it creates the `tailscale0` interface. Andaru marks it before install and shows the reason on its details page.
+
 # 1.0.0
 
 Tailscale 1.104.7 (`ghcr.io/tailscale/tailscale`, tag `v1.104.7`).

@@ -331,16 +331,19 @@ func (c *Catalog) Offered(name string) *Entry {
 type Choice string
 
 func (c *Choice) UnmarshalJSON(b []byte) error {
-	var v []string
+	var v []*string
 	if err := json.Unmarshal(b, &v); err != nil {
 		return err
+	}
+	if v == nil || slices.Contains(v, nil) {
+		return errors.New("an enum selection is an array of option strings, not null")
 	}
 	if len(v) > 1 {
 		return fmt.Errorf("one option expected, got %d", len(v))
 	}
 	*c = ""
 	if len(v) == 1 {
-		*c = Choice(v[0])
+		*c = Choice(*v[0])
 	}
 	return nil
 }
@@ -446,7 +449,7 @@ func (cat *Catalog) Criterion(c Condition, w Where) (string, error) {
 		if missing >= 0 {
 			return "", fmt.Errorf("%s: needs %s too", meaning, e.Args[missing])
 		}
-		if err := checkArg(meaning, v, w.Backends); err != nil {
+		if err := checkArg(meaning, v, w); err != nil {
 			return "", err
 		}
 		args = append(args, v)
@@ -476,10 +479,11 @@ func (cat *Catalog) Criterion(c Condition, w Where) (string, error) {
 		if err := integers(c.Integers, match == "eq"); err != nil {
 			return "", err
 		}
+		// -m int: an ACL keyword of the same name may parse its values otherwise (req.ssl_ver reads 3.1).
 		if match != "eq" {
-			return expr + " " + match + " " + c.Integers[0], nil
+			return expr + " -m int " + match + " " + c.Integers[0], nil
 		}
-		return expr + " -- " + strings.Join(c.Integers, " "), nil
+		return expr + " -m int -- " + strings.Join(c.Integers, " "), nil
 	case KindMeth:
 		if len(c.Methods) == 0 {
 			return "", errors.New("methods: at least one is required")
@@ -521,13 +525,13 @@ func (cat *Catalog) Criterion(c Condition, w Where) (string, error) {
 	return expr + flags + " -- " + strings.Join(values, " "), nil
 }
 
-func checkArg(meaning, v string, backends map[string]string) error {
+func checkArg(meaning, v string, w Where) error {
 	m := Meanings[meaning]
 	if re := meaningPatterns[meaning]; m.Options != nil && !slices.Contains(m.Options, v) || re != nil && !re.MatchString(v) {
 		return fmt.Errorf("%s: %q is not a valid %s", meaning, v, strings.ToLower(m.Title))
 	}
-	if _, ok := backends[v]; m.Backend && !ok {
-		return fmt.Errorf("%s: no backend %q", meaning, v)
+	if m.Backend && w.Backends[v] != w.Kind {
+		return fmt.Errorf("%s: no %s backend %q", meaning, w.Kind, v)
 	}
 	return nil
 }
@@ -550,10 +554,11 @@ func networks(in []string) ([]string, error) {
 }
 
 // IntegerValue is an integer, or with eq a range such as 1000:2000, as a condition's value.
-const IntegerValue = `^-?[0-9]{1,18}(:-?[0-9]{1,18})?$`
+// Values are whole numbers: HAProxy reads a leading - as the start of a range, so -5 would mean up to 5.
+const IntegerValue = `^[0-9]{1,18}(:[0-9]{1,18})?$`
 
 var (
-	integerValue = regexp.MustCompile(`^-?[0-9]{1,18}$`)
+	integerValue = regexp.MustCompile(`^[0-9]{1,18}$`)
 	integerRange = regexp.MustCompile(IntegerValue)
 )
 
@@ -566,10 +571,10 @@ func integers(in []string, ranges bool) error {
 	}
 	for i, s := range in {
 		if ranges && !integerRange.MatchString(s) {
-			return fmt.Errorf("integers/%d: %q is not an integer or a range such as 1000:2000", i, s)
+			return fmt.Errorf("integers/%d: %q is not a whole number or a range such as 1000:2000", i, s)
 		}
 		if !ranges && !integerValue.MatchString(s) {
-			return fmt.Errorf("integers/%d: %q is not an integer", i, s)
+			return fmt.Errorf("integers/%d: %q is not a whole number", i, s)
 		}
 	}
 	return nil

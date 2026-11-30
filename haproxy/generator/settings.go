@@ -130,6 +130,9 @@ func LoadSettings(dir string) (Settings, error) {
 		if err := dec.Decode(v); err != nil {
 			return s, fmt.Errorf("%s: %w", name, err)
 		}
+		if dec.More() {
+			return s, fmt.Errorf("%s: more than one JSON value", name)
+		}
 	}
 	return s, nil
 }

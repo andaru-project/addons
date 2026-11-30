@@ -46,7 +46,7 @@ frontend site
 	acl api-methods-0 method -- DELETE PUT
 	acl api-methods-1 ssl_fc_protocol -m str -- 'TLSv1.2'
 	acl tagged-0 req.hdr(x-tag) -m found
-	acl fallback-0 nbsrv(app) lt 1
+	acl fallback-0 nbsrv(app) -m int lt 1
 	acl blog-host-0 req.hdr(host) -i -m dom -- 'blog.example.com'
 	http-request deny deny_status 403 if admin-lan-0 !admin-lan-1
 	http-request set-header X-Office "yes, 100%% it's \"office\"" if office-0
@@ -67,7 +67,7 @@ backend app
 	http-check send meth GET uri '/health'
 	http-check expect status 204
 	cookie SERVERID insert indirect nocache
-	server a1 app1.example.com:443 check weight 10 cookie a1 ssl verify required ca-file @system-ca sni str(app1.example.com) verifyhost app1.example.com inter 5s
+	server a1 app1.example.com:443 resolvers default check weight 10 cookie a1 ssl verify required ca-file @system-ca sni str(app1.example.com) verifyhost app1.example.com check-sni app1.example.com inter 5s
 	server a2 [2001:db8::2]:8080 check backup cookie a2 inter 5s maxconn 100
 	http-request set-header X-App app
 

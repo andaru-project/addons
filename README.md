@@ -23,10 +23,12 @@ An add-on directory may also hold the sources of the add-on's own image, such as
 1. Pin `runtime.image` to the multi-arch index digest (`<registry>/<repo>@sha256:…`). It must cover `linux/amd64` and `linux/arm64`.
 2. Set `runtime.imageTag` to the upstream tag that resolves to that digest today. If the image has no release tag, repeat the digest.
 3. Bump `version`, update `application.version` and add a `CHANGELOG.md` entry.
-4. Check it locally:
+4. Check it locally, on the catalog files only, as CI does:
 
    ```sh
-   go run github.com/andaru-project/andaru/cmd/andaru-addon-lint@main -registry . <slug>
+   catalog=$(mktemp -d)
+   sh .github/collect-catalog.sh "$catalog"
+   go run github.com/andaru-project/andaru/cmd/andaru-addon-lint@main -registry "$catalog" <slug>
    ```
 
 5. Open a pull request. CI runs the same lint on the whole catalog and the registry check on the add-ons you changed.

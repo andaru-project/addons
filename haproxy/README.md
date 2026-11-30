@@ -18,6 +18,7 @@ What the generator writes:
 - no `nbthread` and no DH parameters; Mozilla's intermediate (TLS 1.2 and 1.3) or modern (TLS 1.3) profile, ECDHE only;
 - network lists in files under `/tmp/lists`, loaded with `-n` so HAProxy resolves no entry as a host name, each distinct list once;
 - each frontend's certificates as a crt-list, with each certificate's custom options on its line;
+- servers given by host name resolved again while HAProxy runs (`resolvers default`, which HAProxy builds from `/etc/resolv.conf`), so a name that did not resolve at start comes back without a restart; TLS servers by host name get it as SNI, for health checks too;
 - a shared frontend merged into its primary: its certificates join the primary's, and its rules follow the primary's;
 - every value quoted, or refused when it cannot be: names, addresses, header names and argument values are checked, and a value never becomes a flag or a second word;
 - custom text as given. Section text may not start a line with a section keyword (taken from HAProxy 3.2's sources), an environment variable or a conditional block (`.if`), and single-line options may not hold a line break. A custom rule action gets the rule's conditions as its `if`.

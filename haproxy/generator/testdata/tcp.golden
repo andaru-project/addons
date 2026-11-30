@@ -25,7 +25,9 @@ frontend sni
 	tcp-request inspect-delay 5s
 	acl mail-0 req.ssl_sni -m end -- '.mail.example.com'
 	acl blocked-0 src -n -f /tmp/lists/29ec405c32c93112.lst
+	acl old-tls-0 req.ssl_ver -m int lt 196611
 	tcp-request content reject if blocked-0
+	tcp-request content reject if old-tls-0
 	tcp-request content accept if { req.ssl_hello_type 1 }
 	use_backend mail if mail-0
 	default_backend web

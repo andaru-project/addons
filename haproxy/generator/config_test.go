@@ -261,6 +261,53 @@ func TestBindAddresses(t *testing.T) {
 	}
 }
 
+func TestTrailingSettingsRefused(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "general.json"), []byte(`{"timeoutClient": 10} {"timeoutClient": 60}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadSettings(dir); err == nil || !strings.Contains(err.Error(), "general.json") {
+		t.Errorf("error %v, want the trailing value refused", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "general.json"), []byte(`{"timeoutClient": 10}`+"\n\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadSettings(dir); err != nil {
+		t.Errorf("trailing whitespace refused: %v", err)
+	}
+}
+
+func TestServerLines(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		server Server
+		check  string
+		want   string
+	}{
+		// A host name is resolved again while HAProxy runs, so a name that failed at start comes back.
+		{"host name", Server{Name: "s", Address: "app.example.com", Port: 80}, "", "server s app.example.com:80 resolvers default\n"},
+		{"address", Server{Name: "s", Address: "192.0.2.1", Port: 80}, "", "server s 192.0.2.1:80\n"},
+		{"verify", Server{Name: "s", Address: "app.example.com", Port: 443, TLS: "verify"}, "tcp",
+			"server s app.example.com:443 resolvers default check ssl verify required ca-file @system-ca sni str(app.example.com) verifyhost app.example.com check-sni app.example.com\n"},
+		{"no-verify keeps the name", Server{Name: "s", Address: "app.example.com", Port: 443, TLS: "no-verify"}, "tcp",
+			"server s app.example.com:443 resolvers default check ssl verify none sni str(app.example.com) check-sni app.example.com\n"},
+		{"no-verify by address", Server{Name: "s", Address: "192.0.2.1", Port: 443, TLS: "no-verify"}, "", "server s 192.0.2.1:443 ssl verify none\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := base()
+			s.Backends[0].Servers = []Server{tc.server}
+			s.Backends[0].HealthCheck = acl.Choice(tc.check)
+			files, err := Generate(s)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(files[ConfigPath], "\t"+tc.want) {
+				t.Errorf("configuration lacks %q:\n%s", tc.want, files[ConfigPath])
+			}
+		})
+	}
+}
+
 func TestStrictSettings(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "frontends.json"), []byte(`[{"name": "a", "type": ["http"], "port": 1}]`), 0o600); err != nil {

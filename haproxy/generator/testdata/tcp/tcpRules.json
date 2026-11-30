@@ -2,5 +2,6 @@
  {"name": "mail", "frontend": "sni", "conditions": [{"fetch": ["req.ssl_sni"], "stringMatch": ["end"], "strings": [".mail.example.com"]}], "action": ["useBackend"], "backend": "mail"},
  {"name": "blocked", "frontend": "sni", "conditions": [{"fetch": ["src"], "networks": ["203.0.113.0/24"]}], "action": ["deny"]},
  {"name": "db-clients", "frontend": "db", "conditions": [{"fetch": ["src"], "negate": true, "networks": ["10.0.0.0/8"]}, {"fetch": ["ssl_fc_sni"], "strings": ["db.example.com"]}], "action": ["deny"]},
+ {"name": "old-tls", "frontend": "sni", "conditions": [{"fetch": ["req.ssl_ver"], "integerMatch": ["lt"], "integers": ["196611"]}], "action": ["deny"]},
  {"name": "db-allow", "frontend": "db", "action": ["allow"]}
 ]

@@ -158,7 +158,7 @@
   {
    "name": "cook",
    "title": "Cookie",
-   "description": "The value of the first cookie with the given name in the Cookie header.",
+   "description": "The value of a cookie with the given name in the Cookie header. A condition tries every cookie of that name until one matches.",
    "category": "http",
    "args": [
     "cookie"
@@ -186,7 +186,7 @@
   {
    "name": "cook_val",
    "title": "Cookie as integer",
-   "description": "The value of the first cookie with the given name, as an integer.",
+   "description": "The value of a cookie with the given name, as an integer. A condition tries every cookie of that name until one matches.",
    "category": "http",
    "args": [
     "cookie"
@@ -200,7 +200,7 @@
   {
    "name": "cookie",
    "title": "Cookie",
-   "description": "The value of the first cookie with the given name in the Cookie header.",
+   "description": "The value of a cookie with the given name in the Cookie header. A condition tries every cookie of that name until one matches.",
    "category": "http",
    "args": [
     "cookie"
@@ -375,7 +375,7 @@
   {
    "name": "fc_pp_tlv",
    "title": "PROXY protocol TLV",
-   "description": "The value of a TLV in the client's PROXY protocol header, by numeric ID (0 to 255) or by name, such as ALPN, AUTHORITY or SSL_SNI.",
+   "description": "The value of a TLV in the client's PROXY protocol header, by numeric ID (0 to 255) or by name, such as ALPN, AUTHORITY or UNIQUE_ID.",
    "category": "connection",
    "args": [
     "tlv"
@@ -552,7 +552,7 @@
   {
    "name": "hdr_ip",
    "title": "Header address",
-   "description": "An IP address read from a request header, such as X-Forwarded-For; by default its last occurrence.",
+   "description": "An IP address read from a request header, such as X-Forwarded-For. A condition tries every occurrence until one matches; set the occurrence to -1 for the last one only.",
    "category": "http",
    "args": [
     "header",
@@ -566,7 +566,7 @@
   {
    "name": "hdr_val",
    "title": "Header as integer",
-   "description": "The value of a request header as an integer; by default its last occurrence.",
+   "description": "The value of a request header as an integer. A condition tries every occurrence until one matches; set the occurrence to -1 for the last one only.",
    "category": "http",
    "args": [
     "header",
@@ -870,7 +870,7 @@
   {
    "name": "req.cook",
    "title": "Cookie",
-   "description": "The value of the first cookie with the given name in the Cookie header.",
+   "description": "The value of a cookie with the given name in the Cookie header. A condition tries every cookie of that name until one matches.",
    "category": "http",
    "args": [
     "cookie"
@@ -898,7 +898,7 @@
   {
    "name": "req.cook_val",
    "title": "Cookie as integer",
-   "description": "The value of the first cookie with the given name, as an integer.",
+   "description": "The value of a cookie with the given name, as an integer. A condition tries every cookie of that name until one matches.",
    "category": "http",
    "args": [
     "cookie"
@@ -908,7 +908,7 @@
   {
    "name": "req.fhdr",
    "title": "Header, full line",
-   "description": "The full value of a request header, commas included; by default its last occurrence. Use it for headers such as User-Agent.",
+   "description": "The full value of a request header, commas included. Use it for headers such as User-Agent. A condition tries every occurrence until one matches; set the occurrence to -1 for the last one only.",
    "category": "http",
    "args": [
     "header",
@@ -950,7 +950,7 @@
   {
    "name": "req.hdr_ip",
    "title": "Header address",
-   "description": "An IP address read from a request header, such as X-Forwarded-For; by default its last occurrence.",
+   "description": "An IP address read from a request header, such as X-Forwarded-For. A condition tries every occurrence until one matches; set the occurrence to -1 for the last one only.",
    "category": "http",
    "args": [
     "header",
@@ -968,7 +968,7 @@
   {
    "name": "req.hdr_val",
    "title": "Header as integer",
-   "description": "The value of a request header as an integer; by default its last occurrence.",
+   "description": "The value of a request header as an integer. A condition tries every occurrence until one matches; set the occurrence to -1 for the last one only.",
    "category": "http",
    "args": [
     "header",
@@ -1083,7 +1083,7 @@
   {
    "name": "req.ssl_ver",
    "title": "TLS record version (passthrough)",
-   "description": "The TLS version of the client's hello, read without terminating TLS: the major version times 65536 plus the minor version.",
+   "description": "The TLS version of the client's hello, read without terminating TLS: the major version times 65536 plus the minor version, so TLS 1.2 is 196611.",
    "category": "tls-hello",
    "args": [],
    "match": "eq",
@@ -1151,7 +1151,7 @@
   {
    "name": "req_ssl_ver",
    "title": "TLS record version (passthrough)",
-   "description": "The TLS version of the client's hello, read without terminating TLS: the major version times 65536 plus the minor version.",
+   "description": "The TLS version of the client's hello, read without terminating TLS: the major version times 65536 plus the minor version, so TLS 1.2 is 196611.",
    "category": "tls-hello",
    "args": [],
    "match": "eq",

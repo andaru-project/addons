@@ -138,6 +138,9 @@ func followRenewals(ctx context.Context, socket, tokenFile, user string, certs m
 	}
 }
 
+// handshakeTimeout bounds the hello and the subscription, so a bus that stops answering is dialled again.
+var handshakeTimeout = 10 * time.Second
+
 func subscribe(ctx context.Context, socket, tokenFile, user string, subscribed func(), renewed func(id string)) error {
 	token, err := os.ReadFile(tokenFile)
 	if err != nil {
@@ -173,12 +176,14 @@ func subscribe(ctx context.Context, socket, tokenFile, user string, subscribed f
 		}
 		return errors.Join(in.Err(), io.ErrUnexpectedEOF)
 	}
+	_ = c.SetDeadline(time.Now().Add(handshakeTimeout))
 	if err := request(busFrame{Op: "hello", ID: 1, User: user, Token: strings.TrimSpace(string(token))}); err != nil {
 		return err
 	}
 	if err := request(busFrame{Op: "subscribe", ID: 2, Filter: renewedTopic}); err != nil {
 		return err
 	}
+	_ = c.SetDeadline(time.Time{}) // an idle subscription is fine
 	subscribed()
 	for in.Scan() {
 		var f busFrame

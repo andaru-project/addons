@@ -575,7 +575,12 @@ func (g *gen) backend(p string, b Backend) error {
 		if s.Port < 1 || s.Port > 65535 {
 			return errAt(sp+"/port", "must be 1 to 65535")
 		}
-		l := fmt.Sprintf("server %s %s:%d%s", s.Name, addr, s.Port, check)
+		l := fmt.Sprintf("server %s %s:%d", s.Name, addr, s.Port)
+		if host {
+			// Resolved again while HAProxy runs: a name that did not resolve at start comes back.
+			l += " resolvers default"
+		}
+		l += check
 		if s.Weight != nil {
 			if *s.Weight < 0 || *s.Weight > 256 {
 				return errAt(sp+"/weight", "must be 0 to 256")
@@ -601,8 +606,15 @@ func (g *gen) backend(p string, b Backend) error {
 			l += " ssl verify required ca-file @system-ca sni str(" + s.Address + ") verifyhost " + s.Address
 		case "no-verify":
 			l += " ssl verify none"
+			if host {
+				l += " sni str(" + s.Address + ")"
+			}
 		default:
 			return errAt(sp+"/tls", "%q is not verify or no-verify", s.TLS)
+		}
+		// Health checks do not use sni.
+		if s.TLS != "" && host && check != "" {
+			l += " check-sni " + s.Address
 		}
 		if err := oneLine(sp+"/custom", s.Custom); err != nil {
 			return err

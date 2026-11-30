@@ -213,19 +213,71 @@ func TestFollowRenewals(t *testing.T) {
 		case <-time.After(50 * time.Millisecond):
 		}
 	}
-	if f := <-subscribed; f != "certificate/renewed" {
+	if f := recv(t, subscribed, "the subscription"); f != "certificate/renewed" {
 		t.Fatalf("subscribed to %q", f)
 	}
 	// Subscribing swaps every certificate, in case a renewal was missed.
 	want("/run/andaru/certs/a.pem", "/run/andaru/certs/b.pem", "/run/andaru/certs/c.pem")
-	events <- "c1"
+	send(t, events, "c1")
 	want("/run/andaru/certs/a.pem", "/run/andaru/certs/b.pem")
-	events <- "other" // a certificate the settings do not name
+	send(t, events, "other") // a certificate the settings do not name
 	want()
-	events <- "" // the bus goes away; the follower reconnects and swaps all again
-	<-subscribed
+	send(t, events, "") // the bus goes away; the follower reconnects and swaps all again
+	recv(t, subscribed, "the second subscription")
 	want("/run/andaru/certs/a.pem", "/run/andaru/certs/b.pem", "/run/andaru/certs/c.pem")
 	close(events)
+}
+
+func recv[T any](t *testing.T, ch <-chan T, what string) T {
+	t.Helper()
+	select {
+	case v := <-ch:
+		return v
+	case <-time.After(5 * time.Second):
+		t.Fatalf("timed out waiting for %s", what)
+	}
+	panic("unreachable")
+}
+
+func send[T any](t *testing.T, ch chan<- T, v T) {
+	t.Helper()
+	select {
+	case ch <- v:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("timed out sending %v to the bus", v)
+	}
+}
+
+func TestSubscribeHandshakeTimesOut(t *testing.T) {
+	dir := shortDir(t)
+	tokenFile := filepath.Join(dir, "token")
+	os.WriteFile(tokenFile, []byte("secret"), 0o600)
+	l, err := net.Listen("unix", filepath.Join(dir, "bus.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	go func() { // accepts, then never answers
+		c, err := l.Accept()
+		if err == nil {
+			defer c.Close()
+			io.Copy(io.Discard, c)
+		}
+	}()
+	defer func(d time.Duration) { handshakeTimeout = d }(handshakeTimeout)
+	handshakeTimeout = 100 * time.Millisecond
+	done := make(chan error, 1)
+	go func() {
+		done <- subscribe(context.Background(), filepath.Join(dir, "bus.sock"), tokenFile, "addon.haproxy", func() {}, nil)
+	}()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Error("subscribed to a bus that never answered")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the handshake waited for ever")
+	}
 }
 
 func TestFollowRenewalsRefusedToken(t *testing.T) {

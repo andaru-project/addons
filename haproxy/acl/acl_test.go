@@ -77,8 +77,11 @@ func TestCriterion(t *testing.T) {
 		{"addresses go to a list", Condition{Fetch: "src", Networks: []string{"10.0.0.1/8", "2001:db8::1"}}, http, `src -n -f /tmp/lists/x.lst`},
 		{"header address", Condition{Fetch: "req.hdr_ip", Header: "X-Forwarded-For", Networks: []string{"192.0.2.0/24"}}, http,
 			`req.hdr_ip(X-Forwarded-For) -n -f /tmp/lists/x.lst`},
-		{"integers and ranges", Condition{Fetch: "dst_port", Integers: []string{"80", "8000:8080"}}, http, `dst_port -- 80 8000:8080`},
-		{"comparison", Condition{Fetch: "nbsrv", Backend: "web", Integers: []string{"1"}}, http, `nbsrv(web) lt 1`},
+		{"integers and ranges", Condition{Fetch: "dst_port", Integers: []string{"80", "8000:8080"}}, http, `dst_port -m int -- 80 8000:8080`},
+		{"comparison", Condition{Fetch: "nbsrv", Backend: "web", Integers: []string{"1"}}, http, `nbsrv(web) -m int lt 1`},
+		// HAProxy's req.ssl_ver ACL keyword parses dotted versions unless the integer match is named.
+		{"record version", Condition{Fetch: "req.ssl_ver", Integers: []string{"196609"}}, tcp, `req.ssl_ver -m int -- 196609`},
+		{"deprecated record version", Condition{Fetch: "req_ssl_ver", IntegerMatch: "ge", Integers: []string{"196611"}}, tcp, `req_ssl_ver -m int ge 196611`},
 		{"boolean", Condition{Fetch: "ssl_fc"}, http, `ssl_fc`},
 		{"methods", Condition{Fetch: "method", Methods: []string{"GET", "HEAD"}}, http, `method -- GET HEAD`},
 		{"length", Condition{Fetch: "path", StringMatch: "len", Strings: []string{"1"}}, http, `path -m len -- 1`},
@@ -106,7 +109,7 @@ func TestCriterion(t *testing.T) {
 func TestCriterionRefuses(t *testing.T) {
 	c := load(t)
 	where := func(kind, typ string) Where {
-		return Where{Kind: kind, FrontendType: typ, Backends: map[string]string{"web": "http"}, List: func([]string) string { return "x" }}
+		return Where{Kind: kind, FrontendType: typ, Backends: map[string]string{"web": "http", "ssh": "tcp"}, List: func([]string) string { return "x" }}
 	}
 	for _, tc := range []struct {
 		name string
@@ -124,14 +127,19 @@ func TestCriterionRefuses(t *testing.T) {
 		{"header starts a comment", Condition{Fetch: "req.hdr", Header: "a#b", Strings: []string{"x"}}, where(HTTP, "http"), "not a valid header name"},
 		{"later argument without earlier", Condition{Fetch: "req.hdr", Occurrence: intp(1), Strings: []string{"x"}}, where(HTTP, "http"), "needs header"},
 		{"required argument", Condition{Fetch: "fc_pp_tlv", Strings: []string{"x"}}, where(HTTP, "https"), "required"},
-		{"unknown backend", Condition{Fetch: "nbsrv", Backend: "db", Integers: []string{"1"}}, where(HTTP, "http"), `no backend "db"`},
+		{"unknown backend", Condition{Fetch: "nbsrv", Backend: "db", Integers: []string{"1"}}, where(HTTP, "http"), `no http backend "db"`},
 		{"newline in value", Condition{Fetch: "path", Strings: []string{"/a\nfrontend x"}}, where(HTTP, "http"), "control character"},
 		{"no values", Condition{Fetch: "path"}, where(HTTP, "http"), "at least one"},
+		// HAProxy reads a leading - as a range: -5 would be :5.
+		{"negative value", Condition{Fetch: "req.hdr_val", Header: "x", Integers: []string{"-5"}}, where(HTTP, "http"), "not a whole number"},
+		{"negative threshold", Condition{Fetch: "req.hdr_val", Header: "x", IntegerMatch: "ge", Integers: []string{"-5"}}, where(HTTP, "http"), "not a whole number"},
+		{"negative range", Condition{Fetch: "req.hdr_val", Header: "x", Integers: []string{"-5:5"}}, where(HTTP, "http"), "not a whole number"},
+		{"backend of the other kind", Condition{Fetch: "nbsrv", Backend: "ssh", Integers: []string{"1"}}, where(HTTP, "http"), `no http backend "ssh"`},
 		{"empty value", Condition{Fetch: "path", Strings: []string{"", "/admin"}}, where(HTTP, "http"), "empty value"},
 		{"bad network", Condition{Fetch: "src", Networks: []string{"example.com"}}, where(HTTP, "http"), "not an address"},
 		{"zoned address", Condition{Fetch: "src", Networks: []string{"fe80::1%eth0"}}, where(HTTP, "http"), "not an address"},
-		{"bad integer", Condition{Fetch: "dst_port", Integers: []string{"80 || 1"}}, where(HTTP, "http"), "not an integer"},
-		{"range with comparison", Condition{Fetch: "dst_port", IntegerMatch: "ge", Integers: []string{"1:2"}}, where(HTTP, "http"), "not an integer"},
+		{"bad integer", Condition{Fetch: "dst_port", Integers: []string{"80 || 1"}}, where(HTTP, "http"), "not a whole number"},
+		{"range with comparison", Condition{Fetch: "dst_port", IntegerMatch: "ge", Integers: []string{"1:2"}}, where(HTTP, "http"), "not a whole number"},
 		{"two values with comparison", Condition{Fetch: "dst_port", IntegerMatch: "ge", Integers: []string{"1", "2"}}, where(HTTP, "http"), "exactly one"},
 		{"bad match", Condition{Fetch: "path", StringMatch: "found", Strings: []string{"/"}}, where(HTTP, "http"), "not one of"},
 		{"bad length", Condition{Fetch: "path", StringMatch: "len", Strings: []string{"a"}}, where(HTTP, "http"), "whole number"},
@@ -202,7 +210,7 @@ func TestChoice(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"A": ["https"], "B": []}`), &c); err != nil || c.A != "https" || c.B != "" {
 		t.Errorf("got %+v, %v", c, err)
 	}
-	for _, bad := range []string{`{"A": "https"}`, `{"A": ["a", "b"]}`} {
+	for _, bad := range []string{`{"A": "https"}`, `{"A": ["a", "b"]}`, `{"A": null}`, `{"A": [null]}`} {
 		if err := json.Unmarshal([]byte(bad), &c); err == nil {
 			t.Errorf("%s was accepted", bad)
 		}

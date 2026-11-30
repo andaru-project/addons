@@ -1,0 +1,269 @@
+{
+ "settings": {
+  "backends": [
+   {
+    "balance": [
+     "source"
+    ],
+    "healthCheck": [
+     "tcp"
+    ],
+    "mode": [
+     "tcp"
+    ],
+    "name": "web",
+    "servers": [
+     {
+      "address": "192.0.2.30",
+      "backup": false,
+      "name": "w1",
+      "port": 443,
+      "sendProxy": true
+     }
+    ],
+    "stickiness": [
+     "source"
+    ]
+   },
+   {
+    "balance": [
+     "roundrobin"
+    ],
+    "healthCheck": [
+     "none"
+    ],
+    "mode": [
+     "tcp"
+    ],
+    "name": "mail",
+    "servers": [
+     {
+      "address": "192.0.2.40",
+      "backup": false,
+      "name": "m1",
+      "port": 443,
+      "sendProxy": false
+     }
+    ],
+    "stickiness": [
+     "none"
+    ]
+   },
+   {
+    "balance": [
+     "roundrobin"
+    ],
+    "custom": "timeout server 1h",
+    "healthCheck": [
+     "none"
+    ],
+    "mode": [
+     "tcp"
+    ],
+    "name": "postgres",
+    "serverOptions": "maxconn 50",
+    "servers": [
+     {
+      "address": "10.0.0.5",
+      "backup": false,
+      "name": "p1",
+      "port": 5432,
+      "sendProxy": false,
+      "tls": [
+       "no-verify"
+      ]
+     }
+    ],
+    "stickiness": [
+     "none"
+    ]
+   }
+  ],
+  "frontends": [
+   {
+    "binds": [
+     {
+      "port": "tls"
+     }
+    ],
+    "defaultBackend": "web",
+    "name": "sni",
+    "shared": false,
+    "type": [
+     "tcp"
+    ]
+   },
+   {
+    "binds": [
+     {
+      "port": "postgres"
+     }
+    ],
+    "certificates": [
+     {
+      "certificate": "crt_00000000-0000-4000-8000-000000000003",
+      "name": "db"
+     }
+    ],
+    "defaultBackend": "postgres",
+    "name": "db",
+    "shared": false,
+    "tlsProfile": [
+     "modern"
+    ],
+    "type": [
+     "tcp-tls"
+    ]
+   }
+  ],
+  "logLevel": [
+   "info"
+  ],
+  "tcpRules": [
+   {
+    "action": [
+     "useBackend"
+    ],
+    "backend": "mail",
+    "conditions": [
+     {
+      "fetch": [
+       "req.ssl_sni"
+      ],
+      "ignoreCase": false,
+      "name": "sni",
+      "negate": false,
+      "stringMatch": [
+       "end"
+      ],
+      "strings": [
+       ".mail.example.com"
+      ]
+     }
+    ],
+    "frontend": "sni",
+    "name": "mail"
+   },
+   {
+    "action": [
+     "deny"
+    ],
+    "conditions": [
+     {
+      "fetch": [
+       "src"
+      ],
+      "name": "src",
+      "negate": false,
+      "networks": [
+       "203.0.113.0/24"
+      ]
+     }
+    ],
+    "frontend": "sni",
+    "name": "blocked"
+   },
+   {
+    "action": [
+     "deny"
+    ],
+    "conditions": [
+     {
+      "fetch": [
+       "src"
+      ],
+      "name": "lan",
+      "negate": true,
+      "networks": [
+       "10.0.0.0/8"
+      ]
+     },
+     {
+      "fetch": [
+       "ssl_fc_sni"
+      ],
+      "ignoreCase": false,
+      "name": "sni",
+      "negate": false,
+      "strings": [
+       "db.example.com"
+      ]
+     }
+    ],
+    "frontend": "db",
+    "name": "db-clients"
+   },
+   {
+    "action": [
+     "deny"
+    ],
+    "conditions": [
+     {
+      "fetch": [
+       "req.ssl_ver"
+      ],
+      "integerMatch": [
+       "lt"
+      ],
+      "integers": [
+       "196611"
+      ],
+      "name": "ver",
+      "negate": false
+     }
+    ],
+    "frontend": "sni",
+    "name": "old-tls"
+   },
+   {
+    "action": [
+     "allow"
+    ],
+    "frontend": "db",
+    "name": "db-allow"
+   }
+  ],
+  "timeoutClient": 30,
+  "timeoutConnect": 5,
+  "timeoutServer": 30,
+  "tlsProfile": [
+   "modern"
+  ]
+ },
+ "ports": [
+  {
+   "name": "tls",
+   "protocol": "tcp",
+   "port": 443,
+   "listen": [
+    "wan"
+   ],
+   "fd": "fd@3"
+  },
+  {
+   "name": "postgres",
+   "protocol": "tcp",
+   "port": 5432,
+   "lastPort": 5433,
+   "listen": [
+    "2001:db8::10"
+   ],
+   "fd": "fd@4,fd@5"
+  }
+ ],
+ "certificates": [
+  {
+   "id": "crt_00000000-0000-4000-8000-000000000003",
+   "files": {
+    "cert-crt_00000000-0000-4000-8000-000000000003.crt": "/run/andaru/certs/cert-crt_00000000-0000-4000-8000-000000000003.crt",
+    "cert-crt_00000000-0000-4000-8000-000000000003.key": "/run/andaru/certs/cert-crt_00000000-0000-4000-8000-000000000003.key",
+    "cert-crt_00000000-0000-4000-8000-000000000003.pem": "/run/andaru/certs/cert-crt_00000000-0000-4000-8000-000000000003.pem"
+   }
+  }
+ ],
+ "addon": {
+  "id": "org.andaru.haproxy",
+  "slug": "haproxy",
+  "version": "0.1.0"
+ }
+}

@@ -1,0 +1,417 @@
+{
+ "settings": {
+  "backends": [
+   {
+    "balance": [
+     "leastconn"
+    ],
+    "checkPath": "/health",
+    "custom": "http-request set-header X-App app",
+    "expectStatus": 204,
+    "healthCheck": [
+     "http"
+    ],
+    "mode": [
+     "http"
+    ],
+    "name": "app",
+    "serverOptions": "inter 5s",
+    "servers": [
+     {
+      "address": "app1.example.com",
+      "backup": false,
+      "name": "a1",
+      "port": 443,
+      "sendProxy": false,
+      "tls": [
+       "verify"
+      ],
+      "weight": 10
+     },
+     {
+      "address": "2001:db8::2",
+      "backup": true,
+      "custom": "maxconn 100",
+      "name": "a2",
+      "port": 8080,
+      "sendProxy": false
+     }
+    ],
+    "stickiness": [
+     "cookie"
+    ]
+   },
+   {
+    "balance": [
+     "roundrobin"
+    ],
+    "healthCheck": [
+     "tcp"
+    ],
+    "mode": [
+     "http"
+    ],
+    "name": "blog",
+    "servers": [
+     {
+      "address": "192.0.2.20",
+      "backup": false,
+      "name": "b1",
+      "port": 80,
+      "sendProxy": false
+     }
+    ],
+    "stickiness": [
+     "none"
+    ]
+   }
+  ],
+  "customDefaults": "option http-keep-alive",
+  "customGlobal": "tune.bufsize 32768",
+  "frontends": [
+   {
+    "binds": [
+     {
+      "port": "http"
+     }
+    ],
+    "forwardedFor": true,
+    "name": "web",
+    "redirectToHttps": true,
+    "shared": false,
+    "type": [
+     "http"
+    ]
+   },
+   {
+    "bindOptions": "tfo",
+    "binds": [
+     {
+      "port": "https"
+     },
+     {
+      "custom": "name alt",
+      "port": "alt"
+     },
+     {
+      "port": "h3"
+     }
+    ],
+    "certificates": [
+     {
+      "certificate": "crt_00000000-0000-4000-8000-000000000001",
+      "name": "site"
+     }
+    ],
+    "custom": "http-request set-header X-Site site\n  # an indented comment",
+    "defaultBackend": "app",
+    "forwardedFor": true,
+    "hsts": true,
+    "hstsMaxAge": 31536000,
+    "http2": true,
+    "name": "site",
+    "shared": false,
+    "timeoutClient": 60,
+    "tlsOptions": "allow-0rtt",
+    "type": [
+     "https"
+    ]
+   },
+   {
+    "certificates": [
+     {
+      "certificate": "crt_00000000-0000-4000-8000-000000000002",
+      "custom": "[alpn http/1.1] blog.example.com",
+      "name": "blog"
+     }
+    ],
+    "custom": "http-request set-header X-Blog blog",
+    "name": "blog",
+    "primary": "site",
+    "shared": true,
+    "type": [
+     "https"
+    ]
+   }
+  ],
+  "httpRules": [
+   {
+    "action": [
+     "useBackend"
+    ],
+    "backend": "blog",
+    "conditions": [
+     {
+      "fetch": [
+       "req.hdr"
+      ],
+      "header": "host",
+      "ignoreCase": true,
+      "name": "host",
+      "negate": false,
+      "stringMatch": [
+       "dom"
+      ],
+      "strings": [
+       "blog.example.com"
+      ]
+     }
+    ],
+    "frontend": "blog",
+    "name": "blog-host"
+   },
+   {
+    "action": [
+     "deny"
+    ],
+    "conditions": [
+     {
+      "fetch": [
+       "path"
+      ],
+      "ignoreCase": false,
+      "name": "admin",
+      "negate": false,
+      "strings": [
+       "/admin"
+      ]
+     },
+     {
+      "fetch": [
+       "src"
+      ],
+      "name": "lan",
+      "negate": true,
+      "networks": [
+       "192.168.0.0/16",
+       "fd00::/8"
+      ]
+     }
+    ],
+    "frontend": "site",
+    "name": "admin-lan",
+    "status": [
+     "403"
+    ]
+   },
+   {
+    "action": [
+     "setHeader"
+    ],
+    "conditions": [
+     {
+      "fetch": [
+       "req.hdr_ip"
+      ],
+      "header": "X-Forwarded-For",
+      "name": "office",
+      "negate": false,
+      "networks": [
+       "192.168.0.0/16",
+       "fd00::/8"
+      ],
+      "occurrence": -1
+     }
+    ],
+    "frontend": "site",
+    "headerName": "X-Office",
+    "headerValue": "yes, 100% it's \"office\"",
+    "name": "office"
+   },
+   {
+    "action": [
+     "redirect"
+    ],
+    "code": [
+     "308"
+    ],
+    "conditions": [
+     {
+      "fetch": [
+       "path"
+      ],
+      "ignoreCase": false,
+      "name": "old",
+      "negate": false,
+      "stringMatch": [
+       "str"
+      ],
+      "strings": [
+       "/old page"
+      ]
+     }
+    ],
+    "frontend": "site",
+    "location": "https://example.com/new?a=1&b=%2F",
+    "name": "old"
+   },
+   {
+    "action": [
+     "deny"
+    ],
+    "conditions": [
+     {
+      "fetch": [
+       "method"
+      ],
+      "methods": [
+       "DELETE",
+       "PUT"
+      ],
+      "name": "methods",
+      "negate": false
+     },
+     {
+      "fetch": [
+       "ssl_fc_protocol"
+      ],
+      "ignoreCase": false,
+      "name": "tls12",
+      "negate": false,
+      "strings": [
+       "TLSv1.2"
+      ]
+     }
+    ],
+    "frontend": "site",
+    "name": "api-methods",
+    "status": [
+     "403"
+    ]
+   },
+   {
+    "action": [
+     "custom"
+    ],
+    "conditions": [
+     {
+      "custom": "req.hdr(x-tag) -m found",
+      "fetch": [
+       "custom"
+      ],
+      "name": "tag",
+      "negate": false
+     }
+    ],
+    "custom": "http-request set-var(txn.tagged) bool(true)",
+    "frontend": "site",
+    "name": "tagged"
+   },
+   {
+    "action": [
+     "useBackend"
+    ],
+    "backend": "blog",
+    "conditions": [
+     {
+      "backend": "app",
+      "fetch": [
+       "nbsrv"
+      ],
+      "integers": [
+       "1"
+      ],
+      "name": "down",
+      "negate": false
+     }
+    ],
+    "frontend": "site",
+    "name": "fallback"
+   },
+   {
+    "action": [
+     "allow"
+    ],
+    "conditions": [
+     {
+      "fetch": [
+       "path"
+      ],
+      "ignoreCase": false,
+      "name": "health",
+      "negate": false,
+      "strings": [
+       "/healthz"
+      ]
+     }
+    ],
+    "frontend": "web",
+    "name": "health"
+   }
+  ],
+  "logLevel": [
+   "notice"
+  ],
+  "maxConnections": 2000,
+  "timeoutClient": 50,
+  "timeoutConnect": 4,
+  "timeoutServer": 50,
+  "tlsProfile": [
+   "intermediate"
+  ]
+ },
+ "ports": [
+  {
+   "name": "http",
+   "protocol": "tcp",
+   "port": 80,
+   "listen": [
+    "lan"
+   ],
+   "fd": "fd@3"
+  },
+  {
+   "name": "https",
+   "protocol": "tcp",
+   "port": 443,
+   "listen": [
+    "lan",
+    "wan"
+   ],
+   "fd": "fd@4,fd@5"
+  },
+  {
+   "name": "alt",
+   "protocol": "tcp",
+   "port": 8443,
+   "listen": [
+    "192.0.2.10"
+   ],
+   "fd": "fd@6"
+  },
+  {
+   "name": "h3",
+   "protocol": "udp",
+   "port": 443,
+   "listen": [
+    "lan",
+    "wan",
+    "192.0.2.10"
+   ],
+   "fd": "fd@7"
+  }
+ ],
+ "certificates": [
+  {
+   "id": "crt_00000000-0000-4000-8000-000000000001",
+   "files": {
+    "cert-crt_00000000-0000-4000-8000-000000000001.crt": "/run/andaru/certs/cert-crt_00000000-0000-4000-8000-000000000001.crt",
+    "cert-crt_00000000-0000-4000-8000-000000000001.key": "/run/andaru/certs/cert-crt_00000000-0000-4000-8000-000000000001.key",
+    "cert-crt_00000000-0000-4000-8000-000000000001.pem": "/run/andaru/certs/cert-crt_00000000-0000-4000-8000-000000000001.pem"
+   }
+  },
+  {
+   "id": "crt_00000000-0000-4000-8000-000000000002",
+   "files": {
+    "cert-crt_00000000-0000-4000-8000-000000000002.crt": "/run/andaru/certs/cert-crt_00000000-0000-4000-8000-000000000002.crt",
+    "cert-crt_00000000-0000-4000-8000-000000000002.key": "/run/andaru/certs/cert-crt_00000000-0000-4000-8000-000000000002.key",
+    "cert-crt_00000000-0000-4000-8000-000000000002.pem": "/run/andaru/certs/cert-crt_00000000-0000-4000-8000-000000000002.pem"
+   }
+  }
+ ],
+ "addon": {
+  "id": "org.andaru.haproxy",
+  "slug": "haproxy",
+  "version": "0.1.0"
+ }
+}

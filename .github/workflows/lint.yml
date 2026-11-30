@@ -9,7 +9,9 @@ permissions:
 
 env:
   # Same reviewed Andaru commit as publish.yml, so pull requests are checked by the rules that publish.
-  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@213024bbcafe1688f9268d5e4ad3a606f068c205
+  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@9a873d7ab916c3773dc6770e4627a8b11c4c989d
+  # The helper Andaru runs scripts with, from the same commit.
+  ADDON_SCRIPT: github.com/andaru-project/andaru/cmd/andaru-addon-script@9a873d7ab916c3773dc6770e4627a8b11c4c989d
 
 jobs:
   lint:
@@ -30,11 +32,18 @@ jobs:
           go-version: stable
           cache: false
 
-      # Add-on directories may also hold their image's sources: the catalog is only their catalog files.
+      # Add-on directories may also hold files outside the catalog: the catalog is only their catalog files.
       - name: Validate the catalog
         run: |
           sh .github/collect-catalog.sh "$RUNNER_TEMP/catalog"
           go run "$ADDON_LINT" "$RUNNER_TEMP/catalog"
+
+      - name: Run the add-ons' script tests
+        run: go run "$ADDON_LINT" test "$RUNNER_TEMP/catalog"
+
+      # HAProxy's keyword dumps, the manifest's generated condition fields, and haproxy -c on the rendered fixtures.
+      - name: Check the HAProxy add-on with its image
+        run: ADDON_SCRIPT="go run $ADDON_SCRIPT" sh haproxy/check.sh
 
       # Tags can move after review, so only the add-ons this pull request adds or changes are checked.
       - name: Check each changed image tag resolves to its pinned digest

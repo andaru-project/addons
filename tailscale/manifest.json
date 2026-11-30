@@ -12,7 +12,7 @@
   "description": {
     "i18n": "description"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "application": {
     "name": "Tailscale",
     "version": "1.104.7"
@@ -43,6 +43,9 @@
     },
     "settingsActivation": "recreate",
     "stopTimeoutSeconds": 10
+  },
+  "systemAccess": {
+    "reason": "Creates the tailscale0 interface so the firewall can filter tailnet traffic by zone, and routes your tailnet through it."
   },
   "interfaces": [
     {

@@ -23,6 +23,8 @@ An add-on directory may also hold the sources of the add-on's own image, such as
 1. Pin `runtime.image` to the multi-arch index digest (`<registry>/<repo>@sha256:…`). It must cover `linux/amd64` and `linux/arm64`.
 2. Set `runtime.imageTag` to the upstream tag that resolves to that digest today. If the image has no release tag, repeat the digest.
 3. Bump `version`, update `application.version` and add a `CHANGELOG.md` entry.
+   An add-on runs rootless, with no capabilities or devices, unless it declares `systemAccess` with the reason it needs
+   more; Andaru marks such an add-on and shows the reason on its details page.
 4. Check it locally, on the catalog files only, as CI does:
 
    ```sh

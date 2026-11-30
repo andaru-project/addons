@@ -224,6 +224,11 @@ def test_ports():
     ]:
         if want not in cfg:
             fail("configuration lacks %r:\n%s" % (want, cfg))
+    # Two UDP ports of one number are one alt-svc entry.
+    ctx["ports"].append({"name": "quic2", "protocol": "udp", "port": 443, "listen": ["lan"], "fd": "fd@8"})
+    ctx["settings"]["frontends"][0]["binds"].append({"port": "quic2"})
+    if config(ctx)["haproxy.cfg"].count("h3=") != 1:
+        fail("alt-svc repeats a port")
     for fd in ["", "3", "fd@3,", "fd@x"]:
         ctx = base()
         ctx["ports"][0]["fd"] = fd

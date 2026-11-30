@@ -40,12 +40,6 @@ def is_hostname(s):
             return False
     return True
 
-def has_control(s):
-    for c in s.codepoint_ords():
-        if c < 0x20 or c == 0x7f:
-            return True
-    return False
-
 def quote(s):
     """quote writes s as one HAProxy configuration word: strongly quoted, or weakly quoted with escapes when it holds a
     single quote. It returns (word, error); control characters and the empty string have no safe form."""
@@ -212,6 +206,10 @@ def parse_addr(s):
 def is_4in6(g):
     return g[:6] == [0, 0, 0, 0, 0, 0xffff]
 
+def unmap(g):
+    """unmap is the IPv4 address of an IPv4-mapped one's groups."""
+    return [g[6] // 256, g[6] % 256, g[7] // 256, g[7] % 256]
+
 def format_ipv4(o):
     return "%d.%d.%d.%d" % (o[0], o[1], o[2], o[3])
 
@@ -219,7 +217,7 @@ def format_ipv6(g):
     """format_ipv6 writes groups as RFC 5952 does: lower case, the longest run of two or more zero groups (the first
     of equals) as ::, and an IPv4-mapped address as ::ffff:a.b.c.d."""
     if is_4in6(g):
-        return "::ffff:" + format_ipv4([g[6] // 256, g[6] % 256, g[7] // 256, g[7] % 256])
+        return "::ffff:" + format_ipv4(unmap(g))
     best, best_len, run, run_len = -1, 1, -1, 0
     for i in range(8):
         if g[i] == 0:
@@ -244,7 +242,7 @@ def ip_literal(a):
         return format_ipv4(a["v4"])
     g = a["v6"]
     if is_4in6(g):
-        return format_ipv4([g[6] // 256, g[6] % 256, g[7] // 256, g[7] % 256])
+        return format_ipv4(unmap(g))
     return "[" + format_ipv6(g) + "]"
 
 def mask(values, width, bits):

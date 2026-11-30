@@ -58,9 +58,8 @@ def render(ctx):
     generate(g)
     if g["errors"]:
         return {"files": {}, "errors": g["errors"]}
-    files = dict(g["files"])
-    files[CONFIG] = "".join(g["out"])
-    return {"files": files}
+    g["files"][CONFIG] = "".join(g["out"])
+    return {"files": g["files"]}
 
 def bad(g, path, message):
     g["errors"].append({"path": path, "message": message})
@@ -206,7 +205,7 @@ def frontends(g):
             bad(g, p + "/primary", "%s is shared itself" % q(f["primary"]))
         elif choice(primary.get("type")) != ftype:
             bad(g, p + "/primary", "%s is %s, not %s" % (q(f["primary"]), choice(primary.get("type")), ftype))
-        elif [k for k in ["binds", "tlsProfile", "timeoutClient", "defaultBackend", "bindOptions", "tlsOptions", "hsts", "hstsMaxAge", "http2", "forwardedFor", "redirectToHttps"] if f.get(k)]:
+        elif any([f.get(k) for k in ["binds", "tlsProfile", "timeoutClient", "defaultBackend", "bindOptions", "tlsOptions", "hsts", "hstsMaxAge", "http2", "forwardedFor", "redirectToHttps"]]):
             bad(g, p, "a shared frontend takes its binds, TLS and HTTP options, timeouts and default backend from its primary")
         else:
             members[f["primary"]] = members.get(f["primary"], []) + [i]
@@ -292,8 +291,8 @@ def frontend(g, members):
         if port == None:
             bad(g, bp + "/port", "no port %s; add it to the add-on's ports" % q(b.get("port")))
             continue
-        fds = [fd for fd in port.get("fd", "").split(",") if fd.startswith("fd@") and only(fd[3:], "0123456789", 1, 5)]
-        if not fds or len(fds) != len(port["fd"].split(",")):
+        fds = port.get("fd", "").split(",")
+        if not all([fd.startswith("fd@") and only(fd[3:], "0123456789", 1, 5) for fd in fds]):
             bad(g, bp + "/port", "port %s has no listening socket; choose where it listens" % q(b["port"]))
             continue
         if port["protocol"] == "udp":
@@ -303,7 +302,9 @@ def frontend(g, members):
                 continue
             address = ",".join(["quic+" + fd for fd in fds])
             options = crt_list + " alpn h3" + tls
-            alt_svc.append('h3=":%d"; ma=86400' % port["port"])
+            entry = 'h3=":%d"; ma=86400' % port["port"]
+            if entry not in alt_svc:
+                alt_svc.append(entry)
         else:
             address = ",".join(fds)
             options = crt_list
@@ -347,12 +348,13 @@ def frontend(g, members):
                 name = "%s-%d" % (r.get("name"), j)
                 acls.append("acl " + name + " " + crit)
                 cond.append("!" + name if c.get("negate") else name)
-            act, is_use_backend = action(g, rp, kind, r)
+            act = action(g, rp, kind, r)
             if act == None:
                 continue
             if cond:
                 act += " if " + " ".join(cond)
-            if is_use_backend:
+            # HAProxy runs use_backend lines after the request rules.
+            if choice(r.get("action")) == "useBackend":
                 use_backends.append(act)
             else:
                 actions.append(act)
@@ -376,61 +378,60 @@ def frontend(g, members):
         text(g, "/frontends/%d/custom" % mi, fronts[mi].get("custom"))
 
 def action(g, p, kind, r):
-    """action is a rule's action line, and whether it is a use_backend line, which HAProxy runs after the request
-    rules. It returns (None, False) on an error, which it reports."""
+    """action is a rule's action line, or None on an error, which it reports."""
     a = choice(r.get("action"))
     if a == "useBackend":
         if g["backends"].get(r.get("backend")) != kind:
             bad(g, p + "/backend", "no %s backend %s" % (kind, q(r.get("backend"))))
-            return None, False
-        return "use_backend " + r["backend"], True
+            return None
+        return "use_backend " + r["backend"]
     if a == "custom":
         custom = r.get("custom", "")
         err = "a custom action needs its line" if custom == "" else one_line(custom) or check_text(custom)
         if err != None:
             bad(g, p + "/custom", err)
-            return None, False
-        return custom, False
+            return None
+        return custom
     if kind == TCP:
         if a == "deny":
-            return "tcp-request content reject", False
+            return "tcp-request content reject"
         if a == "allow":
-            return "tcp-request content accept", False
+            return "tcp-request content accept"
         bad(g, p + "/action", "%s is not useBackend, deny, allow or custom" % q(a))
-        return None, False
+        return None
     if a == "deny":
         status = r.get("status") or 403
         if status not in DENY_STATUSES:
             bad(g, p + "/status", "%d is not one of %s" % (status, ", ".join([str(s) for s in DENY_STATUSES])))
-            return None, False
-        return "http-request deny deny_status %d" % status, False
+            return None
+        return "http-request deny deny_status %d" % status
     if a == "allow":
-        return "http-request allow", False
+        return "http-request allow"
     if a == "redirect":
         code = r.get("code") or 302
         if code not in REDIRECT_CODES:
             bad(g, p + "/code", "%d is not 301, 302, 303, 307 or 308" % code)
-            return None, False
+            return None
         if not r.get("location"):
             bad(g, p + "/location", "a redirect needs a location")
-            return None, False
+            return None
         loc, err = log_format(r["location"])
         if err != None:
             bad(g, p + "/location", err)
-            return None, False
-        return "http-request redirect location %s code %d" % (loc, code), False
+            return None
+        return "http-request redirect location %s code %d" % (loc, code)
     if a == "setHeader":
         name = r.get("headerName", "")
         if not only(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!%&*+.^_|~-"):
             bad(g, p + "/headerName", "%s is not a valid header name" % q(name))
-            return None, False
+            return None
         v, err = log_format(r.get("headerValue", ""))
         if err != None:
             bad(g, p + "/headerValue", err)
-            return None, False
-        return "http-request set-header " + name + " " + v, False
+            return None
+        return "http-request set-header " + name + " " + v
     bad(g, p + "/action", "%s is not useBackend, deny, redirect, setHeader, allow or custom" % q(a))
-    return None, False
+    return None
 
 def backend(g, p, b):
     mode = choice(b.get("mode"))

@@ -41,7 +41,6 @@ MEANINGS = {
     "backend": {"title": "Backend", "pattern": "^[a-z][a-z0-9-]{0,31}$", "backend": True},
     "tlv": {"title": "TLV", "pattern": "^([0-9]{1,3}|0x[0-9A-Fa-f]{1,2}|[A-Z_]{1,32})$"},
 }
-ARG_ORDER = ["header", "occurrence", "cookie", "param", "delimiter", "variable", "unit", "backend", "tlv"]
 
 def valid_arg(meaning, v):
     """valid_arg checks a value against its meaning's pattern, spelled out."""
@@ -327,17 +326,14 @@ def check_integers(values, ranges):
         return "integers: exactly one is required with ge, gt, le or lt"
     for i, s in enumerate(values):
         parts = s.split(":") if ranges else [s]
-        if len(parts) > 2 or [p for p in parts if not only(p, DIGITS, 1, 18)]:
+        if len(parts) > 2 or not all([only(p, DIGITS, 1, 18) for p in parts]):
             if ranges:
                 return "integers/%d: %s is not a whole number or a range such as 1000:2000" % (i, q(s))
             return "integers/%d: %s is not a whole number" % (i, q(s))
     return None
 
 def category_title(name):
-    for c in CATEGORIES:
-        if c[0] == name:
-            return c[1]
-    return name
+    return dict(CATEGORIES).get(name, name)
 
 def enum_options(values):
     return [{"value": v, "title": v} for v in values]
@@ -377,7 +373,7 @@ def condition_fields(cat, kind):
         {"name": "fetch", "type": "enum", "title": "Condition", "required": True, "maxItems": 1, "options": options},
         {"name": "negate", "type": "boolean", "title": "Negate", "default": False},
     ]
-    for a in ARG_ORDER:
+    for a in MEANINGS:
         if a not in takes:
             continue
         m = MEANINGS[a]

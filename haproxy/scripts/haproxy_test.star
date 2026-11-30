@@ -245,6 +245,15 @@ def test_ports():
     if "alt-svc 'h3=\":443\"" not in config(elsewhere)["haproxy.cfg"]:
         fail("a UDP port listening on more places is not advertised")
 
+    # UDP ports of one number that together listen everywhere the TCP ports do are advertised.
+    split = base()
+    split["ports"][0]["listen"] = ["lan", "wan"]
+    split["ports"][2]["listen"] = ["wan"]
+    split["ports"].append({"name": "quic_lan", "protocol": "udp", "port": 443, "listen": ["lan"], "fd": "fd@9"})
+    split["settings"]["frontends"][0]["binds"] += [{"port": "quic"}, {"port": "quic_lan"}]
+    if "alt-svc 'h3=\":443\"; ma=86400'\n" not in config(split)["haproxy.cfg"]:
+        fail("UDP ports covering the TCP places together are not advertised")
+
     # Two UDP ports of one number are one alt-svc entry.
     ctx["ports"].append({"name": "quic2", "protocol": "udp", "port": 443, "listen": ["lan"], "fd": "fd@8"})
     ctx["settings"]["frontends"][0]["binds"].append({"port": "quic2"})
@@ -285,10 +294,14 @@ def test_allow_waits_for_the_client_hello():
         {"name": "open", "frontend": "raw", "action": ["allow"]},
         {"name": "sni", "frontend": "raw", "conditions": [{"name": "sni", "fetch": ["req.ssl_sni"], "strings": ["a.example"]}], "action": ["useBackend"], "backend": "ssh"},
     ]
+    s["tcpRules"].insert(2, {"name": "own", "frontend": "raw", "action": ["custom"], "custom": "tcp-request content accept if { src 10.0.0.1 }"})
     cfg = config(ctx)["haproxy.cfg"]
     for want in [
-        "\ttcp-request content accept if { req.ssl_hello_type 1 } lan-0\n",
-        "\ttcp-request content accept if { req.ssl_hello_type 1 }\n\ttcp-request content accept if { req.ssl_hello_type 1 }\n",
+        # Traffic that never sends a ClientHello, such as SSH, is still allowed once inspection ends.
+        "\ttcp-request content accept if { req.ssl_hello_type 1 } lan-0\n\ttcp-request content accept if WAIT_END lan-0\n",
+        "\ttcp-request content accept if { req.ssl_hello_type 1 }\n\ttcp-request content accept if WAIT_END\n",
+        # A custom line is written as given.
+        "\ttcp-request content accept if { src 10.0.0.1 }\n",
     ]:
         if want not in cfg:
             fail("configuration lacks %r:\n%s" % (want, cfg))

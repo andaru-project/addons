@@ -324,20 +324,19 @@ def frontend(g, members):
         if f.get("hstsMaxAge", 0) < 1:
             bad(g, p + "/hstsMaxAge", "must be at least 1 second")
         line(g, "http-response set-header Strict-Transport-Security \"max-age=%d\"" % f.get("hstsMaxAge", 0))
-    # Browsers move to HTTP/3 on a UDP port that listens everywhere the TCP ports do: alt-svc names a port on the
-    # address the client already reached. Any port of a range serves it, so its first is enough.
-    alt_svc = []
+    # Browsers move to HTTP/3 on a UDP port number that listens everywhere the TCP ports do: alt-svc names a port on
+    # the address the client already reached. Any port of a range serves it, so its first is enough.
+    udp_places = {}
     for port in quic:
-        entry = 'h3=":%d"; ma=86400' % port["port"]
-        if all([place in port.get("listen", []) for place in tcp_places]) and entry not in alt_svc:
-            alt_svc.append(entry)
+        udp_places.setdefault(port["port"], []).extend(port.get("listen", []))
+    alt_svc = ['h3=":%d"; ma=86400' % n for n in udp_places if all([place in udp_places[n] for place in tcp_places])]
     if alt_svc:
         line(g, "http-response set-header alt-svc '%s'" % ", ".join(alt_svc))
 
     # Rules: the primary's, then each shared frontend's, in list order.
     list_name = "httpRules" if kind == HTTP else "tcpRules"
     rules = g["s"].get(list_name, [])
-    acls, actions, use_backends = [], [], []
+    acls, actions, use_backends, allows = [], [], [], []
     client_hello = False
     where = {"kind": kind, "frontend_type": ftype, "backends": g["backends"], "list": lambda lines: write_list(g, lines)}
     for mi in members:
@@ -360,10 +359,15 @@ def frontend(g, members):
             act = action(g, rp, kind, r)
             if act == None:
                 continue
+            a = choice(r.get("action"))
+            if kind == TCP and a == "allow":
+                # Kept apart: accepting ends inspection, which the ClientHello routes may still need.
+                allows.append(len(actions))
             if cond:
                 act += " if " + " ".join(cond)
+
             # HAProxy runs use_backend lines after the request rules.
-            if choice(r.get("action")) == "useBackend":
+            if a == "useBackend":
                 use_backends.append(act)
             else:
                 actions.append(act)
@@ -373,10 +377,14 @@ def frontend(g, members):
     for l in acls:
         line(g, l)
     accept = "tcp-request content accept"
-    for l in actions:
-        # Accepting ends inspection: where routes read the ClientHello, an allow rule waits for it too.
-        if client_hello and (l == accept or l.startswith(accept + " if ")):
-            l = accept + " if { req.ssl_hello_type 1 }" + l[len(accept + " if"):]
+    for i, l in enumerate(actions):
+        if client_hello and i in allows:
+            # An allow rule waits for the ClientHello the routes read, and still allows what never sends one (such as
+            # SSH) once inspection ends.
+            cond = l[len(accept + " if"):]
+            line(g, accept + " if { req.ssl_hello_type 1 }" + cond)
+            line(g, accept + " if WAIT_END" + cond)
+            continue
         line(g, l)
     if client_hello:
         line(g, "tcp-request content accept if { req.ssl_hello_type 1 }")

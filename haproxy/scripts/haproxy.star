@@ -286,7 +286,7 @@ def frontend(g, members):
     if not f.get("binds"):
         bad(g, p + "/binds", "at least one bind is required")
     single_line(g, p + "/bindOptions", f.get("bindOptions", ""), check_options)
-    alt_svc = []
+    quic, tcp_places = [], {}
     for j, b in enumerate(f.get("binds", [])):
         bp = "%s/binds/%d" % (p, j)
         port = g["ports"].get(b.get("port"))
@@ -305,11 +305,10 @@ def frontend(g, members):
                 continue
             address = ",".join(["quic+" + fd for fd in fds])
             options = crt_list + " alpn h3" + tls
-            # Any port of a range serves HTTP/3: its first is enough.
-            entry = 'h3=":%d"; ma=86400' % port["port"]
-            if entry not in alt_svc:
-                alt_svc.append(entry)
+            quic.append(port)
         else:
+            for place in port.get("listen", []):
+                tcp_places[place] = True
             address = ",".join(fds)
             options = crt_list
             if ftype == "https":
@@ -325,8 +324,14 @@ def frontend(g, members):
         if f.get("hstsMaxAge", 0) < 1:
             bad(g, p + "/hstsMaxAge", "must be at least 1 second")
         line(g, "http-response set-header Strict-Transport-Security \"max-age=%d\"" % f.get("hstsMaxAge", 0))
+    # Browsers move to HTTP/3 on a UDP port that listens everywhere the TCP ports do: alt-svc names a port on the
+    # address the client already reached. Any port of a range serves it, so its first is enough.
+    alt_svc = []
+    for port in quic:
+        entry = 'h3=":%d"; ma=86400' % port["port"]
+        if all([place in port.get("listen", []) for place in tcp_places]) and entry not in alt_svc:
+            alt_svc.append(entry)
     if alt_svc:
-        # Browsers move to HTTP/3 on the UDP ports.
         line(g, "http-response set-header alt-svc '%s'" % ", ".join(alt_svc))
 
     # Rules: the primary's, then each shared frontend's, in list order.

@@ -378,7 +378,9 @@
    "protocol": "udp",
    "port": 443,
    "listen": [
-    "wan"
+    "lan",
+    "wan",
+    "192.0.2.10"
    ],
    "fd": "fd@7"
   }

@@ -233,6 +233,18 @@ def test_ports():
     ]:
         if want not in cfg:
             fail("configuration lacks %r:\n%s" % (want, cfg))
+    # A UDP port that does not listen everywhere the frontend's TCP ports do still serves HTTP/3, but alt-svc would
+    # send clients to an address where it does not listen: it is not advertised.
+    elsewhere = base()
+    elsewhere["ports"][2]["listen"] = ["lan"]
+    elsewhere["settings"]["frontends"][0]["binds"].append({"port": "quic"})
+    cfg = config(elsewhere)["haproxy.cfg"]
+    if "quic+fd@5" not in cfg or "alt-svc" in cfg:
+        fail("a UDP port listening elsewhere:\n" + cfg)
+    elsewhere["ports"][2]["listen"] = ["lan", "wan"]
+    if "alt-svc 'h3=\":443\"" not in config(elsewhere)["haproxy.cfg"]:
+        fail("a UDP port listening on more places is not advertised")
+
     # Two UDP ports of one number are one alt-svc entry.
     ctx["ports"].append({"name": "quic2", "protocol": "udp", "port": 443, "listen": ["lan"], "fd": "fd@8"})
     ctx["settings"]["frontends"][0]["binds"].append({"port": "quic2"})

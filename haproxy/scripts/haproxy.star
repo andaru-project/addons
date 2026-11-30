@@ -325,7 +325,8 @@ def frontend(g, members):
             bad(g, p + "/hstsMaxAge", "must be at least 1 second")
         line(g, "http-response set-header Strict-Transport-Security \"max-age=%d\"" % f.get("hstsMaxAge", 0))
     # Browsers move to HTTP/3 on a UDP port number that listens everywhere the TCP ports do: alt-svc names a port on
-    # the address the client already reached. Any port of a range serves it, so its first is enough.
+    # the address the client already reached. Any port of a range serves it, so its first is enough; a range's other
+    # numbers are not merged with another port's (shortcut: a missed advertisement, never a wrong one).
     udp_places = {}
     for port in quic:
         udp_places.setdefault(port["port"], []).extend(port.get("listen", []))
@@ -379,11 +380,12 @@ def frontend(g, members):
     accept = "tcp-request content accept"
     for i, l in enumerate(actions):
         if client_hello and i in allows:
-            # An allow rule waits for the ClientHello the routes read, and still allows what never sends one (such as
-            # SSH) once inspection ends.
+            # An allow rule waits for the ClientHello the routes read. Traffic that is not TLS (such as SSH) fails the
+            # ClientHello check at once, and a client that sends nothing fails it once inspection ends: both are
+            # allowed then.
             cond = l[len(accept + " if"):]
             line(g, accept + " if { req.ssl_hello_type 1 }" + cond)
-            line(g, accept + " if WAIT_END" + cond)
+            line(g, accept + " if !{ req.ssl_hello_type 1 }" + cond)
             continue
         line(g, l)
     if client_hello:

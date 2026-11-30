@@ -295,16 +295,19 @@ def test_allow_waits_for_the_client_hello():
         {"name": "sni", "frontend": "raw", "conditions": [{"name": "sni", "fetch": ["req.ssl_sni"], "strings": ["a.example"]}], "action": ["useBackend"], "backend": "ssh"},
     ]
     s["tcpRules"].insert(2, {"name": "own", "frontend": "raw", "action": ["custom"], "custom": "tcp-request content accept if { src 10.0.0.1 }"})
+    s["tcpRules"].append({"name": "rest", "frontend": "raw", "action": ["deny"]})
     cfg = config(ctx)["haproxy.cfg"]
     for want in [
-        # Traffic that never sends a ClientHello, such as SSH, is still allowed once inspection ends.
-        "\ttcp-request content accept if { req.ssl_hello_type 1 } lan-0\n\ttcp-request content accept if WAIT_END lan-0\n",
-        "\ttcp-request content accept if { req.ssl_hello_type 1 }\n\ttcp-request content accept if WAIT_END\n",
+        # Traffic that is not TLS, such as SSH, or sends nothing, is still allowed, before the rules that follow.
+        "\ttcp-request content accept if { req.ssl_hello_type 1 } lan-0\n\ttcp-request content accept if !{ req.ssl_hello_type 1 } lan-0\n",
+        "\ttcp-request content accept if { req.ssl_hello_type 1 }\n\ttcp-request content accept if !{ req.ssl_hello_type 1 }\n",
         # A custom line is written as given.
         "\ttcp-request content accept if { src 10.0.0.1 }\n",
     ]:
         if want not in cfg:
             fail("configuration lacks %r:\n%s" % (want, cfg))
+    if cfg.index("!{ req.ssl_hello_type 1 }\n") > cfg.index("tcp-request content reject\n"):
+        fail("the allow rules come after a later deny:\n" + cfg)
 
 def test_reload():
     if reload(base()) != [socket("master", "reload\n"), expect(contains = "Success=1\n--")]:

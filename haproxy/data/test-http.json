@@ -190,7 +190,9 @@
     ],
     "frontend": "site",
     "name": "admin-lan",
-    "status": 403
+    "status": [
+     "403"
+    ]
    },
    {
     "action": [
@@ -220,7 +222,9 @@
     "action": [
      "redirect"
     ],
-    "code": 308,
+    "code": [
+     "308"
+    ],
     "conditions": [
      {
       "fetch": [
@@ -271,7 +275,9 @@
     ],
     "frontend": "site",
     "name": "api-methods",
-    "status": 403
+    "status": [
+     "403"
+    ]
    },
    {
     "action": [

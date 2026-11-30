@@ -6,7 +6,7 @@ HAProxy 3.2 (LTS) as an Andaru add-on: the official `haproxy:3.2` image, pinned 
 
 - **Rootless:** HAProxy runs as the add-on's own user, with no capabilities. Andaru binds the add-on's ports, which the administrator adds and places, and HAProxy inherits them: a frontend's bind names a port, and the render script writes `bind fd@N` from the port's descriptors, or `quic+fd@N` for a UDP port, which serves HTTP/3 on an https frontend.
 - **Process:** `haproxy -W -db` in master-worker mode, with its master CLI on `/run/andaru/sockets/master.sock`. The configuration and the files it reads are in `/run/andaru/settings`.
-- **Settings changes reload HAProxy** (`settingsActivation: reload`): Andaru writes the new files, then the `reload` handler sends `reload` to the master CLI and expects `Success=1`. The master holds the inherited sockets, so it checks and loads the new configuration; when HAProxy refuses it, the old workers keep running and the reload fails with HAProxy's messages.
+- **Settings changes reload HAProxy** (`settingsActivation: reload`): Andaru writes the new files, then the `reload` handler sends `reload` to the master CLI and expects `Success=1`. Open TCP connections finish on the old workers; open HTTP/3 connections are cut, since the new workers take over the shared UDP sockets, and clients reconnect. The master holds the inherited sockets, so it checks and loads the new configuration; when HAProxy refuses it, the old workers keep running and the reload fails with HAProxy's messages.
 - **Certificate renewals:** with the `certificate/renewed` grant, the event handler reloads HAProxy when a certificate its settings name is renewed, so new connections get it at once and open ones finish on the old workers. A live `set ssl cert` swap needs the certificate's PEM, which a script never sees.
 - **Health:** HAProxy answers on `127.0.0.1:8405`.
 
@@ -37,10 +37,13 @@ A settings error comes back as a finding at its settings path, and blocks the ap
 ## Tests
 
 ```sh
+# The Andaru commit CI uses.
+andaru=$(sed -n 's/.*andaru-addon-lint@\([0-9a-f]*\).*/\1/p' .github/workflows/lint.yml)
 catalog=$(mktemp -d)
 sh .github/collect-catalog.sh "$catalog"
-go run github.com/andaru-project/andaru/cmd/andaru-addon-lint@main test "$catalog" haproxy
-ADDON_SCRIPT="go run github.com/andaru-project/andaru/cmd/andaru-addon-script@main" sh haproxy/check.sh
+go run "github.com/andaru-project/andaru/cmd/andaru-addon-lint@$andaru" test "$catalog" haproxy
+export ADDON_SCRIPT="go run github.com/andaru-project/andaru/cmd/andaru-addon-script@$andaru"
+sh haproxy/check.sh          # or: sh haproxy/check.sh update
 ```
 
 - The `*_test.star` files check the rendered fixtures, `data/test-*.json`, against `data/test-*.golden`, hostile and invalid settings, the condition catalog and the handlers. A golden test that fails prints what render wrote, for a deliberate change.

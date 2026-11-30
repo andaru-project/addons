@@ -426,7 +426,7 @@
         "frontend",
         "action"
       ],
-      "description": "A frontend's rules apply in list order, those of its shared frontends after its own.",
+      "description": "Rules that act on the request (deny, allow, redirect, set a header, custom) apply first, then the rules that choose a backend. Within each, a frontend's rules apply in list order, those of its shared frontends after its own.",
       "items": [
         {
           "name": "name",
@@ -470,6 +470,7 @@
             },
             {
               "maxItems": 1,
+              "minItems": 1,
               "name": "fetch",
               "options": [
                 {
@@ -1010,6 +1011,8 @@
               }
             },
             {
+              "maximum": 999,
+              "minimum": -10,
               "name": "occurrence",
               "title": "Occurrence",
               "type": "integer",
@@ -1539,17 +1542,106 @@
         },
         {
           "name": "status",
-          "type": "integer",
+          "type": "enum",
           "title": "Status",
-          "minimum": 200,
-          "maximum": 599,
-          "default": 403,
+          "minItems": 1,
+          "maxItems": 1,
+          "options": [
+            {
+              "value": "200",
+              "title": "200"
+            },
+            {
+              "value": "400",
+              "title": "400"
+            },
+            {
+              "value": "401",
+              "title": "401"
+            },
+            {
+              "value": "403",
+              "title": "403"
+            },
+            {
+              "value": "404",
+              "title": "404"
+            },
+            {
+              "value": "405",
+              "title": "405"
+            },
+            {
+              "value": "407",
+              "title": "407"
+            },
+            {
+              "value": "408",
+              "title": "408"
+            },
+            {
+              "value": "410",
+              "title": "410"
+            },
+            {
+              "value": "413",
+              "title": "413"
+            },
+            {
+              "value": "414",
+              "title": "414"
+            },
+            {
+              "value": "421",
+              "title": "421"
+            },
+            {
+              "value": "422",
+              "title": "422"
+            },
+            {
+              "value": "425",
+              "title": "425"
+            },
+            {
+              "value": "429",
+              "title": "429"
+            },
+            {
+              "value": "431",
+              "title": "431"
+            },
+            {
+              "value": "500",
+              "title": "500"
+            },
+            {
+              "value": "501",
+              "title": "501"
+            },
+            {
+              "value": "502",
+              "title": "502"
+            },
+            {
+              "value": "503",
+              "title": "503"
+            },
+            {
+              "value": "504",
+              "title": "504"
+            }
+          ],
+          "default": [
+            "403"
+          ],
           "visibleWhen": {
             "property": "action",
             "in": [
               "deny"
             ]
-          }
+          },
+          "description": "The statuses HAProxy has an error page for."
         },
         {
           "name": "location",
@@ -1566,18 +1658,41 @@
         },
         {
           "name": "code",
-          "type": "integer",
+          "type": "enum",
           "title": "Code",
-          "minimum": 301,
-          "maximum": 308,
-          "default": 302,
+          "minItems": 1,
+          "maxItems": 1,
+          "options": [
+            {
+              "value": "301",
+              "title": "301 Moved Permanently"
+            },
+            {
+              "value": "302",
+              "title": "302 Found"
+            },
+            {
+              "value": "303",
+              "title": "303 See Other"
+            },
+            {
+              "value": "307",
+              "title": "307 Temporary Redirect"
+            },
+            {
+              "value": "308",
+              "title": "308 Permanent Redirect"
+            }
+          ],
+          "default": [
+            "302"
+          ],
           "visibleWhen": {
             "property": "action",
             "in": [
               "redirect"
             ]
-          },
-          "description": "301, 302, 303, 307 or 308."
+          }
         },
         {
           "name": "headerName",
@@ -1631,7 +1746,7 @@
         "frontend",
         "action"
       ],
-      "description": "A frontend's rules apply in list order, those of its shared frontends after its own.",
+      "description": "Rules that act on the request (deny, allow, custom) apply first, then the rules that choose a backend. Within each, a frontend's rules apply in list order, those of its shared frontends after its own.",
       "items": [
         {
           "name": "name",
@@ -1675,6 +1790,7 @@
             },
             {
               "maxItems": 1,
+              "minItems": 1,
               "name": "fetch",
               "options": [
                 {

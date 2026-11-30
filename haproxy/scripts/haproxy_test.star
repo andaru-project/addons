@@ -172,7 +172,7 @@ REFUSED = [
     ("verify without a name", set_field(["backends", 0, "servers", 0, "tls"], ["verify"]), "/backends/0/servers/0/tls", "verify needs the server's host name"),
     ("server port", set_field(["backends", 0, "servers", 0, "port"], 70000), "/backends/0/servers/0/port", "1 to 65535"),
     ("HSTS without a max age", set_field(["frontends", 0, "hsts"], True), "/frontends/0/hstsMaxAge", "at least 1 second"),
-    ("deny status HAProxy has no page for", set_field(["httpRules", 0, "status"], 299), "/httpRules/0/status", "is not one of"),
+    ("deny status HAProxy has no page for", set_field(["httpRules", 0, "status"], ["299"]), "/httpRules/0/status", "is not one of"),
     ("certificate the add-on is not given", set_field(["frontends", 0, "certificates", 0, "certificate"], "other"), "/frontends/0/certificates/0/certificate", "not available"),
     ("header name", set_rule({"name": "r", "frontend": "site", "action": ["setHeader"], "headerName": "X a", "headerValue": "v"}), "/httpRules/0/headerName", "not a valid header name"),
     ("header value break", set_rule({"name": "r", "frontend": "site", "action": ["setHeader"], "headerName": "X", "headerValue": "v\nfrontend x"}), "/httpRules/0/headerValue", "control character"),
@@ -183,7 +183,7 @@ REFUSED = [
     ("comment before conditions", set_rule({"name": "r", "frontend": "site", "action": ["custom"], "custom": "http-request deny # admin",
                                              "conditions": [{"name": "a", "fetch": ["path"], "strings": ["/admin"]}]}), "/httpRules/0/custom", "conditions"),
     ("vertical tab in options", set_field(["frontends", 0, "bindOptions"], "a\vb"), "/frontends/0/bindOptions", "vertical tabs"),
-    ("redirect code with no redirect", set_rule({"name": "r", "frontend": "site", "action": ["redirect"], "location": "/", "code": 304}), "/httpRules/0/code", "is not 301"),
+    ("redirect code with no redirect", set_rule({"name": "r", "frontend": "site", "action": ["redirect"], "location": "/", "code": ["304"]}), "/httpRules/0/code", "is not 301"),
     ("certificate bundle elsewhere", lambda s: s["frontends"][0]["certificates"].append({"name": "d", "certificate": "d"}), "/frontends/0/certificates/1/certificate", "not available"),
     # Ports.
     ("unknown port", set_field(["frontends", 0, "binds", 0, "port"], "nope"), "/frontends/0/binds/0/port", "no port \"nope\""),
@@ -274,6 +274,24 @@ def test_server_lines():
         cfg = config(ctx)["haproxy.cfg"]
         if "\t" + want not in cfg:
             fail("%s: configuration lacks %r:\n%s" % (name, want, cfg))
+
+def test_allow_waits_for_the_client_hello():
+    """An allow rule ends inspection: on a frontend that routes by the ClientHello, it waits for it, or a rule that
+    matched before the ClientHello arrived would leave the SNI routes unmatched."""
+    ctx = base()
+    s = ctx["settings"]
+    s["tcpRules"] = [
+        {"name": "lan", "frontend": "raw", "conditions": [{"name": "src", "fetch": ["src"], "networks": ["10.0.0.0/8"]}], "action": ["allow"]},
+        {"name": "open", "frontend": "raw", "action": ["allow"]},
+        {"name": "sni", "frontend": "raw", "conditions": [{"name": "sni", "fetch": ["req.ssl_sni"], "strings": ["a.example"]}], "action": ["useBackend"], "backend": "ssh"},
+    ]
+    cfg = config(ctx)["haproxy.cfg"]
+    for want in [
+        "\ttcp-request content accept if { req.ssl_hello_type 1 } lan-0\n",
+        "\ttcp-request content accept if { req.ssl_hello_type 1 }\n\ttcp-request content accept if { req.ssl_hello_type 1 }\n",
+    ]:
+        if want not in cfg:
+            fail("configuration lacks %r:\n%s" % (want, cfg))
 
 def test_reload():
     if reload(base()) != [socket("master", "reload\n"), expect(contains = "Success=1\n--")]:

@@ -32,7 +32,7 @@ TOKEN = LOWER + UPPER + DIGITS + "!%&*+.^_|~-"
 # MEANINGS are what an argument holds: its title, its pattern (for the manifest) and the check of a value.
 MEANINGS = {
     "header": {"title": "Header name", "pattern": "^[A-Za-z0-9!%&*+.^_|~-]{1,64}$"},
-    "occurrence": {"title": "Occurrence", "pattern": "^-?[0-9]{1,3}$", "integer": True},
+    "occurrence": {"title": "Occurrence", "pattern": "^-?[0-9]{1,3}$", "integer": True, "minimum": -10, "maximum": 999},
     "cookie": {"title": "Cookie name", "pattern": "^[A-Za-z0-9!%&*+.^_|~-]{1,64}$"},
     "param": {"title": "URL parameter", "pattern": "^[A-Za-z0-9._~*-]{1,64}$"},
     "delimiter": {"title": "Parameter delimiter", "options": ["&", ";"]},
@@ -47,7 +47,8 @@ def valid_arg(meaning, v):
     if meaning == "header" or meaning == "cookie":
         return only(v, TOKEN)
     if meaning == "occurrence":
-        return only(v.removeprefix("-"), DIGITS, 1, 3)
+        # HAProxy keeps the last 10 occurrences of a header (MAX_HDR_HISTORY): -11 is refused.
+        return only(v.removeprefix("-"), DIGITS, 1, 3) and int(v) >= -10
     if meaning == "param":
         return only(v, LOWER + UPPER + DIGITS + "._~*-")
     if meaning == "variable":
@@ -309,7 +310,7 @@ def criterion(cat, c, where):
     values = []
     for i, s in enumerate(strings):
         if match == "len":
-            if not only(s, DIGITS, 1, 5) or int(s) > 65535:
+            if not only(s, DIGITS, 1, 18) or int(s) > 65535:
                 return None, "strings/%d: a length must be a whole number" % i
             values.append(s)
             continue
@@ -372,7 +373,7 @@ def condition_fields(cat, kind):
 
     fields = [
         {"name": "name", "type": "string", "title": "Name", "required": True, "pattern": "^[a-z][a-z0-9-]{0,31}$"},
-        {"name": "fetch", "type": "enum", "title": "Condition", "required": True, "maxItems": 1, "options": options},
+        {"name": "fetch", "type": "enum", "title": "Condition", "required": True, "minItems": 1, "maxItems": 1, "options": options},
         {"name": "negate", "type": "boolean", "title": "Negate", "default": False},
     ]
     for a in MEANINGS:
@@ -383,7 +384,7 @@ def condition_fields(cat, kind):
         if m.get("backend"):
             f.update(type = "reference", list = "/backends", where = {"property": "mode", "in": [kind]})
         elif m.get("integer"):
-            f.update(type = "integer")
+            f.update(type = "integer", minimum = m["minimum"], maximum = m["maximum"])
         elif "options" in m:
             f.update(type = "enum", options = enum_options(m["options"]), maxItems = 1)
         else:

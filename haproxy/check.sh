@@ -30,10 +30,18 @@ script() {
 	$ADDON_SCRIPT <"$work/request.json" | jq -e 'if .errors then error(.errors | tostring) else .files end'
 }
 
-for dump in fetches:-dKsmp acls:-dKacl; do
+# Both dumps are collected and checked before either replaces the committed one.
+for dump in fetches:-dKsmp:sample acls:-dKacl:ACL; do
 	name=${dump%%:*}
-	# HAProxy exits 2 after a dump; a failed run shows as a difference.
-	podman run --rm "$image" haproxy "${dump#*:}" -q -c -f /dev/null >"$work/$name.txt" || true
+	flags=${dump#*:}
+	# HAProxy exits 2 after a dump, so its output is what tells a dump from a failed run.
+	podman run --rm "$image" haproxy "${flags%%:*}" -q -c -f /dev/null >"$work/$name.txt" || true
+	if ! head -n 1 "$work/$name.txt" | grep -q "^# List of registered ${flags#*:}"; then
+		echo "could not collect HAProxy's $name dump from $image" >&2
+		exit 1
+	fi
+done
+for name in fetches acls; do
 	if [ "${1:-}" = update ]; then
 		cp "$work/$name.txt" "data/$name.txt"
 	elif ! diff -u "data/$name.txt" "$work/$name.txt"; then
@@ -46,6 +54,10 @@ script scripts/fields.star "" >"$work/fields.json"
 conditions='(.properties[] | select(.name == $list) | .items[] | select(.name == "conditions") | .items)'
 for kind in http tcp; do
 	list=${kind}Rules
+	if ! jq -e --arg list "$list" "$conditions" manifest.json >/dev/null; then
+		echo "manifest.json has no conditions list under $list: restore it, with its items, before checking" >&2
+		exit 1
+	fi
 	if [ "${1:-}" = update ]; then
 		jq --arg list "$list" --argjson items "$(jq ".[\"$kind.json\"] | fromjson" "$work/fields.json")" \
 			"$conditions = \$items" manifest.json >"$work/manifest.json"

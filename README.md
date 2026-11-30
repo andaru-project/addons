@@ -30,10 +30,11 @@ Scripts are reviewed with the manifest, in the same pull request; their contract
 4. Check it locally, on the catalog files only, as CI does:
 
    ```sh
+   andaru=$(sed -n 's/.*andaru-addon-lint@\([0-9a-f]*\).*/\1/p' .github/workflows/lint.yml)
    catalog=$(mktemp -d)
    sh .github/collect-catalog.sh "$catalog"
-   go run github.com/andaru-project/andaru/cmd/andaru-addon-lint@main -registry "$catalog" <slug>
-   go run github.com/andaru-project/andaru/cmd/andaru-addon-lint@main test "$catalog" <slug>
+   go run "github.com/andaru-project/andaru/cmd/andaru-addon-lint@$andaru" -registry "$catalog" <slug>
+   go run "github.com/andaru-project/andaru/cmd/andaru-addon-lint@$andaru" test "$catalog" <slug>
    ```
 
 5. Open a pull request. CI runs the same lint and script tests on the whole catalog, and the registry check on the add-ons you changed.

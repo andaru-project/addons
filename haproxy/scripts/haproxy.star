@@ -370,7 +370,13 @@ def frontend(g, members):
     if client_hello:
         # The ClientHello must be read before a rule can match it.
         line(g, "tcp-request inspect-delay 5s")
-    for l in acls + actions:
+    for l in acls:
+        line(g, l)
+    accept = "tcp-request content accept"
+    for l in actions:
+        # Accepting ends inspection: where routes read the ClientHello, an allow rule waits for it too.
+        if client_hello and (l == accept or l.startswith(accept + " if ")):
+            l = accept + " if { req.ssl_hello_type 1 }" + l[len(accept + " if"):]
         line(g, l)
     if client_hello:
         line(g, "tcp-request content accept if { req.ssl_hello_type 1 }")
@@ -413,17 +419,17 @@ def action(g, p, kind, r):
         bad(g, p + "/action", "%s is not useBackend, deny, allow or custom" % q(a))
         return None
     if a == "deny":
-        status = r.get("status") or 403
-        if status not in DENY_STATUSES:
-            bad(g, p + "/status", "%d is not one of %s" % (status, ", ".join([str(s) for s in DENY_STATUSES])))
+        status = choice(r.get("status")) or "403"
+        if status not in [str(s) for s in DENY_STATUSES]:
+            bad(g, p + "/status", "%s is not one of %s" % (q(status), ", ".join([str(s) for s in DENY_STATUSES])))
             return None
-        return "http-request deny deny_status %d" % status
+        return "http-request deny deny_status " + status
     if a == "allow":
         return "http-request allow"
     if a == "redirect":
-        code = r.get("code") or 302
-        if code not in REDIRECT_CODES:
-            bad(g, p + "/code", "%d is not 301, 302, 303, 307 or 308" % code)
+        code = choice(r.get("code")) or "302"
+        if code not in [str(c) for c in REDIRECT_CODES]:
+            bad(g, p + "/code", "%s is not 301, 302, 303, 307 or 308" % q(code))
             return None
         if not r.get("location"):
             bad(g, p + "/location", "a redirect needs a location")
@@ -432,7 +438,7 @@ def action(g, p, kind, r):
         if err != None:
             bad(g, p + "/location", err)
             return None
-        return "http-request redirect location %s code %d" % (loc, code)
+        return "http-request redirect location %s code %s" % (loc, code)
     if a == "setHeader":
         name = r.get("headerName", "")
         if not only(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!%&*+.^_|~-"):

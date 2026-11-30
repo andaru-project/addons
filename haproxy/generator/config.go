@@ -206,7 +206,7 @@ func (g *gen) frontends() error {
 				for _, k := range listenKeys(host, suffix) {
 					key := k + " " + strconv.Itoa(b.Port)
 					if other := listeners[key]; other == f.Name {
-						return errAt(fmt.Sprintf("%s/binds/%d", p, j), "%s port %d is bound twice", b.Address, b.Port)
+						return errAt(fmt.Sprintf("%s/binds/%d", p, j), "%s port %d overlaps another bind of this frontend", b.Address, b.Port)
 					} else if other != "" {
 						return errAt(fmt.Sprintf("%s/binds/%d", p, j), "%s port %d is already bound by %s; make one frontend shared", b.Address, b.Port, other)
 					}

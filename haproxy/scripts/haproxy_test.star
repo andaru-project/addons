@@ -76,7 +76,7 @@ def test_custom_text_is_written_as_given():
     s["customDefaults"] = "  option redispatch"
     site = s["frontends"][0]
     site["custom"] = "http-request set-var(txn.a) str('x y')\n# backend is a word here"
-    site["bindOptions"] = "tfo # a comment"
+    site["bindOptions"] = "tfo '# quoted'"
     site["tlsOptions"] = "allow-0rtt"
     site["binds"][0]["custom"] = "name main"
     site["certificates"][0]["custom"] = "[ocsp-update on] *.example.com"
@@ -91,7 +91,7 @@ def test_custom_text_is_written_as_given():
         "\ttune.ssl.cachesize 1000\n",
         "\t  option redispatch\n",
         "\thttp-request set-var(txn.a) str('x y')\n\t# backend is a word here\n",
-        "tfo # a comment name main\n",
+        "tfo '# quoted' name main\n",
         " allow-0rtt tfo",
         "\thttp-request return status 200 content-type text/plain string \"ok\"\n",
         "\tretries 5\n",
@@ -176,6 +176,15 @@ REFUSED = [
     ("certificate the add-on is not given", set_field(["frontends", 0, "certificates", 0, "certificate"], "other"), "/frontends/0/certificates/0/certificate", "not available"),
     ("header name", set_rule({"name": "r", "frontend": "site", "action": ["setHeader"], "headerName": "X a", "headerValue": "v"}), "/httpRules/0/headerName", "not a valid header name"),
     ("header value break", set_rule({"name": "r", "frontend": "site", "action": ["setHeader"], "headerName": "X", "headerValue": "v\nfrontend x"}), "/httpRules/0/headerValue", "control character"),
+    # A comment would hide what follows on the line: later options, or a rule's conditions.
+    ("comment in bind options", set_field(["frontends", 0, "bindOptions"], "tfo # x"), "/frontends/0/bindOptions", "comment out"),
+    ("comment in tls options", set_field(["frontends", 0, "tlsOptions"], "allow-0rtt #x"), "/frontends/0/tlsOptions", "comment out"),
+    ("comment in server options", set_field(["backends", 0, "serverOptions"], "inter 3s # x"), "/backends/0/serverOptions", "comment out"),
+    ("comment before conditions", set_rule({"name": "r", "frontend": "site", "action": ["custom"], "custom": "http-request deny # admin",
+                                             "conditions": [{"name": "a", "fetch": ["path"], "strings": ["/admin"]}]}), "/httpRules/0/custom", "conditions"),
+    ("vertical tab in options", set_field(["frontends", 0, "bindOptions"], "a\vb"), "/frontends/0/bindOptions", "vertical tabs"),
+    ("redirect code with no redirect", set_rule({"name": "r", "frontend": "site", "action": ["redirect"], "location": "/", "code": 304}), "/httpRules/0/code", "is not 301"),
+    ("certificate bundle elsewhere", lambda s: s["frontends"][0]["certificates"].append({"name": "d", "certificate": "d"}), "/frontends/0/certificates/1/certificate", "not available"),
     # Ports.
     ("unknown port", set_field(["frontends", 0, "binds", 0, "port"], "nope"), "/frontends/0/binds/0/port", "no port \"nope\""),
     ("same port twice", set_field(["frontends", 1, "binds", 0, "port"], "https"), "/frontends/1/binds/0/port", "already bound by site"),
@@ -255,13 +264,13 @@ def test_server_lines():
             fail("%s: configuration lacks %r:\n%s" % (name, want, cfg))
 
 def test_reload():
-    if reload(base()) != [socket("master", "reload\n"), expect(contains = "Success=1")]:
+    if reload(base()) != [socket("master", "reload\n"), expect(contains = "Success=1\n--")]:
         fail("reload = %r" % reload(base()))
 
 def test_on_event():
     ctx = base()
     renewed = {"type": "certificate.renewed.v1", "data": {"certificateId": "c", "name": "site"}}
-    want = [log("Certificate c was renewed: reloading HAProxy."), socket("master", "reload\n"), expect(contains = "Success=1")]
+    want = [log("Certificate c was renewed: reloading HAProxy."), socket("master", "reload\n"), expect(contains = "Success=1\n--")]
     if on_event(ctx, "certificate/renewed", renewed) != want:
         fail("on_event = %r" % on_event(ctx, "certificate/renewed", renewed))
 

@@ -2,7 +2,7 @@
 # has HAProxy's master load them, and on_event reloads it when a certificate it serves is renewed.
 
 load("conditions.star", "CATALOG", "HTTP", "TCP", "choice", "criterion")
-load("values.star", "check_text", "is_name", "log_format", "one_line", "only", "q", "quote", "server_address")
+load("values.star", "check_options", "check_text", "has_comment", "is_name", "log_format", "one_line", "only", "q", "quote", "server_address")
 
 # Paths inside the container. Render's files land in the settings directory.
 SETTINGS_DIR = "/run/andaru/settings/"
@@ -28,10 +28,13 @@ DENY_STATUSES = [200, 400, 401, 403, 404, 405, 407, 408, 410, 413, 414, 421, 422
 FRONTEND_TYPES = ["http", "https", "tcp", "tcp-tls"]
 RULE_LISTS = [("httpRules", HTTP), ("tcpRules", TCP)]
 
+# RELOADED starts the master's answer to a reload that succeeded; HAProxy's messages, which may quote settings, follow.
+RELOADED = "Success=1\n--"
+
 def reload(ctx):
     """reload has HAProxy's master load the new configuration. The master holds the inherited sockets, so it checks
     and loads it; on failure it keeps the old workers and answers Success=0 with HAProxy's messages."""
-    return [socket("master", "reload\n"), expect(contains = "Success=1")]
+    return [socket("master", "reload\n"), expect(contains = RELOADED)]
 
 def on_event(ctx, topic, event):
     """on_event reloads HAProxy when a certificate its settings name is renewed: the new workers read the renewed
@@ -70,8 +73,8 @@ def line(g, text):
 def optional(s):
     return " " + s if s else ""
 
-def single_line(g, path, s):
-    err = one_line(s)
+def single_line(g, path, s, check = one_line):
+    err = check(s)
     if err != None:
         bad(g, path, err)
 
@@ -274,7 +277,7 @@ def frontend(g, members):
                 bad(g, p + "/tlsProfile", "%s is not intermediate or modern" % q(profile))
             else:
                 tls += " ssl-min-ver " + TLS_MIN_VERSION[profile]
-        single_line(g, p + "/tlsOptions", f.get("tlsOptions", ""))
+        single_line(g, p + "/tlsOptions", f.get("tlsOptions", ""), check_options)
         tls += optional(f.get("tlsOptions"))
     else:
         for mi in members:
@@ -282,7 +285,7 @@ def frontend(g, members):
                 bad(g, "/frontends/%d/certificates" % mi, "a %s frontend does not terminate TLS" % ftype)
     if not f.get("binds"):
         bad(g, p + "/binds", "at least one bind is required")
-    single_line(g, p + "/bindOptions", f.get("bindOptions", ""))
+    single_line(g, p + "/bindOptions", f.get("bindOptions", ""), check_options)
     alt_svc = []
     for j, b in enumerate(f.get("binds", [])):
         bp = "%s/binds/%d" % (p, j)
@@ -302,9 +305,10 @@ def frontend(g, members):
                 continue
             address = ",".join(["quic+" + fd for fd in fds])
             options = crt_list + " alpn h3" + tls
-            entry = 'h3=":%d"; ma=86400' % port["port"]
-            if entry not in alt_svc:
-                alt_svc.append(entry)
+            for n in range(port["port"], (port.get("lastPort") or port["port"]) + 1):
+                entry = 'h3=":%d"; ma=86400' % n
+                if entry not in alt_svc:
+                    alt_svc.append(entry)
         else:
             address = ",".join(fds)
             options = crt_list
@@ -388,6 +392,10 @@ def action(g, p, kind, r):
     if a == "custom":
         custom = r.get("custom", "")
         err = "a custom action needs its line" if custom == "" else one_line(custom) or check_text(custom)
+
+        # The conditions follow as its if: a comment would drop them, and the rule would apply to everything.
+        if err == None and r.get("conditions") and has_comment(custom):
+            err = "a # would comment out the rule's conditions"
         if err != None:
             bad(g, p + "/custom", err)
             return None
@@ -473,7 +481,7 @@ def backend(g, p, b):
         line(g, "stick on src")
     elif stickiness not in ["", "none"]:
         bad(g, p + "/stickiness", "%s is not none, cookie or source" % q(stickiness))
-    single_line(g, p + "/serverOptions", b.get("serverOptions", ""))
+    single_line(g, p + "/serverOptions", b.get("serverOptions", ""), check_options)
     seen = {}
     for i, s in enumerate(b.get("servers", [])):
         sp = "%s/servers/%d" % (p, i)

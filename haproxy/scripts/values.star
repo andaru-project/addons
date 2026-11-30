@@ -119,6 +119,31 @@ def first_word(l):
             w.append(c)
     return "".join(w)
 
+def has_comment(l):
+    """has_comment reports whether a line holds a # outside quotes and escapes, where HAProxy ends the line."""
+    quote_char = ""
+    skip = False
+    for c in l.elems():
+        if skip:
+            skip = False
+        elif quote_char == "'":
+            quote_char = "" if c == "'" else quote_char
+        elif c == "\\":
+            skip = True
+        elif c == "'" or c == '"':
+            quote_char = "" if quote_char == c else (c if quote_char == "" else quote_char)
+        elif c == "#" and quote_char == "":
+            return True
+    return False
+
+def check_options(s):
+    """options checks options written on one line before more text: one line, and no comment, which would hide what
+    follows; it returns an error or None."""
+    err = one_line(s)
+    if err == None and has_comment(s):
+        return "a # here would comment out what follows on the line"
+    return err
+
 def no_section(s):
     """no_section refuses a line that would open another section, or hide what follows; it returns an error or None."""
     for i, l in enumerate(s.split("\n")):

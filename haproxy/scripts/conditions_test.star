@@ -113,6 +113,8 @@ def test_criterion_refuses():
         ("two values with comparison", {"fetch": ["dst_port"], "integerMatch": ["ge"], "integers": ["1", "2"]}, where(HTTP, "http"), "exactly one"),
         ("bad match", {"fetch": ["path"], "stringMatch": ["found"], "strings": ["/"]}, where(HTTP, "http"), "not one of"),
         ("bad length", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["a"]}, where(HTTP, "http"), "whole number"),
+        ("length too long", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["70000"]}, where(HTTP, "http"), "whole number"),
+        ("reversed range", {"fetch": ["dst_port"], "integers": ["8080:80"]}, where(HTTP, "http"), "starts above its end"),
         ("bad method", {"fetch": ["method"], "methods": ["GET POST"]}, where(HTTP, "http"), "not one of"),
         ("values on a boolean", {"fetch": ["ssl_fc"], "strings": ["1"]}, where(HTTP, "https"), "takes no values"),
         ("custom with a newline", {"fetch": [CUSTOM_FETCH], "custom": "src 1.2.3.4\nbackend x"}, where(HTTP, "http"), "one line"),

@@ -330,6 +330,8 @@ def check_integers(values, ranges):
             if ranges:
                 return "integers/%d: %s is not a whole number or a range such as 1000:2000" % (i, q(s))
             return "integers/%d: %s is not a whole number" % (i, q(s))
+        if len(parts) == 2 and int(parts[0]) > int(parts[1]):
+            return "integers/%d: %s starts above its end" % (i, q(s))
     return None
 
 def category_title(name):

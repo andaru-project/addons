@@ -47,7 +47,8 @@ jobs:
 
       - name: Vet and test
         run: |
-          test -z "$(gofmt -l .)" || { gofmt -l . >&2; exit 1; }
+          unformatted=$(gofmt -l .)
+          [ -z "$unformatted" ] || { echo "$unformatted" >&2; exit 1; }
           go vet ./...
           go test -race ./...
 
@@ -79,7 +80,7 @@ jobs:
         run: podman build -f Containerfile -t addon-haproxy:build .
 
       - name: Push
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         env:
           ARCH: ${{ matrix.arch }}
           TOKEN: ${{ github.token }}
@@ -89,7 +90,7 @@ jobs:
           podman push --digestfile "digest-$ARCH" addon-haproxy:build "docker://$IMAGE:sha-$GITHUB_SHA-$ARCH"
 
       - name: Hand the digest to the signing job
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: digest-${{ matrix.arch }}
@@ -99,7 +100,7 @@ jobs:
   sign:
     name: sign
     needs: image
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # The cosign key is a secret of this environment, which admits only main.

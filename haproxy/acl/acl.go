@@ -3,6 +3,8 @@
 package acl
 
 import (
+	"bytes"
+	"cmp"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -26,10 +28,8 @@ var catalogJSON []byte
 
 // Columns of the dump's context flags.
 const (
-	colTCPConnection = 0 // frontend tcp-request connection rule
-	colTCPContent    = 2 // frontend tcp-request content rule
-	colHTTPRequest   = 3 // frontend http-request header rule
-	dumpColumns      = 22
+	colTCPContent  = 2 // frontend tcp-request content rule
+	colHTTPRequest = 3 // frontend http-request header rule
 )
 
 // Fetch is one line of the dump.
@@ -40,10 +40,6 @@ type Fetch struct {
 	Required int      // arguments before the first optional one
 	Out      string   // output type
 }
-
-// AtConnection reports whether the fetch works before any data is read, so a TCP rule using it needs no
-// inspection delay.
-func (f Fetch) AtConnection() bool { return f.Contexts[colTCPConnection] == 'Y' }
 
 func (f Fetch) inRuleContext() bool {
 	return f.Contexts[colTCPContent] == 'Y' || f.Contexts[colHTTPRequest] == 'Y'
@@ -138,6 +134,16 @@ var Meanings = map[string]Meaning{
 	"tlv":        {Title: "TLV", Pattern: `^([0-9]{1,3}|0x[0-9A-Fa-f]{1,2}|[A-Z_]{1,32})$`},
 }
 
+var meaningPatterns = func() map[string]*regexp.Regexp {
+	out := map[string]*regexp.Regexp{}
+	for name, m := range Meanings {
+		if m.Pattern != "" {
+			out[name] = regexp.MustCompile(m.Pattern)
+		}
+	}
+	return out
+}()
+
 // Value kinds a condition matches, from the fetch's output type.
 const (
 	KindAddr = "addr"
@@ -197,7 +203,7 @@ func parse(raw []byte, dump map[string]Fetch) (*Catalog, error) {
 	var doc struct {
 		Fetches []Entry `json:"fetches"`
 	}
-	dec := json.NewDecoder(strings.NewReader(string(raw)))
+	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&doc); err != nil {
 		return nil, fmt.Errorf("catalog: %w", err)
@@ -247,7 +253,7 @@ func (c *Catalog) checkEntry(e *Entry) []error {
 		if e.Title != "" || e.Description != "" || e.Category != "" || e.Args != nil || e.Match != "" || e.TLS != "" || e.Deprecated != nil {
 			bad("an excluded fetch has no offer fields")
 		}
-		if e.Of != "" && (c.byName[e.Of] == nil || c.byName[e.Of].Excluded != "") {
+		if e.Of != "" && c.Offered(e.Of) == nil {
 			bad("alias of %q, which is not offered", e.Of)
 		}
 		return errs
@@ -287,7 +293,7 @@ func (c *Catalog) checkEntry(e *Entry) []error {
 	if e.TLS != "" && e.TLS != "terminated" && e.TLS != "clienthello" {
 		bad("unknown tls %q", e.TLS)
 	}
-	if d := e.Deprecated; d != nil && (c.byName[d.Replacement] == nil || c.byName[d.Replacement].Excluded != "") {
+	if d := e.Deprecated; d != nil && c.Offered(d.Replacement) == nil {
 		bad("replacement %q is not offered", d.Replacement)
 	}
 	if len(e.Kinds()) == 0 {
@@ -312,9 +318,6 @@ func (e *Entry) Kinds() []string {
 // Kind is the kind of values the fetch is matched against.
 func (e *Entry) Kind() string { return ValueKind(e.fetch.Out) }
 
-// Fetch is the fetch's dump line.
-func (e *Entry) Fetch() Fetch { return e.fetch }
-
 // Offered returns the offered entry for name, or nil.
 func (c *Catalog) Offered(name string) *Entry {
 	if e := c.byName[name]; e != nil && e.Excluded == "" {
@@ -323,22 +326,41 @@ func (c *Catalog) Offered(name string) *Entry {
 	return nil
 }
 
+// Choice is an enum setting with one option. Andaru stores an enum's selection as an array of option strings, so
+// a choice arrives as an array of at most one; an empty one is no choice.
+type Choice string
+
+func (c *Choice) UnmarshalJSON(b []byte) error {
+	var v []string
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	if len(v) > 1 {
+		return fmt.Errorf("one option expected, got %d", len(v))
+	}
+	*c = ""
+	if len(v) == 1 {
+		*c = Choice(v[0])
+	}
+	return nil
+}
+
 // Condition is one condition of a rule, as the settings hold it. The argument fields are named after their meaning.
 type Condition struct {
-	Fetch        string   `json:"fetch"`
+	Fetch        Choice   `json:"fetch"`
 	Negate       bool     `json:"negate,omitempty"`
 	Header       string   `json:"header,omitempty"`
 	Occurrence   *int     `json:"occurrence,omitempty"`
 	Cookie       string   `json:"cookie,omitempty"`
 	Param        string   `json:"param,omitempty"`
-	Delimiter    string   `json:"delimiter,omitempty"`
+	Delimiter    Choice   `json:"delimiter,omitempty"`
 	Variable     string   `json:"variable,omitempty"`
-	Unit         string   `json:"unit,omitempty"`
+	Unit         Choice   `json:"unit,omitempty"`
 	Backend      string   `json:"backend,omitempty"`
 	TLV          string   `json:"tlv,omitempty"`
-	StringMatch  string   `json:"stringMatch,omitempty"`
+	StringMatch  Choice   `json:"stringMatch,omitempty"`
 	IgnoreCase   bool     `json:"ignoreCase,omitempty"`
-	IntegerMatch string   `json:"integerMatch,omitempty"`
+	IntegerMatch Choice   `json:"integerMatch,omitempty"`
 	Strings      []string `json:"strings,omitempty"`
 	Integers     []string `json:"integers,omitempty"`
 	Networks     []string `json:"networks,omitempty"`
@@ -363,11 +385,11 @@ func (c Condition) arg(meaning string) string {
 	case "param":
 		return c.Param
 	case "delimiter":
-		return c.Delimiter
+		return string(c.Delimiter)
 	case "variable":
 		return c.Variable
 	case "unit":
-		return c.Unit
+		return string(c.Unit)
 	case "backend":
 		return c.Backend
 	case "tlv":
@@ -394,7 +416,7 @@ func (cat *Catalog) Criterion(c Condition, w Where) (string, error) {
 		}
 		return c.Custom, nil
 	}
-	e := cat.Offered(c.Fetch)
+	e := cat.Offered(string(c.Fetch))
 	if e == nil {
 		return "", fmt.Errorf("fetch: %q is not offered", c.Fetch)
 	}
@@ -429,7 +451,7 @@ func (cat *Catalog) Criterion(c Condition, w Where) (string, error) {
 		}
 		args = append(args, v)
 	}
-	expr := c.Fetch
+	expr := string(c.Fetch)
 	if len(args) > 0 {
 		expr += "(" + strings.Join(args, ",") + ")"
 	}
@@ -447,7 +469,7 @@ func (cat *Catalog) Criterion(c Condition, w Where) (string, error) {
 		}
 		return expr + " -n -f " + w.List(lines), nil
 	case KindInt:
-		match := cmp(c.IntegerMatch, e.Match)
+		match := cmp.Or(string(c.IntegerMatch), e.Match)
 		if !slices.Contains(IntegerMatches, match) {
 			return "", fmt.Errorf("integerMatch: %q is not one of %s", match, strings.Join(IntegerMatches, ", "))
 		}
@@ -470,7 +492,7 @@ func (cat *Catalog) Criterion(c Condition, w Where) (string, error) {
 		return expr + " -- " + strings.Join(c.Methods, " "), nil
 	}
 	// KindStr
-	match := cmp(c.StringMatch, e.Match)
+	match := cmp.Or(string(c.StringMatch), e.Match)
 	if !slices.Contains(StringMatches, match) {
 		return "", fmt.Errorf("stringMatch: %q is not one of %s", match, strings.Join(StringMatches, ", "))
 	}
@@ -499,16 +521,9 @@ func (cat *Catalog) Criterion(c Condition, w Where) (string, error) {
 	return expr + flags + " -- " + strings.Join(values, " "), nil
 }
 
-func cmp(v, def string) string {
-	if v == "" {
-		return def
-	}
-	return v
-}
-
 func checkArg(meaning, v string, backends map[string]string) error {
 	m := Meanings[meaning]
-	if m.Options != nil && !slices.Contains(m.Options, v) || m.Pattern != "" && !regexp.MustCompile(m.Pattern).MatchString(v) {
+	if re := meaningPatterns[meaning]; m.Options != nil && !slices.Contains(m.Options, v) || re != nil && !re.MatchString(v) {
 		return fmt.Errorf("%s: %q is not a valid %s", meaning, v, strings.ToLower(m.Title))
 	}
 	if _, ok := backends[v]; m.Backend && !ok {
@@ -534,27 +549,39 @@ func networks(in []string) ([]string, error) {
 	return out, nil
 }
 
-var integerValue = regexp.MustCompile(`^-?[0-9]{1,18}$`)
-var integerRange = regexp.MustCompile(`^-?[0-9]{1,18}:-?[0-9]{1,18}$`)
+// IntegerValue is an integer, or with eq a range such as 1000:2000, as a condition's value.
+const IntegerValue = `^-?[0-9]{1,18}(:-?[0-9]{1,18})?$`
+
+var (
+	integerValue = regexp.MustCompile(`^-?[0-9]{1,18}$`)
+	integerRange = regexp.MustCompile(IntegerValue)
+)
 
 func integers(in []string, ranges bool) error {
-	if len(in) == 0 || !ranges && len(in) != 1 {
-		if ranges {
-			return errors.New("integers: at least one is required")
-		}
+	if ranges && len(in) == 0 {
+		return errors.New("integers: at least one is required")
+	}
+	if !ranges && len(in) != 1 {
 		return errors.New("integers: exactly one is required with ge, gt, le or lt")
 	}
 	for i, s := range in {
-		if !integerValue.MatchString(s) && !(ranges && integerRange.MatchString(s)) {
-			return fmt.Errorf("integers/%d: %q is not an integer%s", i, s, map[bool]string{true: " or a range such as 1000:2000"}[ranges])
+		if ranges && !integerRange.MatchString(s) {
+			return fmt.Errorf("integers/%d: %q is not an integer or a range such as 1000:2000", i, s)
+		}
+		if !ranges && !integerValue.MatchString(s) {
+			return fmt.Errorf("integers/%d: %q is not an integer", i, s)
 		}
 	}
 	return nil
 }
 
 // Quote writes s as one HAProxy configuration word: strongly quoted, or weakly quoted with escapes when it holds a
-// single quote. Control characters have no safe form and are refused.
+// single quote. Control characters and the empty string have no safe form and are refused.
 func Quote(s string) (string, error) {
+	// HAProxy reads an empty word as the end of the arguments, dropping the values after it.
+	if s == "" {
+		return "", errors.New("an empty value has no safe form")
+	}
 	for _, r := range s {
 		if r < 0x20 || r == 0x7f {
 			return "", fmt.Errorf("control character %q", r)

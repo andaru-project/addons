@@ -47,7 +47,8 @@ func swapCertificate(socket, path string) error {
 		}
 	}
 	abort := func(cause error) error {
-		if out, err := runtimeCommand(socket, "abort ssl cert "+path); err != nil || !strings.Contains(out, "aborted") && !strings.Contains(out, "No ongoing transaction") {
+		out, err := runtimeCommand(socket, "abort ssl cert "+path)
+		if ok := strings.Contains(out, "aborted") || strings.Contains(out, "No ongoing transaction"); err != nil || !ok {
 			return fmt.Errorf("%w; abort: %s %v", cause, strings.TrimSpace(out), err)
 		}
 		return cause

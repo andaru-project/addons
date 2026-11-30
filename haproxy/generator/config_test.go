@@ -160,6 +160,14 @@ func TestRefused(t *testing.T) {
 		{"custom action keyword", func(s *Settings) {
 			s.HTTPRules[0] = Rule{Name: "r", Frontend: "site", Action: "custom", Custom: "frontend x"}
 		}, "starts a frontend section"},
+		{"escaped keyword", func(s *Settings) { s.Frontends[0].Custom = `\x62ackend evil` }, "starts a backend section"},
+		{"hash ends the keyword", func(s *Settings) { s.Frontends[0].Custom = "global#x" }, "starts a global section"},
+		{"vertical tab", func(s *Settings) { s.Frontends[0].Custom = "\vbackend evil" }, "vertical tabs"},
+		{"form feed in an action", func(s *Settings) {
+			s.HTTPRules[0] = Rule{Name: "r", Frontend: "site", Action: "custom", Custom: "\fbackend x"}
+		}, "vertical tabs"},
+		{"variable", func(s *Settings) { s.General.CustomDefaults = `"${S}" evil` }, "may not start with a variable"},
+		{"conditional block", func(s *Settings) { s.Frontends[0].Custom = ".if 0" }, "may not start with a variable or a conditional block"},
 		// Options on one line may not break it.
 		{"bind options", func(s *Settings) { s.Frontends[0].BindOptions = "tfo\nfrontend x" }, "/frontends/0/bindOptions: must be one line"},
 		{"tls options", func(s *Settings) { s.Frontends[0].TLSOptions = "a\nb" }, "/frontends/0/tlsOptions: must be one line"},
@@ -181,6 +189,20 @@ func TestRefused(t *testing.T) {
 		{"bind port", func(s *Settings) { s.Frontends[0].Binds[0].Port = 70000 }, "/frontends/0/binds/0/port"},
 		{"same listener twice", func(s *Settings) { s.Frontends[1].Binds[0].Port = 443 }, "/frontends/1/binds/0: * port 443 is already bound by site"},
 		{"server address", func(s *Settings) { s.Backends[0].Servers[0].Address = "a b" }, "/backends/0/servers/0/address"},
+		{"zoned server address", func(s *Settings) { s.Backends[0].Servers[0].Address = "fe80::1%eth0" }, "/backends/0/servers/0/address"},
+		{"legacy IPv4 form", func(s *Settings) { s.Backends[0].Servers[0].Address = "010.0.0.1" }, "/backends/0/servers/0/address"},
+		{"verify without a name", func(s *Settings) { s.Backends[0].Servers[0].TLS = "verify" }, "/backends/0/servers/0/tls: verify needs the server's host name"},
+		{"same listener spelled otherwise", func(s *Settings) {
+			s.Frontends[0].Binds[0] = Bind{Address: "::1", Port: 22}
+			s.Frontends[1].Binds[0] = Bind{Address: "0:0::1", Port: 22}
+		}, "already bound by site"},
+		{"wildcard spelled otherwise", func(s *Settings) { s.Frontends[1].Binds[0] = Bind{Address: "0.0.0.0", Port: 443} }, "already bound by site"},
+		{"IPv6 wildcard under *", func(s *Settings) { s.Frontends[1].Binds[0] = Bind{Address: "::", Port: 443} }, "already bound by site"},
+		{"HSTS without a max age", func(s *Settings) { s.Frontends[0].HSTS = true }, "/frontends/0/hstsMaxAge"},
+		{"deny status HAProxy has no page for", func(s *Settings) { s.HTTPRules[0].Status = 299 }, "/httpRules/0/status"},
+		{"shared with HTTP options", func(s *Settings) {
+			s.Frontends = append(s.Frontends, Frontend{Name: "b", Type: "https", Shared: true, Primary: "site", HSTS: true})
+		}, "a shared frontend takes"},
 		{"certificate outside the certs directory", func(s *Settings) {
 			s.Frontends[0].Certificates[0].Certificate.Bundle = "/run/andaru/certs/../secrets/x"
 		}, "/frontends/0/certificates/0/certificate"},
@@ -222,12 +244,27 @@ func TestRefused(t *testing.T) {
 	}
 }
 
+func TestBindAddresses(t *testing.T) {
+	for in, want := range map[string]string{"*": "[::] v4v6", "0.0.0.0": "0.0.0.0", "::": "[::] v6only", "::ffff:192.0.2.1": "192.0.2.1", "2001:db8::1": "[2001:db8::1]"} {
+		host, suffix, err := bindAddress(in)
+		if err != nil || host+suffix != want {
+			t.Errorf("bindAddress(%q) = %q, %v; want %q", in, host+suffix, err, want)
+		}
+	}
+	// IPv4 and IPv6 wildcards on one port are separate listeners.
+	s := base()
+	s.Frontends[0].Binds = []Bind{{Address: "0.0.0.0", Port: 443}, {Address: "::", Port: 443}}
+	if _, err := Generate(s); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestStrictSettings(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "frontends.json"), []byte(`[{"name": "a", "type": "http", "mode": "http"}]`), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "frontends.json"), []byte(`[{"name": "a", "type": ["http"], "port": 1}]`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := LoadSettings(dir); err == nil || !strings.Contains(err.Error(), `unknown field "mode"`) {
+	if _, err := LoadSettings(dir); err == nil || !strings.Contains(err.Error(), `unknown field "port"`) {
 		t.Errorf("error %v, want the unknown field refused", err)
 	}
 }

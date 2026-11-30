@@ -2,7 +2,8 @@ package acl
 
 import "slices"
 
-// Field is one property of the manifest's condition items.
+// Field is one property of the manifest's condition items. An enum with one choice has maxItems 1, since Andaru
+// stores every enum's selection as an array.
 type Field map[string]any
 
 // ConditionFields are the manifest's properties of a condition of an HTTP or TCP rule: the fetch enum, one field per
@@ -57,7 +58,7 @@ func (c *Catalog) ConditionFields(kind string) []Field {
 
 	when := func(name string) Field { return Field{"property": "fetch", "in": takes[name]} }
 	fields := []Field{
-		{"name": "fetch", "type": "enum", "title": "Condition", "required": true, "options": options},
+		{"name": "fetch", "type": "enum", "title": "Condition", "required": true, "maxItems": 1, "options": options},
 		{"name": "negate", "type": "boolean", "title": "Negate", "default": false},
 	}
 	for _, a := range []string{"header", "occurrence", "cookie", "param", "delimiter", "variable", "unit", "backend", "tlv"} {
@@ -73,7 +74,7 @@ func (c *Catalog) ConditionFields(kind string) []Field {
 		case m.Integer:
 			f["type"] = "integer"
 		case m.Options != nil:
-			f["type"], f["options"] = "enum", enumOptions(m.Options)
+			f["type"], f["options"], f["maxItems"] = "enum", enumOptions(m.Options), 1
 		default:
 			f["type"], f["pattern"] = "string", m.Pattern
 		}
@@ -81,14 +82,14 @@ func (c *Catalog) ConditionFields(kind string) []Field {
 	}
 	if takes["stringMatch"] != nil {
 		fields = append(fields,
-			Field{"name": "stringMatch", "type": "enum", "title": "Match", "options": enumOptions(StringMatches), "visibleWhen": when("stringMatch")},
+			Field{"name": "stringMatch", "type": "enum", "title": "Match", "maxItems": 1, "options": enumOptions(StringMatches), "visibleWhen": when("stringMatch")},
 			Field{"name": "ignoreCase", "type": "boolean", "title": "Ignore case", "default": false, "visibleWhen": when("stringMatch")},
 			Field{"name": "strings", "type": "string-list", "title": "Values", "visibleWhen": when("stringMatch")})
 	}
 	if takes["integerMatch"] != nil {
 		fields = append(fields,
-			Field{"name": "integerMatch", "type": "enum", "title": "Comparison", "options": enumOptions(IntegerMatches), "visibleWhen": when("integerMatch")},
-			Field{"name": "integers", "type": "string-list", "title": "Values", "pattern": `^-?[0-9]{1,18}(:-?[0-9]{1,18})?$`, "visibleWhen": when("integerMatch")})
+			Field{"name": "integerMatch", "type": "enum", "title": "Comparison", "maxItems": 1, "options": enumOptions(IntegerMatches), "visibleWhen": when("integerMatch")},
+			Field{"name": "integers", "type": "string-list", "title": "Values", "pattern": IntegerValue, "visibleWhen": when("integerMatch")})
 	}
 	if takes["networks"] != nil {
 		fields = append(fields, Field{"name": "networks", "type": "string-list", "title": "Networks", "visibleWhen": when("networks")})

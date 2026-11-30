@@ -12,7 +12,8 @@ import (
 	"github.com/andaru-project/addons/haproxy/acl"
 )
 
-// Settings are the add-on's settings, one JSON file per top-level property in /run/andaru/settings.
+// Settings are the add-on's settings, one JSON file per top-level property in /run/andaru/settings. An enum
+// setting is an acl.Choice: Andaru writes its selection as an array.
 type Settings struct {
 	Frontends []Frontend
 	HTTPRules []Rule
@@ -23,12 +24,12 @@ type Settings struct {
 
 type Frontend struct {
 	Name            string        `json:"name"`
-	Type            string        `json:"type"` // http, https, tcp or tcp-tls
+	Type            acl.Choice    `json:"type"` // http, https, tcp or tcp-tls
 	Shared          bool          `json:"shared,omitempty"`
 	Primary         string        `json:"primary,omitempty"`
 	Binds           []Bind        `json:"binds,omitempty"`
 	Certificates    []Certificate `json:"certificates,omitempty"`
-	TLSProfile      string        `json:"tlsProfile,omitempty"`
+	TLSProfile      acl.Choice    `json:"tlsProfile,omitempty"`
 	HSTS            bool          `json:"hsts,omitempty"`
 	HSTSMaxAge      int           `json:"hstsMaxAge,omitempty"`
 	HTTP2           bool          `json:"http2,omitempty"`
@@ -65,7 +66,7 @@ type Rule struct {
 	Name        string          `json:"name"`
 	Frontend    string          `json:"frontend"`
 	Conditions  []acl.Condition `json:"conditions,omitempty"`
-	Action      string          `json:"action"` // useBackend, deny, redirect, setHeader, allow or custom
+	Action      acl.Choice      `json:"action"` // useBackend, deny, redirect, setHeader, allow or custom
 	Backend     string          `json:"backend,omitempty"`
 	Status      int             `json:"status,omitempty"`
 	Location    string          `json:"location,omitempty"`
@@ -76,38 +77,38 @@ type Rule struct {
 }
 
 type Backend struct {
-	Name          string   `json:"name"`
-	Mode          string   `json:"mode"`
-	Balance       string   `json:"balance,omitempty"`
-	Servers       []Server `json:"servers,omitempty"`
-	HealthCheck   string   `json:"healthCheck,omitempty"` // none, tcp or http
-	CheckPath     string   `json:"checkPath,omitempty"`
-	ExpectStatus  int      `json:"expectStatus,omitempty"`
-	Stickiness    string   `json:"stickiness,omitempty"` // none, cookie or source
-	Custom        string   `json:"custom,omitempty"`
-	ServerOptions string   `json:"serverOptions,omitempty"`
+	Name          string     `json:"name"`
+	Mode          acl.Choice `json:"mode"`
+	Balance       acl.Choice `json:"balance,omitempty"`
+	Servers       []Server   `json:"servers,omitempty"`
+	HealthCheck   acl.Choice `json:"healthCheck,omitempty"` // none, tcp or http
+	CheckPath     string     `json:"checkPath,omitempty"`
+	ExpectStatus  int        `json:"expectStatus,omitempty"`
+	Stickiness    acl.Choice `json:"stickiness,omitempty"` // none, cookie or source
+	Custom        string     `json:"custom,omitempty"`
+	ServerOptions string     `json:"serverOptions,omitempty"`
 }
 
 type Server struct {
-	Name      string `json:"name"`
-	Address   string `json:"address"`
-	Port      int    `json:"port"`
-	Weight    *int   `json:"weight,omitempty"`
-	Backup    bool   `json:"backup,omitempty"`
-	TLS       string `json:"tls,omitempty"` // "", verify or no-verify
-	SendProxy bool   `json:"sendProxy,omitempty"`
-	Custom    string `json:"custom,omitempty"`
+	Name      string     `json:"name"`
+	Address   string     `json:"address"`
+	Port      int        `json:"port"`
+	Weight    *int       `json:"weight,omitempty"`
+	Backup    bool       `json:"backup,omitempty"`
+	TLS       acl.Choice `json:"tls,omitempty"` // "", verify or no-verify
+	SendProxy bool       `json:"sendProxy,omitempty"`
+	Custom    string     `json:"custom,omitempty"`
 }
 
 type General struct {
-	TimeoutConnect int    `json:"timeoutConnect,omitempty"` // seconds
-	TimeoutClient  int    `json:"timeoutClient,omitempty"`
-	TimeoutServer  int    `json:"timeoutServer,omitempty"`
-	MaxConnections int    `json:"maxConnections,omitempty"`
-	LogLevel       string `json:"logLevel,omitempty"`
-	TLSProfile     string `json:"tlsProfile,omitempty"`
-	CustomGlobal   string `json:"customGlobal,omitempty"`
-	CustomDefaults string `json:"customDefaults,omitempty"`
+	TimeoutConnect int        `json:"timeoutConnect,omitempty"` // seconds
+	TimeoutClient  int        `json:"timeoutClient,omitempty"`
+	TimeoutServer  int        `json:"timeoutServer,omitempty"`
+	MaxConnections int        `json:"maxConnections,omitempty"`
+	LogLevel       acl.Choice `json:"logLevel,omitempty"`
+	TLSProfile     acl.Choice `json:"tlsProfile,omitempty"`
+	CustomGlobal   string     `json:"customGlobal,omitempty"`
+	CustomDefaults string     `json:"customDefaults,omitempty"`
 }
 
 // LoadSettings reads the settings files in dir. A missing file is an empty setting.

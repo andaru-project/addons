@@ -11,7 +11,7 @@ The design is Andaru's [add-on settings and HAProxy spec](https://github.com/and
 
 With `ANDARU_BUS_SOCKET` and `ANDARU_BUS_TOKEN_FILE` set (the `certificate/renewed` grant), `run` subscribes to `certificate/renewed` as `addon.haproxy`. When a certificate its settings name is renewed, it hands the new file to HAProxy over the runtime API: `set ssl cert`, then `commit ssl cert`, or `abort ssl cert` when HAProxy refuses it, which keeps the old certificate. Each time it subscribes, it does so for every certificate, so a renewal missed while the bus was away still takes effect.
 
-The settings are JSON files in `/run/andaru/settings` (`-settings`), one per top-level property: `frontends.json`, `httpRules.json`, `tcpRules.json` and `backends.json` (lists) and `general.json` (an object). `generator/testdata` has an example of each. Unknown fields are refused.
+The settings are JSON files in `/run/andaru/settings` (`-settings`), one per top-level property: `frontends.json`, `httpRules.json`, `tcpRules.json` and `backends.json` (lists) and `general.json` (an object). `generator/testdata` has an example of each. An enum setting is an array of its options, as Andaru stores it. Unknown fields are refused.
 
 What the generator writes:
 
@@ -20,7 +20,7 @@ What the generator writes:
 - each frontend's certificates as a crt-list, with each certificate's custom options on its line;
 - a shared frontend merged into its primary: its certificates join the primary's, and its rules follow the primary's;
 - every value quoted, or refused when it cannot be: names, addresses, header names and argument values are checked, and a value never becomes a flag or a second word;
-- custom text as given. Section text may not start a line with a section keyword (taken from HAProxy 3.2's sources), and single-line options may not hold a line break. A custom rule action gets the rule's conditions as its `if`.
+- custom text as given. Section text may not start a line with a section keyword (taken from HAProxy 3.2's sources), an environment variable or a conditional block (`.if`), and single-line options may not hold a line break. A custom rule action gets the rule's conditions as its `if`.
 
 ## Conditions
 

@@ -1,6 +1,7 @@
 package acl
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -41,13 +42,13 @@ func TestParseDump(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f := d["url_param"]; f.Required != 0 || len(f.Args) != 3 || f.Out != "str" || f.AtConnection() {
+	if f := d["url_param"]; f.Required != 0 || len(f.Args) != 3 || f.Out != "str" || f.Contexts != "..YYYYYYYYY..........." {
 		t.Errorf("url_param = %+v", f)
 	}
 	if f := d["payload_lv"]; f.Required != 2 || len(f.Args) != 3 {
 		t.Errorf("payload_lv = %+v", f)
 	}
-	if f := d["act_conn"]; len(f.Args) != 0 || !f.AtConnection() {
+	if f := d["act_conn"]; len(f.Args) != 0 || f.Contexts[0] != 'Y' {
 		t.Errorf("act_conn = %+v", f)
 	}
 	if _, err := ParseDump("[ Y ] broken: str"); err == nil {
@@ -126,6 +127,7 @@ func TestCriterionRefuses(t *testing.T) {
 		{"unknown backend", Condition{Fetch: "nbsrv", Backend: "db", Integers: []string{"1"}}, where(HTTP, "http"), `no backend "db"`},
 		{"newline in value", Condition{Fetch: "path", Strings: []string{"/a\nfrontend x"}}, where(HTTP, "http"), "control character"},
 		{"no values", Condition{Fetch: "path"}, where(HTTP, "http"), "at least one"},
+		{"empty value", Condition{Fetch: "path", Strings: []string{"", "/admin"}}, where(HTTP, "http"), "empty value"},
 		{"bad network", Condition{Fetch: "src", Networks: []string{"example.com"}}, where(HTTP, "http"), "not an address"},
 		{"zoned address", Condition{Fetch: "src", Networks: []string{"fe80::1%eth0"}}, where(HTTP, "http"), "not an address"},
 		{"bad integer", Condition{Fetch: "dst_port", Integers: []string{"80 || 1"}}, where(HTTP, "http"), "not an integer"},
@@ -181,11 +183,28 @@ func TestConditionFields(t *testing.T) {
 				}
 			}
 		}
+		if byName["fetch"]["maxItems"] != 1 || byName["stringMatch"]["maxItems"] != 1 {
+			t.Errorf("%s: a single choice needs maxItems 1", kind)
+		}
 		if kind == TCP && byName["header"] != nil {
 			t.Error("TCP rules offer a header field, but no TCP fetch takes one")
 		}
 		if b := byName["backend"]; b["where"].(Field)["in"].([]string)[0] != kind {
 			t.Errorf("%s: backend reference %v", kind, b)
+		}
+	}
+}
+
+func TestChoice(t *testing.T) {
+	var c struct {
+		A, B Choice
+	}
+	if err := json.Unmarshal([]byte(`{"A": ["https"], "B": []}`), &c); err != nil || c.A != "https" || c.B != "" {
+		t.Errorf("got %+v, %v", c, err)
+	}
+	for _, bad := range []string{`{"A": "https"}`, `{"A": ["a", "b"]}`} {
+		if err := json.Unmarshal([]byte(bad), &c); err == nil {
+			t.Errorf("%s was accepted", bad)
 		}
 	}
 }

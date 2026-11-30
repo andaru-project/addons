@@ -107,7 +107,16 @@ func run(settingsDir, healthAddr string) error {
 	socket, tokenFile := os.Getenv("ANDARU_BUS_SOCKET"), os.Getenv("ANDARU_BUS_TOKEN_FILE")
 	if socket != "" && tokenFile != "" {
 		swap := func(path string) error { return swapCertificate(RuntimeSocket, path) }
-		go followRenewals(ctx, socket, tokenFile, "addon.haproxy", certificatePaths(s), swap)
+		go func() {
+			// Swaps need the runtime API, which HAProxy opens once it has loaded the configuration.
+			for ctx.Err() == nil {
+				if out, err := runtimeCommand(RuntimeSocket, "show info"); err == nil && strings.Contains(out, "Name: HAProxy") {
+					followRenewals(ctx, socket, tokenFile, "addon.haproxy", certificatePaths(s), swap)
+					return
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+		}()
 	} else {
 		slog.Info("no certificate/renewed grant: a renewed certificate takes effect at the next restart")
 	}

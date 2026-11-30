@@ -1,0 +1,176 @@
+name: HAProxy image
+
+# Tests andaru-haproxy and builds the HAProxy add-on's image for both architectures. On main, the image is pushed,
+# signed with Andaru's image key (boxes accept images under ghcr.io/andaru-project only with that signature) and
+# mirrored to Quay. Pull requests only test and build.
+on:
+  pull_request:
+    branches: [main]
+    paths: ['haproxy/**', '.github/workflows/haproxy.yml']
+  push:
+    branches: [main]
+    paths: ['haproxy/**', '.github/workflows/haproxy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: haproxy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/andaru-project/addon-haproxy
+  MIRROR: quay.io/andaru-project/addon-haproxy
+  # The reviewed Andaru commit whose image key and mirror script this workflow uses.
+  ANDARU: https://raw.githubusercontent.com/andaru-project/andaru/18642a5b7e2dc83e90b0e1b2162e7f9df9e8b6ac
+
+jobs:
+  test:
+    name: generator tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: haproxy
+    steps:
+      - name: Check out
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Vet and test
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l . >&2; exit 1; }
+          go vet ./...
+          go test -race ./...
+
+  image:
+    name: image (${{ matrix.arch }})
+    needs: test
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    steps:
+      - name: Check out
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      # The build fails when HAProxy's keyword dumps differ from haproxy/acl, or when HAProxy refuses what the
+      # generator writes for its test fixtures.
+      - name: Build
+        working-directory: haproxy
+        run: podman build -f Containerfile -t addon-haproxy:build .
+
+      - name: Push
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          ARCH: ${{ matrix.arch }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          printf '%s\n' "$TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          podman push --digestfile "digest-$ARCH" addon-haproxy:build "docker://$IMAGE:sha-$GITHUB_SHA-$ARCH"
+
+      - name: Hand the digest to the signing job
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.arch }}
+          path: digest-${{ matrix.arch }}
+          if-no-files-found: error
+
+  sign:
+    name: sign
+    needs: image
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # The cosign key is a secret of this environment, which admits only main.
+    environment: image-release
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.sign.outputs.digest }}
+    steps:
+      - name: Collect the digests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          merge-multiple: true
+
+      - name: Install cosign
+        run: |
+          set -eu
+          # cosign 2.6 stores the signature as a .sig attachment, the form containers/image verifies.
+          curl -fsSLo cosign https://github.com/sigstore/cosign/releases/download/v2.6.5/cosign-linux-amd64
+          echo "c3b4f5410e608af03a5eb0aaac84a4313d8da131248e08ff1759ac70c79d1644  cosign" | sha256sum -c -
+          sudo install -m 0755 cosign /usr/local/bin/cosign
+
+      - name: Assemble, sign, then tag
+        id: sign
+        env:
+          TOKEN: ${{ github.token }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          set -eu
+          printf '%s\n' "$TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          printf '%s\n' "$TOKEN" | cosign login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          curl -fsSLo andaru.pub "$ANDARU/image/cosign.pub"
+          podman manifest create addon-haproxy:index
+          for arch in amd64 arm64; do
+            podman manifest add addon-haproxy:index "docker://$IMAGE@$(cat "digest-$arch")"
+          done
+          # The index goes up under a staging tag nothing follows; its digest is what gets signed.
+          podman manifest push --all --digestfile digest addon-haproxy:index "docker://$IMAGE:staging-$GITHUB_SHA"
+          digest=$(cat digest)
+          # Recursive: a box pulls its own architecture's manifest, which needs a signature of its own.
+          cosign sign --yes --recursive --key env://COSIGN_PRIVATE_KEY "$IMAGE@$digest"
+          # The key in Andaru's image must verify what boxes will pull.
+          cosign verify --key andaru.pub "$IMAGE@$digest" >/dev/null
+          for arch in amd64 arm64; do
+            cosign verify --key andaru.pub "$IMAGE@$(cat "digest-$arch")" >/dev/null
+          done
+          # Only a signed digest gets the names people follow; the catalog pins the digest.
+          for tag in "sha-$GITHUB_SHA" latest; do
+            skopeo copy --all --preserve-digests "docker://$IMAGE@$digest" "docker://$IMAGE:$tag"
+          done
+          echo "$IMAGE@$digest: sha-$GITHUB_SHA latest" >>"$GITHUB_STEP_SUMMARY"
+          echo "digest=$digest" >>"$GITHUB_OUTPUT"
+
+  mirror:
+    name: mirror to Quay
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: image-release
+    steps:
+      - name: Copy to Quay
+        env:
+          DIGEST: ${{ needs.sign.outputs.digest }}
+          QUAY_USERNAME: ${{ vars.QUAY_USERNAME }}
+          QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
+        run: |
+          set -eu
+          printf '%s\n' "$QUAY_TOKEN" | skopeo login quay.io -u "$QUAY_USERNAME" --password-stdin
+          curl -fsSLo mirror-image.sh "$ANDARU/scripts/ci/mirror-image.sh"
+          sh mirror-image.sh "$IMAGE" "$MIRROR" "$DIGEST" "sha-$GITHUB_SHA" latest
+          echo "$MIRROR@$DIGEST: sha-$GITHUB_SHA latest" >>"$GITHUB_STEP_SUMMARY"

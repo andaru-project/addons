@@ -34,10 +34,9 @@ jobs:
           go-version: stable
           cache: false
 
+      # Only the catalog files: an add-on directory may also hold its image's sources.
       - name: Collect add-ons
-        run: |
-          mkdir site
-          for d in */; do if [ -f "$d/manifest.json" ]; then cp -R "$d" site/; fi; done
+        run: sh .github/collect-catalog.sh site
 
       # The serial is the published commit's time, so re-running an older run cannot outrank a newer
       # catalog, and publishing refuses a serial that is not above the one already live.

@@ -1,0 +1,2642 @@
+{
+ "fetches": [
+  {
+   "name": "accept_date",
+   "excluded": "statistics",
+   "note": "A timestamp for logs."
+  },
+  {
+   "name": "acl",
+   "excluded": "internal",
+   "note": "Refers to named ACLs, and the generator names them itself."
+  },
+  {
+   "name": "act_conn",
+   "excluded": "statistics",
+   "note": "Process statistics."
+  },
+  {
+   "name": "always_false",
+   "title": "Never",
+   "description": "Always false. Use it to switch a rule off for now.",
+   "category": "other",
+   "args": []
+  },
+  {
+   "name": "always_true",
+   "title": "Always",
+   "description": "Always true. Use it to make a rule apply to every request for now.",
+   "category": "other",
+   "args": []
+  },
+  {
+   "name": "avg_queue",
+   "title": "Backend queue per server",
+   "description": "A backend's queued connections divided by its usable servers.",
+   "category": "state",
+   "args": [
+    "backend"
+   ],
+   "match": "ge"
+  },
+  {
+   "name": "base",
+   "title": "Host and path",
+   "description": "The first Host header followed by the path, without the query string, such as example.com/shop.",
+   "category": "http",
+   "args": [],
+   "match": "beg"
+  },
+  {
+   "name": "base32",
+   "excluded": "internal",
+   "note": "A hash, for stick tables."
+  },
+  {
+   "name": "base32+src",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "baseq",
+   "title": "Host, path and query",
+   "description": "The first Host header followed by the path and its query string.",
+   "category": "http",
+   "args": [],
+   "match": "beg"
+  },
+  {
+   "name": "bc_rtt",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "bc_rttvar",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "be_conn",
+   "title": "Backend connections",
+   "description": "How many connections a backend has open now.",
+   "category": "state",
+   "args": [
+    "backend"
+   ],
+   "match": "ge"
+  },
+  {
+   "name": "be_conn_free",
+   "title": "Backend free connection slots",
+   "description": "How many more connections the servers of a backend accept before they reach their limits.",
+   "category": "state",
+   "args": [
+    "backend"
+   ],
+   "match": "lt"
+  },
+  {
+   "name": "be_sess_rate",
+   "title": "Backend session rate",
+   "description": "How many new sessions per second a backend receives.",
+   "category": "state",
+   "args": [
+    "backend"
+   ],
+   "match": "ge"
+  },
+  {
+   "name": "bin",
+   "excluded": "internal",
+   "note": "A constant."
+  },
+  {
+   "name": "bool",
+   "excluded": "internal",
+   "note": "A constant."
+  },
+  {
+   "name": "bytes_in",
+   "excluded": "statistics",
+   "note": "Traffic statistics."
+  },
+  {
+   "name": "capture.req.hdr",
+   "excluded": "setup",
+   "note": "Needs a capture, which the add-on does not configure."
+  },
+  {
+   "name": "capture.req.method",
+   "excluded": "statistics",
+   "note": "For logs; Method covers it."
+  },
+  {
+   "name": "capture.req.uri",
+   "excluded": "statistics",
+   "note": "For logs; URL covers it."
+  },
+  {
+   "name": "capture.req.ver",
+   "excluded": "statistics",
+   "note": "For logs; HTTP version covers it."
+  },
+  {
+   "name": "capture.res.ver",
+   "excluded": "context",
+   "note": "Describes the response, which a request rule does not see."
+  },
+  {
+   "name": "connslots",
+   "title": "Backend connection slots",
+   "description": "The connection and queue slots still free in a backend.",
+   "category": "state",
+   "args": [
+    "backend"
+   ],
+   "match": "lt"
+  },
+  {
+   "name": "cook",
+   "title": "Cookie",
+   "description": "The value of the first cookie with the given name in the Cookie header.",
+   "category": "http",
+   "args": [
+    "cookie"
+   ],
+   "match": "str",
+   "deprecated": {
+    "note": "HAProxy deprecates cook.",
+    "replacement": "req.cook"
+   }
+  },
+  {
+   "name": "cook_cnt",
+   "title": "Cookie count",
+   "description": "How many cookies with the given name the request carries; without a name, all cookies.",
+   "category": "http",
+   "args": [
+    "cookie"
+   ],
+   "match": "eq",
+   "deprecated": {
+    "note": "HAProxy deprecates cook_cnt.",
+    "replacement": "req.cook_cnt"
+   }
+  },
+  {
+   "name": "cook_val",
+   "title": "Cookie as integer",
+   "description": "The value of the first cookie with the given name, as an integer.",
+   "category": "http",
+   "args": [
+    "cookie"
+   ],
+   "match": "eq",
+   "deprecated": {
+    "note": "HAProxy deprecates cook_val.",
+    "replacement": "req.cook_val"
+   }
+  },
+  {
+   "name": "cookie",
+   "title": "Cookie",
+   "description": "The value of the first cookie with the given name in the Cookie header.",
+   "category": "http",
+   "args": [
+    "cookie"
+   ],
+   "match": "str",
+   "deprecated": {
+    "note": "HAProxy deprecates cookie.",
+    "replacement": "req.cook"
+   }
+  },
+  {
+   "name": "cpu_calls",
+   "excluded": "statistics",
+   "note": "Process statistics."
+  },
+  {
+   "name": "cpu_ns_avg",
+   "excluded": "statistics",
+   "note": "Process statistics."
+  },
+  {
+   "name": "cpu_ns_tot",
+   "excluded": "statistics",
+   "note": "Process statistics."
+  },
+  {
+   "name": "cur_client_timeout",
+   "excluded": "internal",
+   "note": "A timeout setting."
+  },
+  {
+   "name": "date",
+   "title": "Current time",
+   "description": "The current time, in seconds since 1970-01-01 UTC.",
+   "category": "time",
+   "args": [],
+   "match": "ge"
+  },
+  {
+   "name": "date_us",
+   "excluded": "statistics",
+   "note": "A timestamp for logs."
+  },
+  {
+   "name": "distcc_body",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "distcc_param",
+   "excluded": "setup",
+   "note": "Inspects raw distcc data, which needs an inspection delay."
+  },
+  {
+   "name": "dst",
+   "title": "Destination address",
+   "description": "The address the client connected to. When the client connects through a proxy that sends the PROXY protocol, this is the address the proxy reports.",
+   "category": "connection",
+   "args": []
+  },
+  {
+   "name": "dst_conn",
+   "title": "Connections on this listener",
+   "description": "The number of connections established on the same listening socket, this one included. Use it to send new requests elsewhere when the listener is saturated.",
+   "category": "connection",
+   "args": [],
+   "match": "ge"
+  },
+  {
+   "name": "dst_is_local",
+   "title": "Destination is on this host",
+   "description": "True when the address the client connected to is one of this host's own addresses.",
+   "category": "connection",
+   "args": []
+  },
+  {
+   "name": "dst_port",
+   "title": "Destination port",
+   "description": "The port the client connected to. When the client connects through a proxy that sends the PROXY protocol, this is the port the proxy reports.",
+   "category": "connection",
+   "args": [],
+   "match": "eq"
+  },
+  {
+   "name": "env",
+   "excluded": "internal",
+   "note": "Reads the container's environment, which the add-on controls."
+  },
+  {
+   "name": "fc.timer.handshake",
+   "excluded": "statistics",
+   "note": "Timing statistics."
+  },
+  {
+   "name": "fc.timer.total",
+   "excluded": "statistics",
+   "note": "Timing statistics."
+  },
+  {
+   "name": "fc_dst",
+   "title": "Connection destination address",
+   "description": "The destination address of the TCP connection itself, before any PROXY protocol header is applied.",
+   "category": "connection",
+   "args": []
+  },
+  {
+   "name": "fc_dst_is_local",
+   "title": "Connection destination is on this host",
+   "description": "True when the destination address of the TCP connection itself is one of this host's own addresses.",
+   "category": "connection",
+   "args": []
+  },
+  {
+   "name": "fc_dst_port",
+   "title": "Connection destination port",
+   "description": "The destination port of the TCP connection itself, before any PROXY protocol header is applied.",
+   "category": "connection",
+   "args": [],
+   "match": "eq"
+  },
+  {
+   "name": "fc_err",
+   "excluded": "statistics",
+   "note": "Connection error statistics."
+  },
+  {
+   "name": "fc_err_name",
+   "excluded": "statistics",
+   "note": "Connection error statistics."
+  },
+  {
+   "name": "fc_err_str",
+   "excluded": "statistics",
+   "note": "Connection error statistics."
+  },
+  {
+   "name": "fc_fackets",
+   "excluded": "statistics",
+   "note": "TCP statistics."
+  },
+  {
+   "name": "fc_glitches",
+   "excluded": "statistics",
+   "note": "Protocol error statistics."
+  },
+  {
+   "name": "fc_http_major",
+   "title": "HTTP major version",
+   "description": "The HTTP version the client connection uses on the wire: 1 for HTTP/1.x, 2 for HTTP/2, 3 for HTTP/3.",
+   "category": "http",
+   "args": [],
+   "match": "eq"
+  },
+  {
+   "name": "fc_lost",
+   "excluded": "statistics",
+   "note": "TCP statistics."
+  },
+  {
+   "name": "fc_nb_streams",
+   "excluded": "statistics",
+   "note": "Stream statistics."
+  },
+  {
+   "name": "fc_pp_authority",
+   "title": "PROXY protocol authority",
+   "description": "The authority (host name) the client sent in its PROXY protocol header, if any.",
+   "category": "connection",
+   "args": [],
+   "match": "str"
+  },
+  {
+   "name": "fc_pp_tlv",
+   "title": "PROXY protocol TLV",
+   "description": "The value of a TLV in the client's PROXY protocol header, by numeric ID (0 to 255) or by name, such as ALPN, AUTHORITY or SSL_SNI.",
+   "category": "connection",
+   "args": [
+    "tlv"
+   ],
+   "match": "str"
+  },
+  {
+   "name": "fc_pp_unique_id",
+   "title": "PROXY protocol unique ID",
+   "description": "The unique ID the client sent in its PROXY protocol header, if any.",
+   "category": "connection",
+   "args": [],
+   "match": "str"
+  },
+  {
+   "name": "fc_rcvd_proxy",
+   "title": "PROXY protocol received",
+   "description": "True when the connection began with a valid PROXY protocol header.",
+   "category": "connection",
+   "args": []
+  },
+  {
+   "name": "fc_reordering",
+   "excluded": "statistics",
+   "note": "TCP statistics."
+  },
+  {
+   "name": "fc_retrans",
+   "excluded": "statistics",
+   "note": "TCP statistics."
+  },
+  {
+   "name": "fc_rtt",
+   "title": "Round-trip time",
+   "description": "The round-trip time the kernel measured for the client connection, in milliseconds by default.",
+   "category": "connection",
+   "args": [
+    "unit"
+   ],
+   "match": "ge"
+  },
+  {
+   "name": "fc_rttvar",
+   "title": "Round-trip time variance",
+   "description": "The variance of the round-trip time the kernel measured for the client connection, in milliseconds by default.",
+   "category": "connection",
+   "args": [
+    "unit"
+   ],
+   "match": "ge"
+  },
+  {
+   "name": "fc_sacked",
+   "excluded": "statistics",
+   "note": "TCP statistics."
+  },
+  {
+   "name": "fc_settings_streams_limit",
+   "excluded": "statistics",
+   "note": "Stream statistics."
+  },
+  {
+   "name": "fc_src",
+   "title": "Connection source address",
+   "description": "The source address of the TCP connection itself, before any PROXY protocol header is applied.",
+   "category": "connection",
+   "args": []
+  },
+  {
+   "name": "fc_src_is_local",
+   "title": "Connection source is on this host",
+   "description": "True when the source address of the TCP connection itself is one of this host's own addresses.",
+   "category": "connection",
+   "args": []
+  },
+  {
+   "name": "fc_src_port",
+   "title": "Connection source port",
+   "description": "The source port of the TCP connection itself, before any PROXY protocol header is applied.",
+   "category": "connection",
+   "args": [],
+   "match": "eq"
+  },
+  {
+   "name": "fc_unacked",
+   "excluded": "statistics",
+   "note": "TCP statistics."
+  },
+  {
+   "name": "fcgi.docroot",
+   "excluded": "setup",
+   "note": "Needs a FastCGI application, which the add-on does not configure."
+  },
+  {
+   "name": "fcgi.index",
+   "excluded": "setup",
+   "note": "Needs a FastCGI application, which the add-on does not configure."
+  },
+  {
+   "name": "fe_client_timeout",
+   "excluded": "internal",
+   "note": "A timeout setting."
+  },
+  {
+   "name": "fe_conn",
+   "excluded": "statistics",
+   "note": "Frontend statistics."
+  },
+  {
+   "name": "fe_defbe",
+   "excluded": "internal",
+   "note": "The frontend is already fixed by the rule's frontend."
+  },
+  {
+   "name": "fe_id",
+   "excluded": "internal",
+   "note": "The frontend is already fixed by the rule's frontend."
+  },
+  {
+   "name": "fe_name",
+   "excluded": "internal",
+   "note": "The frontend is already fixed by the rule's frontend."
+  },
+  {
+   "name": "fe_req_rate",
+   "excluded": "statistics",
+   "note": "Frontend statistics."
+  },
+  {
+   "name": "fe_sess_rate",
+   "excluded": "statistics",
+   "note": "Frontend statistics."
+  },
+  {
+   "name": "fs.aborted",
+   "excluded": "internal",
+   "note": "HTTP/2 and HTTP/3 stream internals."
+  },
+  {
+   "name": "fs.debug_str",
+   "excluded": "internal",
+   "note": "For debugging."
+  },
+  {
+   "name": "fs.id",
+   "excluded": "internal",
+   "note": "HTTP/2 and HTTP/3 stream internals."
+  },
+  {
+   "name": "fs.rst_code",
+   "excluded": "internal",
+   "note": "HTTP/2 and HTTP/3 stream internals."
+  },
+  {
+   "name": "hdr",
+   "excluded": "alias",
+   "note": "Same as req.hdr.",
+   "of": "req.hdr"
+  },
+  {
+   "name": "hdr_cnt",
+   "title": "Header count",
+   "description": "How many values a request header has, counting comma-separated values; without a name, the values of all headers.",
+   "category": "http",
+   "args": [
+    "header"
+   ],
+   "match": "eq",
+   "deprecated": {
+    "note": "HAProxy deprecates hdr_cnt.",
+    "replacement": "req.hdr_cnt"
+   }
+  },
+  {
+   "name": "hdr_ip",
+   "title": "Header address",
+   "description": "An IP address read from a request header, such as X-Forwarded-For; by default its last occurrence.",
+   "category": "http",
+   "args": [
+    "header",
+    "occurrence"
+   ],
+   "deprecated": {
+    "note": "HAProxy deprecates hdr_ip.",
+    "replacement": "req.hdr_ip"
+   }
+  },
+  {
+   "name": "hdr_val",
+   "title": "Header as integer",
+   "description": "The value of a request header as an integer; by default its last occurrence.",
+   "category": "http",
+   "args": [
+    "header",
+    "occurrence"
+   ],
+   "match": "eq",
+   "deprecated": {
+    "note": "HAProxy deprecates hdr_val.",
+    "replacement": "req.hdr_val"
+   }
+  },
+  {
+   "name": "hostname",
+   "excluded": "internal",
+   "note": "The same for every request on this box."
+  },
+  {
+   "name": "http_auth",
+   "excluded": "setup",
+   "note": "Needs a userlist, which the add-on does not configure."
+  },
+  {
+   "name": "http_auth_bearer",
+   "excluded": "internal",
+   "note": "Exposes a bearer token."
+  },
+  {
+   "name": "http_auth_group",
+   "excluded": "setup",
+   "note": "Needs a userlist, which the add-on does not configure."
+  },
+  {
+   "name": "http_auth_pass",
+   "excluded": "internal",
+   "note": "Exposes a password."
+  },
+  {
+   "name": "http_auth_type",
+   "title": "Authorization scheme",
+   "description": "The authentication scheme in the Authorization header, such as Basic. Nothing is verified.",
+   "category": "http",
+   "args": [],
+   "match": "str"
+  },
+  {
+   "name": "http_auth_user",
+   "title": "Authorization user",
+   "description": "The user name in a Basic Authorization header. Nothing is verified.",
+   "category": "http",
+   "args": [],
+   "match": "str"
+  },
+  {
+   "name": "http_first_req",
+   "title": "First request of the connection",
+   "description": "True when the request is the first one on its connection.",
+   "category": "http",
+   "args": []
+  },
+  {
+   "name": "int",
+   "excluded": "internal",
+   "note": "A constant."
+  },
+  {
+   "name": "internal.htx.data",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx.free",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx.free_data",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx.has_eom",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx.nbblks",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx.size",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx.used",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx_blk.data",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx_blk.hdrname",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx_blk.hdrval",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx_blk.size",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx_blk.start_line",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.htx_blk.type",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "internal.strm.is_htx",
+   "excluded": "internal",
+   "note": "HAProxy internals, for developers."
+  },
+  {
+   "name": "ipv4",
+   "excluded": "internal",
+   "note": "A constant."
+  },
+  {
+   "name": "ipv6",
+   "excluded": "internal",
+   "note": "A constant."
+  },
+  {
+   "name": "last_entity",
+   "excluded": "internal",
+   "note": "For debugging."
+  },
+  {
+   "name": "last_rule_file",
+   "excluded": "internal",
+   "note": "For debugging."
+  },
+  {
+   "name": "last_rule_line",
+   "excluded": "internal",
+   "note": "For debugging."
+  },
+  {
+   "name": "lat_ns_avg",
+   "excluded": "statistics",
+   "note": "Process statistics."
+  },
+  {
+   "name": "lat_ns_tot",
+   "excluded": "statistics",
+   "note": "Process statistics."
+  },
+  {
+   "name": "meth",
+   "excluded": "internal",
+   "note": "A constant."
+  },
+  {
+   "name": "method",
+   "title": "Method",
+   "description": "The request's HTTP method, such as GET or POST.",
+   "category": "http",
+   "args": []
+  },
+  {
+   "name": "nbproc",
+   "excluded": "internal",
+   "note": "A process setting."
+  },
+  {
+   "name": "nbsrv",
+   "title": "Usable servers",
+   "description": "How many servers of a backend are up. Use it to send traffic elsewhere when a backend has too few.",
+   "category": "state",
+   "args": [
+    "backend"
+   ],
+   "match": "lt"
+  },
+  {
+   "name": "path",
+   "title": "Path",
+   "description": "The request's path: from the first slash up to, not including, the question mark.",
+   "category": "http",
+   "args": [],
+   "match": "beg"
+  },
+  {
+   "name": "pathq",
+   "title": "Path and query",
+   "description": "The request's path with its query string, from the first slash.",
+   "category": "http",
+   "args": [],
+   "match": "beg"
+  },
+  {
+   "name": "payload",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "payload_lv",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "pid",
+   "excluded": "internal",
+   "note": "A process setting."
+  },
+  {
+   "name": "prio_class",
+   "excluded": "internal",
+   "note": "A queue priority set by other rules."
+  },
+  {
+   "name": "prio_offset",
+   "excluded": "internal",
+   "note": "A queue priority set by other rules."
+  },
+  {
+   "name": "proc",
+   "excluded": "internal",
+   "note": "A process setting."
+  },
+  {
+   "name": "query",
+   "title": "Query string",
+   "description": "The request's query string, after the first question mark.",
+   "category": "http",
+   "args": [],
+   "match": "sub"
+  },
+  {
+   "name": "queue",
+   "title": "Backend queue",
+   "description": "How many connections wait in a backend's queue for a server.",
+   "category": "state",
+   "args": [
+    "backend"
+   ],
+   "match": "ge"
+  },
+  {
+   "name": "quic_enabled",
+   "excluded": "internal",
+   "note": "A process setting."
+  },
+  {
+   "name": "rand",
+   "excluded": "internal",
+   "note": "A random number, for sampling with a custom condition."
+  },
+  {
+   "name": "rdp_cookie",
+   "excluded": "setup",
+   "note": "Deprecated form of req.rdp_cookie, which is excluded for the same reason."
+  },
+  {
+   "name": "rdp_cookie_cnt",
+   "excluded": "setup",
+   "note": "Deprecated form of req.rdp_cookie_cnt, which is excluded for the same reason."
+  },
+  {
+   "name": "req.body",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "req.body_len",
+   "excluded": "setup",
+   "note": "Needs the request body buffered, which the add-on does not configure."
+  },
+  {
+   "name": "req.body_param",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "req.body_size",
+   "excluded": "setup",
+   "note": "Needs the request body buffered, which the add-on does not configure."
+  },
+  {
+   "name": "req.cook",
+   "title": "Cookie",
+   "description": "The value of the first cookie with the given name in the Cookie header.",
+   "category": "http",
+   "args": [
+    "cookie"
+   ],
+   "match": "str"
+  },
+  {
+   "name": "req.cook_cnt",
+   "title": "Cookie count",
+   "description": "How many cookies with the given name the request carries; without a name, all cookies.",
+   "category": "http",
+   "args": [
+    "cookie"
+   ],
+   "match": "eq"
+  },
+  {
+   "name": "req.cook_names",
+   "title": "Cookie names",
+   "description": "The names of all cookies in the Cookie header, in order, separated by commas.",
+   "category": "http",
+   "args": [],
+   "match": "sub"
+  },
+  {
+   "name": "req.cook_val",
+   "title": "Cookie as integer",
+   "description": "The value of the first cookie with the given name, as an integer.",
+   "category": "http",
+   "args": [
+    "cookie"
+   ],
+   "match": "eq"
+  },
+  {
+   "name": "req.fhdr",
+   "title": "Header, full line",
+   "description": "The full value of a request header, commas included; by default its last occurrence. Use it for headers such as User-Agent.",
+   "category": "http",
+   "args": [
+    "header",
+    "occurrence"
+   ],
+   "match": "str"
+  },
+  {
+   "name": "req.fhdr_cnt",
+   "title": "Header line count",
+   "description": "How many times a request header appears, not splitting at commas; without a name, all header lines.",
+   "category": "http",
+   "args": [
+    "header"
+   ],
+   "match": "eq"
+  },
+  {
+   "name": "req.hdr",
+   "title": "Header",
+   "description": "The value of a request header. A comma-separated header is read value by value; the occurrence picks one value (1 is the first, -1 the last), and without it every value is tried.",
+   "category": "http",
+   "args": [
+    "header",
+    "occurrence"
+   ],
+   "match": "str"
+  },
+  {
+   "name": "req.hdr_cnt",
+   "title": "Header count",
+   "description": "How many values a request header has, counting comma-separated values; without a name, the values of all headers.",
+   "category": "http",
+   "args": [
+    "header"
+   ],
+   "match": "eq"
+  },
+  {
+   "name": "req.hdr_ip",
+   "title": "Header address",
+   "description": "An IP address read from a request header, such as X-Forwarded-For; by default its last occurrence.",
+   "category": "http",
+   "args": [
+    "header",
+    "occurrence"
+   ]
+  },
+  {
+   "name": "req.hdr_names",
+   "title": "Header names",
+   "description": "The names of all request headers, in order, separated by commas.",
+   "category": "http",
+   "args": [],
+   "match": "sub"
+  },
+  {
+   "name": "req.hdr_val",
+   "title": "Header as integer",
+   "description": "The value of a request header as an integer; by default its last occurrence.",
+   "category": "http",
+   "args": [
+    "header",
+    "occurrence"
+   ],
+   "match": "eq"
+  },
+  {
+   "name": "req.hdrs",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "req.hdrs_bin",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "req.len",
+   "excluded": "setup",
+   "note": "Measures the raw request buffer, which needs an inspection delay the generator writes only for TLS ClientHello conditions."
+  },
+  {
+   "name": "req.payload",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "req.payload_lv",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "req.proto_http",
+   "excluded": "setup",
+   "note": "Inspects raw TCP data, which needs an inspection delay the generator writes only for TLS ClientHello conditions."
+  },
+  {
+   "name": "req.rdp_cookie",
+   "excluded": "setup",
+   "note": "Inspects raw RDP data, which needs an inspection delay the generator writes only for TLS ClientHello conditions."
+  },
+  {
+   "name": "req.rdp_cookie_cnt",
+   "excluded": "setup",
+   "note": "Inspects raw RDP data, which needs an inspection delay the generator writes only for TLS ClientHello conditions."
+  },
+  {
+   "name": "req.ssl_alpn",
+   "title": "TLS ALPN (passthrough)",
+   "description": "The protocols (ALPN) the client offers in its TLS ClientHello, such as h2, read without terminating TLS.",
+   "category": "tls-hello",
+   "args": [],
+   "match": "str",
+   "tls": "clienthello"
+  },
+  {
+   "name": "req.ssl_cipherlist",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "req.ssl_ec_ext",
+   "title": "TLS elliptic curves offered (passthrough)",
+   "description": "True when the client's TLS ClientHello carries the supported elliptic curves extension.",
+   "category": "tls-hello",
+   "args": [],
+   "tls": "clienthello"
+  },
+  {
+   "name": "req.ssl_hello_type",
+   "title": "TLS hello type (passthrough)",
+   "description": "The type of a complete TLS hello in the request buffer: 1 for a ClientHello.",
+   "category": "tls-hello",
+   "args": [],
+   "match": "eq",
+   "tls": "clienthello"
+  },
+  {
+   "name": "req.ssl_keyshare_groups",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "req.ssl_sigalgs",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "req.ssl_sni",
+   "title": "TLS server name (passthrough)",
+   "description": "The server name (SNI) in the client's TLS ClientHello, read without terminating TLS.",
+   "category": "tls-hello",
+   "args": [],
+   "match": "str",
+   "tls": "clienthello"
+  },
+  {
+   "name": "req.ssl_st_ext",
+   "title": "TLS session ticket (passthrough)",
+   "description": "0 when the client's TLS ClientHello carries no session ticket extension, 1 when it carries an empty one, 2 when it carries a ticket.",
+   "category": "tls-hello",
+   "args": [],
+   "match": "eq",
+   "tls": "clienthello"
+  },
+  {
+   "name": "req.ssl_supported_groups",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "req.ssl_ver",
+   "title": "TLS record version (passthrough)",
+   "description": "The TLS version of the client's hello, read without terminating TLS: the major version times 65536 plus the minor version.",
+   "category": "tls-hello",
+   "args": [],
+   "match": "eq",
+   "tls": "clienthello"
+  },
+  {
+   "name": "req.timer.hdr",
+   "excluded": "statistics",
+   "note": "Timing statistics."
+  },
+  {
+   "name": "req.timer.idle",
+   "excluded": "statistics",
+   "note": "Timing statistics."
+  },
+  {
+   "name": "req.timer.tq",
+   "excluded": "statistics",
+   "note": "Timing statistics."
+  },
+  {
+   "name": "req.ver",
+   "title": "HTTP version",
+   "description": "The HTTP version in the request line, such as 1.1 or 2.0.",
+   "category": "http",
+   "args": [],
+   "match": "str"
+  },
+  {
+   "name": "req_len",
+   "excluded": "alias",
+   "note": "Same as req.len."
+  },
+  {
+   "name": "req_proto_http",
+   "excluded": "setup",
+   "note": "Deprecated form of req.proto_http, which is excluded for the same reason."
+  },
+  {
+   "name": "req_ssl_hello_type",
+   "title": "TLS hello type (passthrough)",
+   "description": "The type of a complete TLS hello in the request buffer: 1 for a ClientHello.",
+   "category": "tls-hello",
+   "args": [],
+   "match": "eq",
+   "tls": "clienthello",
+   "deprecated": {
+    "note": "HAProxy deprecates req_ssl_hello_type.",
+    "replacement": "req.ssl_hello_type"
+   }
+  },
+  {
+   "name": "req_ssl_sni",
+   "title": "TLS server name (passthrough)",
+   "description": "The server name (SNI) in the client's TLS ClientHello, read without terminating TLS.",
+   "category": "tls-hello",
+   "args": [],
+   "match": "str",
+   "tls": "clienthello",
+   "deprecated": {
+    "note": "HAProxy deprecates req_ssl_sni.",
+    "replacement": "req.ssl_sni"
+   }
+  },
+  {
+   "name": "req_ssl_ver",
+   "title": "TLS record version (passthrough)",
+   "description": "The TLS version of the client's hello, read without terminating TLS: the major version times 65536 plus the minor version.",
+   "category": "tls-hello",
+   "args": [],
+   "match": "eq",
+   "tls": "clienthello",
+   "deprecated": {
+    "note": "HAProxy deprecates req_ssl_ver.",
+    "replacement": "req.ssl_ver"
+   }
+  },
+  {
+   "name": "req_ver",
+   "title": "HTTP version",
+   "description": "The HTTP version in the request line, such as 1.1 or 2.0.",
+   "category": "http",
+   "args": [],
+   "match": "str",
+   "deprecated": {
+    "note": "HAProxy deprecates req_ver.",
+    "replacement": "req.ver"
+   }
+  },
+  {
+   "name": "request_date",
+   "excluded": "statistics",
+   "note": "A timestamp for logs."
+  },
+  {
+   "name": "sc0_bytes_in_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_bytes_out_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_clr_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_clr_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_conn_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_conn_cur",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_conn_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_get_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_get_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_get_gpt0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_glitch_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_glitch_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_gpc0_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_gpc1_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_http_err_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_http_err_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_http_fail_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_http_fail_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_http_req_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_http_req_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_inc_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_inc_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_kbytes_in",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_kbytes_out",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_key",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_sess_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_sess_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_tracked",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc0_trackers",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_bytes_in_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_bytes_out_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_clr_gpc",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_clr_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_clr_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_conn_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_conn_cur",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_conn_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_get_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_get_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_get_gpt0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_glitch_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_glitch_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_gpc0_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_gpc1_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_http_err_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_http_err_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_http_fail_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_http_fail_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_http_req_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_http_req_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_inc_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_inc_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_kbytes_in",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_kbytes_out",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_key",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_sess_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_sess_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_tracked",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc1_trackers",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_bytes_in_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_bytes_out_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_clr_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_clr_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_conn_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_conn_cur",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_conn_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_get_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_get_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_get_gpt0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_glitch_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_glitch_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_gpc0_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_gpc1_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_http_err_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_http_err_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_http_fail_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_http_fail_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_http_req_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_http_req_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_inc_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_inc_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_kbytes_in",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_kbytes_out",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_key",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_sess_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_sess_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_tracked",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc2_trackers",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_bytes_in_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_bytes_out_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_clr_gpc",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_clr_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_clr_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_conn_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_conn_cur",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_conn_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_get_gpc",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_get_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_get_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_get_gpt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_get_gpt0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_glitch_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_glitch_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_gpc0_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_gpc1_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_gpc_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_http_err_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_http_err_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_http_fail_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_http_fail_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_http_req_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_http_req_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_inc_gpc",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_inc_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_inc_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_kbytes_in",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_kbytes_out",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_key",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_sess_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_sess_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_tracked",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "sc_trackers",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "so_id",
+   "excluded": "internal",
+   "note": "The generator does not number listeners."
+  },
+  {
+   "name": "so_name",
+   "excluded": "internal",
+   "note": "The generator does not name listeners."
+  },
+  {
+   "name": "spoe.engine-id",
+   "excluded": "internal",
+   "note": "Internal to SPOE."
+  },
+  {
+   "name": "src",
+   "title": "Client address",
+   "description": "The client's IP address. When the client connects through a proxy that sends the PROXY protocol, this is the address the proxy reports.",
+   "category": "connection",
+   "args": []
+  },
+  {
+   "name": "src_bytes_in_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_bytes_out_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_clr_gpc",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_clr_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_clr_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_conn_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_conn_cur",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_conn_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_get_gpc",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_get_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_get_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_get_gpt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_get_gpt0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_glitch_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_glitch_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_gpc0_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_gpc1_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_gpc_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_http_err_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_http_err_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_http_fail_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_http_fail_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_http_req_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_http_req_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_inc_gpc",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_inc_gpc0",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_inc_gpc1",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_is_local",
+   "title": "Client is on this host",
+   "description": "True when the client's address is one of this host's own addresses.",
+   "category": "connection",
+   "args": []
+  },
+  {
+   "name": "src_kbytes_in",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_kbytes_out",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_port",
+   "title": "Client port",
+   "description": "The client's TCP port. When the client connects through a proxy that sends the PROXY protocol, this is the port the proxy reports.",
+   "category": "connection",
+   "args": [],
+   "match": "eq"
+  },
+  {
+   "name": "src_sess_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_sess_rate",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "src_updt_conn_cnt",
+   "excluded": "setup",
+   "note": "Reads a stick table or tracked counter, which the add-on does not configure."
+  },
+  {
+   "name": "srv_conn",
+   "excluded": "statistics",
+   "note": "Server statistics."
+  },
+  {
+   "name": "srv_conn_free",
+   "excluded": "statistics",
+   "note": "Server statistics."
+  },
+  {
+   "name": "srv_is_up",
+   "excluded": "statistics",
+   "note": "Server statistics; Usable servers covers a backend."
+  },
+  {
+   "name": "srv_iweight",
+   "excluded": "statistics",
+   "note": "Server statistics."
+  },
+  {
+   "name": "srv_queue",
+   "excluded": "statistics",
+   "note": "Server statistics."
+  },
+  {
+   "name": "srv_sess_rate",
+   "excluded": "statistics",
+   "note": "Server statistics."
+  },
+  {
+   "name": "srv_uweight",
+   "excluded": "statistics",
+   "note": "Server statistics."
+  },
+  {
+   "name": "srv_weight",
+   "excluded": "statistics",
+   "note": "Server statistics."
+  },
+  {
+   "name": "ssl_bc_client_early_traffic_secret",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_bc_client_handshake_traffic_secret",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_bc_client_traffic_secret_0",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_bc_early_exporter_secret",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_bc_exporter_secret",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_bc_server_handshake_traffic_secret",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_bc_server_traffic_secret_0",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_c_ca_err",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_ca_err_depth",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_chain_der",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_der",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_err",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_i_dn",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_key_alg",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_notafter",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_notbefore",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_r_dn",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_s_dn",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_san",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_serial",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_sha1",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_sig_alg",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_used",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_verify",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_c_version",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_f_der",
+   "excluded": "internal",
+   "note": "Describes the add-on's own certificate."
+  },
+  {
+   "name": "ssl_f_i_dn",
+   "excluded": "internal",
+   "note": "Describes the add-on's own certificate."
+  },
+  {
+   "name": "ssl_f_key_alg",
+   "excluded": "internal",
+   "note": "Describes the add-on's own certificate."
+  },
+  {
+   "name": "ssl_f_notafter",
+   "excluded": "internal",
+   "note": "Describes the add-on's own certificate."
+  },
+  {
+   "name": "ssl_f_notbefore",
+   "excluded": "internal",
+   "note": "Describes the add-on's own certificate."
+  },
+  {
+   "name": "ssl_f_s_dn",
+   "excluded": "internal",
+   "note": "Describes the add-on's own certificate."
+  },
+  {
+   "name": "ssl_f_serial",
+   "excluded": "internal",
+   "note": "Describes the add-on's own certificate."
+  },
+  {
+   "name": "ssl_f_sha1",
+   "excluded": "internal",
+   "note": "Describes the add-on's own certificate."
+  },
+  {
+   "name": "ssl_f_sig_alg",
+   "excluded": "internal",
+   "note": "Describes the add-on's own certificate."
+  },
+  {
+   "name": "ssl_f_version",
+   "excluded": "internal",
+   "note": "Describes the add-on's own certificate."
+  },
+  {
+   "name": "ssl_fc",
+   "title": "TLS",
+   "description": "True when the client connection uses TLS terminated here.",
+   "category": "tls",
+   "args": [],
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_alg_keysize",
+   "title": "TLS cipher key size",
+   "description": "The symmetric cipher key size supported, in bits.",
+   "category": "tls",
+   "args": [],
+   "match": "ge",
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_alpn",
+   "title": "TLS ALPN",
+   "description": "The protocol negotiated with ALPN in the TLS handshake terminated here, such as h2.",
+   "category": "tls",
+   "args": [],
+   "match": "str",
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_cipher",
+   "title": "TLS cipher",
+   "description": "The name of the cipher negotiated with the client.",
+   "category": "tls",
+   "args": [],
+   "match": "str",
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_cipherlist_bin",
+   "excluded": "setup",
+   "note": "Needs tune.ssl.capture-buffer-size, which the add-on does not set."
+  },
+  {
+   "name": "ssl_fc_cipherlist_hex",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "ssl_fc_cipherlist_str",
+   "excluded": "setup",
+   "note": "Needs tune.ssl.capture-buffer-size, which the add-on does not set."
+  },
+  {
+   "name": "ssl_fc_cipherlist_xxh",
+   "excluded": "setup",
+   "note": "Needs tune.ssl.capture-buffer-size, which the add-on does not set."
+  },
+  {
+   "name": "ssl_fc_client_early_traffic_secret",
+   "excluded": "internal",
+   "note": "Exposes TLS key material."
+  },
+  {
+   "name": "ssl_fc_client_handshake_traffic_secret",
+   "excluded": "internal",
+   "note": "Exposes TLS key material."
+  },
+  {
+   "name": "ssl_fc_client_random",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "ssl_fc_client_traffic_secret_0",
+   "excluded": "internal",
+   "note": "Exposes TLS key material."
+  },
+  {
+   "name": "ssl_fc_curve",
+   "title": "TLS key exchange group",
+   "description": "The name of the curve used in the key agreement, such as X25519.",
+   "category": "tls",
+   "args": [],
+   "match": "str",
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_early_exporter_secret",
+   "excluded": "internal",
+   "note": "Exposes TLS key material."
+  },
+  {
+   "name": "ssl_fc_early_rcvd",
+   "title": "TLS early data received",
+   "description": "True when the connection carried early data (0-RTT), whether or not the handshake has completed since.",
+   "category": "tls",
+   "args": [],
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_ecformats_bin",
+   "excluded": "setup",
+   "note": "Needs tune.ssl.capture-buffer-size, which the add-on does not set."
+  },
+  {
+   "name": "ssl_fc_eclist_bin",
+   "excluded": "setup",
+   "note": "Needs tune.ssl.capture-buffer-size, which the add-on does not set."
+  },
+  {
+   "name": "ssl_fc_err",
+   "excluded": "statistics",
+   "note": "TLS error statistics."
+  },
+  {
+   "name": "ssl_fc_err_str",
+   "excluded": "statistics",
+   "note": "TLS error statistics."
+  },
+  {
+   "name": "ssl_fc_exporter_secret",
+   "excluded": "internal",
+   "note": "Exposes TLS key material."
+  },
+  {
+   "name": "ssl_fc_extlist_bin",
+   "excluded": "setup",
+   "note": "Needs tune.ssl.capture-buffer-size, which the add-on does not set."
+  },
+  {
+   "name": "ssl_fc_has_crt",
+   "excluded": "setup",
+   "note": "Client certificates are not requested by the add-on."
+  },
+  {
+   "name": "ssl_fc_has_early",
+   "title": "TLS early data pending",
+   "description": "True when the client sent early data (0-RTT) and the handshake is not complete yet. Early data can be replayed.",
+   "category": "tls",
+   "args": [],
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_has_sni",
+   "title": "TLS server name sent",
+   "description": "True when the client sent a server name (SNI) in the TLS handshake terminated here.",
+   "category": "tls",
+   "args": [],
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_is_resumed",
+   "title": "TLS session resumed",
+   "description": "True when the TLS session was resumed from a previous one.",
+   "category": "tls",
+   "args": [],
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_npn",
+   "title": "TLS NPN",
+   "description": "The protocol negotiated with NPN, the predecessor of ALPN, in the TLS handshake terminated here.",
+   "category": "tls",
+   "args": [],
+   "match": "str",
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_protocol",
+   "title": "TLS version",
+   "description": "The TLS version negotiated with the client, such as TLSv1.3.",
+   "category": "tls",
+   "args": [],
+   "match": "str",
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_protocol_hello_id",
+   "excluded": "internal",
+   "note": "A protocol number, for fingerprinting."
+  },
+  {
+   "name": "ssl_fc_server_handshake_traffic_secret",
+   "excluded": "internal",
+   "note": "Exposes TLS key material."
+  },
+  {
+   "name": "ssl_fc_server_random",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "ssl_fc_server_traffic_secret_0",
+   "excluded": "internal",
+   "note": "Exposes TLS key material."
+  },
+  {
+   "name": "ssl_fc_session_id",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "ssl_fc_session_key",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "ssl_fc_sigalgs_bin",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "ssl_fc_sni",
+   "title": "TLS server name",
+   "description": "The server name (SNI) the client asked for in the TLS handshake terminated here.",
+   "category": "tls",
+   "args": [],
+   "match": "str",
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_fc_supported_versions_bin",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "ssl_fc_unique_id",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "ssl_fc_use_keysize",
+   "title": "TLS cipher key size in use",
+   "description": "The symmetric cipher key size in use, in bits.",
+   "category": "tls",
+   "args": [],
+   "match": "ge",
+   "tls": "terminated"
+  },
+  {
+   "name": "ssl_s_chain_der",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_s_der",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_s_i_dn",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_s_key_alg",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_s_notafter",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_s_notbefore",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_s_s_dn",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_s_serial",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_s_sha1",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_s_sig_alg",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "ssl_s_version",
+   "excluded": "context",
+   "note": "Describes the connection to a server, which does not exist yet when a frontend rule runs."
+  },
+  {
+   "name": "stopping",
+   "excluded": "internal",
+   "note": "Only during a graceful stop."
+  },
+  {
+   "name": "str",
+   "excluded": "internal",
+   "note": "A constant."
+  },
+  {
+   "name": "table_avl",
+   "excluded": "setup",
+   "note": "Needs a stick table, which the add-on does not configure."
+  },
+  {
+   "name": "table_cnt",
+   "excluded": "setup",
+   "note": "Needs a stick table, which the add-on does not configure."
+  },
+  {
+   "name": "term_events",
+   "excluded": "internal",
+   "note": "For debugging."
+  },
+  {
+   "name": "thread",
+   "excluded": "internal",
+   "note": "A process setting."
+  },
+  {
+   "name": "txn.id32",
+   "excluded": "internal",
+   "note": "A transaction ID."
+  },
+  {
+   "name": "txn.sess_term_state",
+   "excluded": "statistics",
+   "note": "For logs."
+  },
+  {
+   "name": "txn.timer.total",
+   "excluded": "statistics",
+   "note": "Timing statistics."
+  },
+  {
+   "name": "txn.timer.user",
+   "excluded": "statistics",
+   "note": "Timing statistics."
+  },
+  {
+   "name": "unique-id",
+   "excluded": "internal",
+   "note": "The request's log ID."
+  },
+  {
+   "name": "uptime",
+   "excluded": "statistics",
+   "note": "Process statistics."
+  },
+  {
+   "name": "url",
+   "title": "URL",
+   "description": "The request's URL as the client sent it. With HTTP/2 and HTTP/3 it is usually an absolute URL; Path is often the better choice.",
+   "category": "http",
+   "args": [],
+   "match": "beg"
+  },
+  {
+   "name": "url32",
+   "excluded": "internal",
+   "note": "A hash, for stick tables."
+  },
+  {
+   "name": "url32+src",
+   "excluded": "type",
+   "note": "Returns binary data, which no condition value can match."
+  },
+  {
+   "name": "url_ip",
+   "title": "URL address",
+   "description": "The address in the request's URL, when its host part is an IP address. No name is resolved.",
+   "category": "http",
+   "args": []
+  },
+  {
+   "name": "url_param",
+   "title": "URL parameter",
+   "description": "The value of the first URL parameter with the given name, from the query string.",
+   "category": "http",
+   "args": [
+    "param",
+    "delimiter"
+   ],
+   "match": "str"
+  },
+  {
+   "name": "url_port",
+   "title": "URL port",
+   "description": "The port in the request's URL, when its host part is an IP address; 80 when none is given.",
+   "category": "http",
+   "args": [],
+   "match": "eq"
+  },
+  {
+   "name": "urlp",
+   "excluded": "alias",
+   "note": "Same as url_param.",
+   "of": "url_param"
+  },
+  {
+   "name": "urlp_val",
+   "title": "URL parameter as integer",
+   "description": "The value of the first URL parameter with the given name, as an integer.",
+   "category": "http",
+   "args": [
+    "param",
+    "delimiter"
+   ],
+   "match": "eq"
+  },
+  {
+   "name": "uuid",
+   "excluded": "internal",
+   "note": "A new random UUID."
+  },
+  {
+   "name": "var",
+   "title": "Variable",
+   "description": "The value of a variable, such as txn.country, set by a custom rule or an SPOE agent. It is matched as text.",
+   "category": "variables",
+   "args": [
+    "variable"
+   ],
+   "match": "str"
+  },
+  {
+   "name": "wait_end",
+   "excluded": "setup",
+   "note": "Needs an inspection delay."
+  },
+  {
+   "name": "waiting_entity",
+   "excluded": "internal",
+   "note": "For debugging."
+  }
+ ]
+}

@@ -30,8 +30,11 @@ jobs:
           go-version: stable
           cache: false
 
+      # Add-on directories may also hold their image's sources: the catalog is only their catalog files.
       - name: Validate the catalog
-        run: go run "$ADDON_LINT" .
+        run: |
+          sh .github/collect-catalog.sh "$RUNNER_TEMP/catalog"
+          go run "$ADDON_LINT" "$RUNNER_TEMP/catalog"
 
       # Tags can move after review, so only the add-ons this pull request adds or changes are checked.
       - name: Check each changed image tag resolves to its pinned digest
@@ -39,4 +42,4 @@ jobs:
           slugs=$(git diff --name-only HEAD^1 HEAD | cut -d/ -f1 | sort -u |
             while read -r s; do if [ -f "$s/manifest.json" ]; then echo "$s"; fi; done)
           if [ -z "$slugs" ]; then echo "No add-on added or changed."; exit 0; fi
-          go run "$ADDON_LINT" -registry . $slugs
+          go run "$ADDON_LINT" -registry "$RUNNER_TEMP/catalog" $slugs

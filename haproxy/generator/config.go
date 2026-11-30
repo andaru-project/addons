@@ -1,0 +1,668 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"net/netip"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/andaru-project/addons/haproxy/acl"
+)
+
+// Paths inside the container. /tmp is the container's only writable place.
+const (
+	ConfigPath    = "/tmp/haproxy.cfg"
+	RuntimeSocket = "/tmp/haproxy.sock"
+	listDir       = "/tmp/lists/"
+	crtListDir    = "/tmp/crt-lists/"
+	certDir       = "/run/andaru/certs/"
+)
+
+// Mozilla's server-side TLS guideline 5.7, ECDHE only: no DH parameters are needed, and none are written. The
+// profiles differ only in their lowest TLS version.
+const (
+	tlsCurves       = "X25519:prime256v1:secp384r1"
+	tlsCiphers      = "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305"
+	tlsCiphersuites = "TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256"
+)
+
+var tlsMinVersion = map[string]string{"intermediate": "TLSv1.2", "modern": "TLSv1.3"}
+
+// sectionKeywords are HAProxy 3.2's section keywords: REGISTER_CONFIG_SECTION and cfg_register_section in its
+// sources. Custom text may not start a line with one, so it cannot open a section of its own.
+var sectionKeywords = []string{
+	"acme", "backend", "cache", "crt-store", "defaults", "fcgi-app", "frontend", "global", "http-errors", "listen",
+	"log-forward", "log-profile", "mailers", "namespace_list", "peers", "program", "resolvers", "ring", "traces",
+	"userlist", "spoe-agent", "spoe-group", "spoe-message",
+}
+
+var (
+	namePattern     = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+	hostnamePattern = regexp.MustCompile(`^(?i)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
+	headerPattern   = regexp.MustCompile(acl.Meanings["header"].Pattern)
+	certPattern     = regexp.MustCompile(`^` + regexp.QuoteMeta(certDir) + `[A-Za-z0-9._-]+$`)
+	logLevels       = []string{"emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"}
+	redirectCodes   = []int{301, 302, 303, 307, 308}
+)
+
+// Generate turns settings into HAProxy's configuration and the files it reads, by path.
+func Generate(s Settings) (map[string]string, error) {
+	g := &gen{s: s, files: map[string]string{}, backends: map[string]string{}}
+	if err := g.run(); err != nil {
+		return nil, err
+	}
+	g.files[ConfigPath] = g.b.String()
+	return g.files, nil
+}
+
+type gen struct {
+	s        Settings
+	b        strings.Builder
+	files    map[string]string
+	backends map[string]string // name: mode
+	cat      *acl.Catalog
+}
+
+type pathError struct {
+	path string
+	err  error
+}
+
+func (e *pathError) Error() string { return e.path + ": " + e.err.Error() }
+
+func errAt(path string, format string, a ...any) error {
+	return &pathError{path, fmt.Errorf(format, a...)}
+}
+
+func (g *gen) line(format string, a ...any) { fmt.Fprintf(&g.b, "\t"+format+"\n", a...) }
+
+func (g *gen) run() error {
+	var err error
+	if g.cat, err = acl.Load(); err != nil {
+		return err
+	}
+	gen := g.s.General
+	gen.TimeoutConnect = orDefault(gen.TimeoutConnect, 5)
+	gen.TimeoutClient = orDefault(gen.TimeoutClient, 30)
+	gen.TimeoutServer = orDefault(gen.TimeoutServer, 30)
+	gen.LogLevel = orDefault(gen.LogLevel, "info")
+	gen.TLSProfile = orDefault(gen.TLSProfile, "intermediate")
+	if !slices.Contains(logLevels, gen.LogLevel) {
+		return errAt("/general/logLevel", "%q is not a log level", gen.LogLevel)
+	}
+	if tlsMinVersion[gen.TLSProfile] == "" {
+		return errAt("/general/tlsProfile", "%q is not intermediate or modern", gen.TLSProfile)
+	}
+	for p, v := range map[string]int{"timeoutConnect": gen.TimeoutConnect, "timeoutClient": gen.TimeoutClient, "timeoutServer": gen.TimeoutServer} {
+		if v < 1 || v > 86400 {
+			return errAt("/general/"+p, "must be 1 to 86400 seconds")
+		}
+	}
+	if gen.MaxConnections < 0 {
+		return errAt("/general/maxConnections", "must not be negative")
+	}
+
+	g.b.WriteString("# Written by andaru-haproxy from the add-on's settings.\n")
+	g.b.WriteString("global\n")
+	g.line("log stdout format raw local0 %s", gen.LogLevel)
+	g.line("stats socket %s mode 600 level admin", RuntimeSocket)
+	if gen.MaxConnections > 0 {
+		g.line("maxconn %d", gen.MaxConnections)
+	}
+	g.line("ssl-default-bind-curves %s", tlsCurves)
+	g.line("ssl-default-bind-ciphers %s", tlsCiphers)
+	g.line("ssl-default-bind-ciphersuites %s", tlsCiphersuites)
+	g.line("ssl-default-bind-options prefer-client-ciphers no-tls-tickets ssl-min-ver %s", tlsMinVersion[gen.TLSProfile])
+	if err := g.text("/general/customGlobal", gen.CustomGlobal); err != nil {
+		return err
+	}
+	g.b.WriteString("\ndefaults\n")
+	g.line("log global")
+	g.line("option dontlognull")
+	// A server whose name does not resolve at start is down, rather than keeping HAProxy from starting.
+	g.line("default-server init-addr libc,none")
+	g.line("timeout connect %ds", gen.TimeoutConnect)
+	g.line("timeout client %ds", gen.TimeoutClient)
+	g.line("timeout server %ds", gen.TimeoutServer)
+	if err := g.text("/general/customDefaults", gen.CustomDefaults); err != nil {
+		return err
+	}
+
+	for i, b := range g.s.Backends {
+		if !namePattern.MatchString(b.Name) {
+			return errAt(fmt.Sprintf("/backends/%d/name", i), "%q is not a valid name", b.Name)
+		}
+		if g.backends[b.Name] != "" {
+			return errAt(fmt.Sprintf("/backends/%d/name", i), "%q is used twice", b.Name)
+		}
+		if b.Mode != acl.HTTP && b.Mode != acl.TCP {
+			return errAt(fmt.Sprintf("/backends/%d/mode", i), "%q is not http or tcp", b.Mode)
+		}
+		g.backends[b.Name] = b.Mode
+	}
+	if err := g.frontends(gen); err != nil {
+		return err
+	}
+	for i, b := range g.s.Backends {
+		if err := g.backend(fmt.Sprintf("/backends/%d", i), b); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func orDefault[T comparable](v, def T) T {
+	var zero T
+	if v == zero {
+		return def
+	}
+	return v
+}
+
+// kindOf is the rule and backend kind of a frontend type.
+func kindOf(frontendType string) string {
+	if frontendType == "http" || frontendType == "https" {
+		return acl.HTTP
+	}
+	return acl.TCP
+}
+
+func terminatesTLS(frontendType string) bool {
+	return frontendType == "https" || frontendType == "tcp-tls"
+}
+
+func (g *gen) frontends(gen General) error {
+	byName := map[string]int{}
+	for i, f := range g.s.Frontends {
+		p := fmt.Sprintf("/frontends/%d", i)
+		if !namePattern.MatchString(f.Name) {
+			return errAt(p+"/name", "%q is not a valid name", f.Name)
+		}
+		if _, dup := byName[f.Name]; dup {
+			return errAt(p+"/name", "%q is used twice", f.Name)
+		}
+		byName[f.Name] = i
+		switch f.Type {
+		case "http", "https", "tcp", "tcp-tls":
+		default:
+			return errAt(p+"/type", "%q is not http, https, tcp or tcp-tls", f.Type)
+		}
+	}
+	// A shared frontend joins its primary: one HAProxy frontend each.
+	members := map[string][]int{}
+	listeners := map[string]string{}
+	for i, f := range g.s.Frontends {
+		p := fmt.Sprintf("/frontends/%d", i)
+		if !f.Shared {
+			members[f.Name] = append([]int{i}, members[f.Name]...)
+			for j, b := range f.Binds {
+				key := strings.ToLower(b.Address) + " " + strconv.Itoa(b.Port)
+				if other := listeners[key]; other != "" {
+					return errAt(fmt.Sprintf("%s/binds/%d", p, j), "%s port %d is already bound by %s; make one frontend shared", b.Address, b.Port, other)
+				}
+				listeners[key] = f.Name
+			}
+			continue
+		}
+		pi, ok := byName[f.Primary]
+		switch {
+		case !ok:
+			return errAt(p+"/primary", "no frontend %q", f.Primary)
+		case g.s.Frontends[pi].Shared:
+			return errAt(p+"/primary", "%q is shared itself", f.Primary)
+		case g.s.Frontends[pi].Type != f.Type:
+			return errAt(p+"/primary", "%q is %s, not %s", f.Primary, g.s.Frontends[pi].Type, f.Type)
+		case len(f.Binds) > 0 || f.TLSProfile != "" || f.TimeoutClient != 0 || f.DefaultBackend != "" || f.BindOptions != "" || f.TLSOptions != "":
+			return errAt(p, "a shared frontend takes its binds, TLS options, timeouts and default backend from its primary")
+		}
+		members[f.Primary] = append(members[f.Primary], i)
+	}
+	for list, rules := range map[string][]Rule{"httpRules": g.s.HTTPRules, "tcpRules": g.s.TCPRules} {
+		names := map[string]bool{}
+		for i, r := range rules {
+			// Rule names name the ACLs, and HAProxy joins ACLs of the same name.
+			if !namePattern.MatchString(r.Name) || names[r.Name] {
+				return errAt(fmt.Sprintf("/%s/%d/name", list, i), "%q is not a valid, unique name", r.Name)
+			}
+			names[r.Name] = true
+			fi, ok := byName[r.Frontend]
+			if !ok {
+				return errAt(fmt.Sprintf("/%s/%d/frontend", list, i), "no frontend %q", r.Frontend)
+			}
+			if want := map[string]string{"httpRules": acl.HTTP, "tcpRules": acl.TCP}[list]; kindOf(g.s.Frontends[fi].Type) != want {
+				return errAt(fmt.Sprintf("/%s/%d/frontend", list, i), "%q is a %s frontend", r.Frontend, g.s.Frontends[fi].Type)
+			}
+		}
+	}
+	for _, f := range g.s.Frontends {
+		if !f.Shared {
+			if err := g.frontend(gen, members[f.Name]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// frontend writes a primary frontend, merged with its shared ones (members, primary first).
+func (g *gen) frontend(gen General, members []int) error {
+	pi := members[0]
+	f := g.s.Frontends[pi]
+	p := fmt.Sprintf("/frontends/%d", pi)
+	kind := kindOf(f.Type)
+	fmt.Fprintf(&g.b, "\nfrontend %s\n", f.Name)
+	g.line("mode %s", kind)
+	g.line("option %slog", kind)
+
+	var tlsBind string
+	if terminatesTLS(f.Type) {
+		var lines []string
+		for _, mi := range members {
+			for j, c := range g.s.Frontends[mi].Certificates {
+				cp := fmt.Sprintf("/frontends/%d/certificates/%d", mi, j)
+				if !certPattern.MatchString(c.Certificate.Bundle) {
+					return errAt(cp+"/certificate", "bundle %q is not a file in %s", c.Certificate.Bundle, certDir)
+				}
+				if err := oneLine(cp+"/custom", c.Custom); err != nil {
+					return err
+				}
+				l := strings.TrimSpace(c.Certificate.Bundle + " " + c.Custom)
+				if !slices.Contains(lines, l) {
+					lines = append(lines, l)
+				}
+			}
+		}
+		if len(lines) == 0 {
+			return errAt(p+"/certificates", "a %s frontend needs a certificate", f.Type)
+		}
+		crtList := crtListDir + f.Name + ".lst"
+		g.files[crtList] = strings.Join(lines, "\n") + "\n"
+		tlsBind = " ssl crt-list " + crtList
+		if f.Type == "https" {
+			tlsBind += map[bool]string{true: " alpn h2,http/1.1", false: " alpn http/1.1"}[f.HTTP2]
+		}
+		if f.TLSProfile != "" {
+			if tlsMinVersion[f.TLSProfile] == "" {
+				return errAt(p+"/tlsProfile", "%q is not intermediate or modern", f.TLSProfile)
+			}
+			tlsBind += " ssl-min-ver " + tlsMinVersion[f.TLSProfile]
+		}
+		if err := oneLine(p+"/tlsOptions", f.TLSOptions); err != nil {
+			return err
+		}
+		tlsBind += optional(f.TLSOptions)
+	} else {
+		for _, mi := range members {
+			if len(g.s.Frontends[mi].Certificates) > 0 {
+				return errAt(fmt.Sprintf("/frontends/%d/certificates", mi), "a %s frontend does not terminate TLS", f.Type)
+			}
+		}
+	}
+	if len(f.Binds) == 0 {
+		return errAt(p+"/binds", "at least one bind is required")
+	}
+	if err := oneLine(p+"/bindOptions", f.BindOptions); err != nil {
+		return err
+	}
+	for j, b := range f.Binds {
+		bp := fmt.Sprintf("%s/binds/%d", p, j)
+		addr, err := bindAddress(b.Address)
+		if err != nil {
+			return errAt(bp+"/address", "%v", err)
+		}
+		if b.Port < 1 || b.Port > 65535 {
+			return errAt(bp+"/port", "must be 1 to 65535")
+		}
+		if err := oneLine(bp+"/custom", b.Custom); err != nil {
+			return err
+		}
+		g.line("bind %s%s%s%s", fmt.Sprintf(addr, b.Port), tlsBind, optional(f.BindOptions), optional(b.Custom))
+	}
+	if f.TimeoutClient != 0 {
+		if f.TimeoutClient < 1 || f.TimeoutClient > 86400 {
+			return errAt(p+"/timeoutClient", "must be 1 to 86400 seconds")
+		}
+		g.line("timeout client %ds", f.TimeoutClient)
+	}
+	if kind == acl.HTTP && f.ForwardedFor {
+		g.line("option forwardfor")
+	}
+	if f.Type == "https" && f.HSTS {
+		if f.HSTSMaxAge < 0 {
+			return errAt(p+"/hstsMaxAge", "must not be negative")
+		}
+		g.line(`http-response set-header Strict-Transport-Security "max-age=%d"`, f.HSTSMaxAge)
+	}
+
+	// Rules: the primary's, then each shared frontend's, in list order.
+	rules, list := g.s.HTTPRules, "httpRules"
+	if kind == acl.TCP {
+		rules, list = g.s.TCPRules, "tcpRules"
+	}
+	var acls, actions, useBackends []string
+	clientHello := false
+	for _, mi := range members {
+		for i, r := range rules {
+			if r.Frontend != g.s.Frontends[mi].Name {
+				continue
+			}
+			rp := fmt.Sprintf("/%s/%d", list, i)
+			var cond []string
+			for j, c := range r.Conditions {
+				cp := fmt.Sprintf("%s/conditions/%d", rp, j)
+				criterion, err := g.cat.Criterion(c, acl.Where{Kind: kind, FrontendType: f.Type, Backends: g.backends, List: g.list})
+				if err != nil {
+					return &pathError{cp, err}
+				}
+				if e := g.cat.Offered(c.Fetch); e != nil && e.TLS == "clienthello" {
+					clientHello = true
+				}
+				name := fmt.Sprintf("%s-%d", r.Name, j)
+				acls = append(acls, "acl "+name+" "+criterion)
+				cond = append(cond, map[bool]string{true: "!", false: ""}[c.Negate]+name)
+			}
+			action, useBackend, err := g.action(rp, kind, r)
+			if err != nil {
+				return err
+			}
+			if len(cond) > 0 {
+				action += " if " + strings.Join(cond, " ")
+			}
+			if useBackend {
+				useBackends = append(useBackends, action)
+			} else {
+				actions = append(actions, action)
+			}
+		}
+	}
+	if clientHello {
+		// The ClientHello must be read before a rule can match it.
+		g.line("tcp-request inspect-delay 5s")
+	}
+	for _, l := range acls {
+		g.line("%s", l)
+	}
+	for _, l := range actions {
+		g.line("%s", l)
+	}
+	if clientHello {
+		g.line("tcp-request content accept if { req.ssl_hello_type 1 }")
+	}
+	if f.Type == "http" && f.RedirectToHTTPS {
+		g.line("http-request redirect scheme https code 301")
+	}
+	for _, l := range useBackends {
+		g.line("%s", l)
+	}
+	if f.DefaultBackend != "" {
+		if mode, ok := g.backends[f.DefaultBackend]; !ok || mode != kind {
+			return errAt(p+"/defaultBackend", "no %s backend %q", kind, f.DefaultBackend)
+		}
+		g.line("default_backend %s", f.DefaultBackend)
+	}
+	for _, mi := range members {
+		if err := g.text(fmt.Sprintf("/frontends/%d/custom", mi), g.s.Frontends[mi].Custom); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// action is a rule's action line, and whether it is a use_backend line, which HAProxy runs after the request rules.
+func (g *gen) action(p, kind string, r Rule) (string, bool, error) {
+	switch r.Action {
+	case "useBackend":
+		if mode, ok := g.backends[r.Backend]; !ok || mode != kind {
+			return "", false, errAt(p+"/backend", "no %s backend %q", kind, r.Backend)
+		}
+		return "use_backend " + r.Backend, true, nil
+	case "custom":
+		if r.Custom == "" {
+			return "", false, errAt(p+"/custom", "a custom action needs its line")
+		}
+		if err := oneLine(p+"/custom", r.Custom); err != nil {
+			return "", false, err
+		}
+		if err := g.noSection(p+"/custom", r.Custom); err != nil {
+			return "", false, err
+		}
+		return r.Custom, false, nil
+	}
+	if kind == acl.TCP {
+		switch r.Action {
+		case "deny":
+			return "tcp-request content reject", false, nil
+		case "allow":
+			return "tcp-request content accept", false, nil
+		}
+		return "", false, errAt(p+"/action", "%q is not useBackend, deny, allow or custom", r.Action)
+	}
+	switch r.Action {
+	case "deny":
+		status := orDefault(r.Status, 403)
+		if status < 200 || status > 599 {
+			return "", false, errAt(p+"/status", "must be 200 to 599")
+		}
+		return fmt.Sprintf("http-request deny deny_status %d", status), false, nil
+	case "allow":
+		return "http-request allow", false, nil
+	case "redirect":
+		code := orDefault(r.Code, 302)
+		if !slices.Contains(redirectCodes, code) {
+			return "", false, errAt(p+"/code", "%d is not 301, 302, 303, 307 or 308", code)
+		}
+		if r.Location == "" {
+			return "", false, errAt(p+"/location", "a redirect needs a location")
+		}
+		loc, err := logFormat(r.Location)
+		if err != nil {
+			return "", false, errAt(p+"/location", "%v", err)
+		}
+		return fmt.Sprintf("http-request redirect location %s code %d", loc, code), false, nil
+	case "setHeader":
+		if !headerPattern.MatchString(r.HeaderName) {
+			return "", false, errAt(p+"/headerName", "%q is not a valid header name", r.HeaderName)
+		}
+		v, err := logFormat(r.HeaderValue)
+		if err != nil {
+			return "", false, errAt(p+"/headerValue", "%v", err)
+		}
+		return "http-request set-header " + r.HeaderName + " " + v, false, nil
+	}
+	return "", false, errAt(p+"/action", "%q is not useBackend, deny, redirect, setHeader, allow or custom", r.Action)
+}
+
+// logFormat quotes a literal for an argument HAProxy reads as a log-format string, where % starts a sample.
+func logFormat(s string) (string, error) {
+	return acl.Quote(strings.ReplaceAll(s, "%", "%%"))
+}
+
+func (g *gen) backend(p string, b Backend) error {
+	fmt.Fprintf(&g.b, "\nbackend %s\n", b.Name)
+	g.line("mode %s", b.Mode)
+	switch b.Balance {
+	case "", "roundrobin", "leastconn", "source":
+		g.line("balance %s", orDefault(b.Balance, "roundrobin"))
+	default:
+		return errAt(p+"/balance", "%q is not roundrobin, leastconn or source", b.Balance)
+	}
+	check := ""
+	switch b.HealthCheck {
+	case "", "none":
+	case "tcp":
+		check = " check"
+	case "http":
+		if b.Mode != acl.HTTP {
+			return errAt(p+"/healthCheck", "an HTTP health check needs an http backend")
+		}
+		path := orDefault(b.CheckPath, "/")
+		if !strings.HasPrefix(path, "/") {
+			return errAt(p+"/checkPath", "must start with /")
+		}
+		q, err := acl.Quote(path)
+		if err != nil {
+			return errAt(p+"/checkPath", "%v", err)
+		}
+		status := orDefault(b.ExpectStatus, 200)
+		if status < 100 || status > 599 {
+			return errAt(p+"/expectStatus", "must be 100 to 599")
+		}
+		g.line("option httpchk")
+		g.line("http-check send meth GET uri %s", q)
+		g.line("http-check expect status %d", status)
+		check = " check"
+	default:
+		return errAt(p+"/healthCheck", "%q is not none, tcp or http", b.HealthCheck)
+	}
+	switch b.Stickiness {
+	case "", "none":
+	case "cookie":
+		if b.Mode != acl.HTTP {
+			return errAt(p+"/stickiness", "cookie stickiness needs an http backend")
+		}
+		g.line("cookie SERVERID insert indirect nocache")
+	case "source":
+		g.line("stick-table type ipv6 size 1m expire 30m")
+		g.line("stick on src")
+	default:
+		return errAt(p+"/stickiness", "%q is not none, cookie or source", b.Stickiness)
+	}
+	if err := oneLine(p+"/serverOptions", b.ServerOptions); err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for i, s := range b.Servers {
+		sp := fmt.Sprintf("%s/servers/%d", p, i)
+		if !namePattern.MatchString(s.Name) || seen[s.Name] {
+			return errAt(sp+"/name", "%q is not a valid, unique name", s.Name)
+		}
+		seen[s.Name] = true
+		addr, host, err := serverAddress(s.Address)
+		if err != nil {
+			return errAt(sp+"/address", "%v", err)
+		}
+		if s.Port < 1 || s.Port > 65535 {
+			return errAt(sp+"/port", "must be 1 to 65535")
+		}
+		l := fmt.Sprintf("server %s %s:%d%s", s.Name, addr, s.Port, check)
+		if s.Weight != nil {
+			if *s.Weight < 0 || *s.Weight > 256 {
+				return errAt(sp+"/weight", "must be 0 to 256")
+			}
+			l += fmt.Sprintf(" weight %d", *s.Weight)
+		}
+		if s.Backup {
+			l += " backup"
+		}
+		if b.Stickiness == "cookie" {
+			l += " cookie " + s.Name
+		}
+		if s.SendProxy {
+			l += " send-proxy-v2"
+		}
+		switch s.TLS {
+		case "":
+		case "verify":
+			l += " ssl verify required ca-file @system-ca"
+			if host {
+				l += " sni str(" + s.Address + ") verifyhost " + s.Address
+			}
+		case "no-verify":
+			l += " ssl verify none"
+		default:
+			return errAt(sp+"/tls", "%q is not verify or no-verify", s.TLS)
+		}
+		if err := oneLine(sp+"/custom", s.Custom); err != nil {
+			return err
+		}
+		g.line("%s%s%s", l, optional(b.ServerOptions), optional(s.Custom))
+	}
+	return g.text(p+"/custom", b.Custom)
+}
+
+// bindAddress is a format for a bind's address and port as HAProxy reads them: any address of both families for
+// "*".
+func bindAddress(s string) (string, error) {
+	if s == "*" {
+		return "[::]:%d v4v6", nil
+	}
+	a, err := netip.ParseAddr(s)
+	if err != nil || a.Zone() != "" {
+		return "", fmt.Errorf("%q is not * or an IP address", s)
+	}
+	if a.Is6() && !a.Is4In6() {
+		return "[" + a.String() + "]:%d", nil
+	}
+	return a.Unmap().String() + ":%d", nil
+}
+
+func serverAddress(s string) (addr string, host bool, err error) {
+	if a, err := netip.ParseAddr(s); err == nil && a.Zone() == "" {
+		if a.Is6() && !a.Is4In6() {
+			return "[" + a.String() + "]", false, nil
+		}
+		return a.Unmap().String(), false, nil
+	}
+	if len(s) <= 253 && hostnamePattern.MatchString(s) {
+		return s, true, nil
+	}
+	return "", false, fmt.Errorf("%q is not an IP address or host name", s)
+}
+
+// list writes a list file once per distinct content and returns its path.
+func (g *gen) list(lines []string) string {
+	content := strings.Join(lines, "\n") + "\n"
+	sum := sha256.Sum256([]byte(content))
+	path := listDir + hex.EncodeToString(sum[:8]) + ".lst"
+	g.files[path] = content
+	return path
+}
+
+func optional(s string) string {
+	if s == "" {
+		return ""
+	}
+	return " " + s
+}
+
+// oneLine refuses a line break in options written on one generated line.
+func oneLine(path, s string) error {
+	if strings.ContainsAny(s, "\r\n\x00") {
+		return errAt(path, "must be one line")
+	}
+	return nil
+}
+
+// text writes custom section text as given, refusing only a line that would open another section.
+func (g *gen) text(path, s string) error {
+	if s == "" {
+		return nil
+	}
+	if strings.ContainsAny(s, "\r\x00") {
+		return errAt(path, "carriage returns and NUL bytes are not allowed")
+	}
+	if err := g.noSection(path, s); err != nil {
+		return err
+	}
+	for _, l := range strings.Split(strings.TrimRight(s, "\n"), "\n") {
+		g.line("%s", l)
+	}
+	return nil
+}
+
+func (g *gen) noSection(path, s string) error {
+	for i, l := range strings.Split(s, "\n") {
+		word, _, _ := strings.Cut(strings.TrimLeft(l, " \t"), " ")
+		word, _, _ = strings.Cut(word, "\t")
+		// HAProxy unquotes and unescapes a keyword as any other word.
+		word = strings.NewReplacer(`"`, "", `'`, "", `\`, "").Replace(word)
+		if slices.Contains(sectionKeywords, word) {
+			return errAt(path, "line %d starts a %s section; custom text stays within its own section", i+1, word)
+		}
+	}
+	return nil
+}

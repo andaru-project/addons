@@ -16,7 +16,7 @@ Each add-on is one directory named after its slug:
   i18n/<locale>.json  optional: texts for {"i18n": "key"} references; en.json is required if any are used
 ```
 
-No other files are allowed in an add-on directory. Top-level files such as this README and directories starting with `.` are ignored. The manifest contract is in Andaru's [add-ons design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-27-addons-design.md).
+An add-on directory may also hold the sources of the add-on's own image, such as `haproxy/`'s Containerfile and Go module. Those are not part of the catalog: CI lints and publishes only the files above, and a directory without `manifest.json` is not in the catalog yet. Top-level files such as this README and directories starting with `.` are ignored. The manifest contract is in Andaru's [add-ons design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-27-addons-design.md).
 
 ## Adding or updating an add-on
 

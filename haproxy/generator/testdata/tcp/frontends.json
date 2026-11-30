@@ -1,0 +1,6 @@
+[
+ {"name": "sni", "type": "tcp", "binds": [{"address": "*", "port": 443}], "defaultBackend": "web"},
+ {"name": "db", "type": "tcp-tls", "binds": [{"address": "2001:db8::10", "port": 5432}], "tlsProfile": "modern",
+  "certificates": [{"certificate": {"id": "c3", "cert": "/run/andaru/certs/db.crt", "key": "/run/andaru/certs/db.key", "bundle": "/run/andaru/certs/db.pem"}}],
+  "defaultBackend": "postgres"}
+]

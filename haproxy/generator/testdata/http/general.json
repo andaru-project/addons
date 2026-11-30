@@ -1,0 +1,2 @@
+{"timeoutConnect": 4, "timeoutClient": 50, "timeoutServer": 50, "maxConnections": 2000, "logLevel": "notice", "tlsProfile": "intermediate",
+ "customGlobal": "tune.bufsize 32768", "customDefaults": "option http-keep-alive"}

@@ -2,7 +2,7 @@
 # keyword dump (data/fetches.txt, `haproxy -dKsmp -q -c -f /dev/null` from the add-on's image), and the criterion of
 # an HAProxy acl line written from a condition.
 
-load("values.star", "DIGITS", "HEX", "LOWER", "UPPER", "is_name", "network", "only", "q", "quote")
+load("values.star", "DIGITS", "network", "only", "q", "quote")
 
 # Columns of the dump's context flags.
 COL_TCP_CONTENT = 2  # frontend tcp-request content rule
@@ -27,40 +27,19 @@ CATEGORIES = [
 
 EXCLUSIONS = ["alias", "internal", "statistics", "context", "setup", "type"]
 
-TOKEN = LOWER + UPPER + DIGITS + "!%&*+.^_|~-"
-
-# MEANINGS are what an argument holds: its title, its pattern (for the manifest) and the check of a value.
+# MEANINGS are what an argument holds: its title, and the pattern, options or range the manifest checks it with.
 MEANINGS = {
     "header": {"title": "Header name", "pattern": "^[A-Za-z0-9!%&*+.^_|~-]{1,64}$"},
-    "occurrence": {"title": "Occurrence", "pattern": "^-?[0-9]{1,3}$", "integer": True, "minimum": -10, "maximum": 999},
+    # HAProxy keeps the last 10 occurrences of a header (MAX_HDR_HISTORY): -11 is refused.
+    "occurrence": {"title": "Occurrence", "integer": True, "minimum": -10, "maximum": 999},
     "cookie": {"title": "Cookie name", "pattern": "^[A-Za-z0-9!%&*+.^_|~-]{1,64}$"},
     "param": {"title": "URL parameter", "pattern": "^[A-Za-z0-9._~*-]{1,64}$"},
     "delimiter": {"title": "Parameter delimiter", "options": ["&", ";"]},
     "variable": {"title": "Variable name", "pattern": "^(proc|sess|txn|req|res)\\.[A-Za-z0-9_.]{1,64}$"},
     "unit": {"title": "Unit", "options": ["ms", "us"]},
-    "backend": {"title": "Backend", "pattern": "^[a-z][a-z0-9-]{0,31}$", "backend": True},
+    "backend": {"title": "Backend", "backend": True},
     "tlv": {"title": "TLV", "pattern": "^([0-9]{1,3}|0x[0-9A-Fa-f]{1,2}|[A-Z_]{1,32})$"},
 }
-
-def valid_arg(meaning, v):
-    """valid_arg checks a value against its meaning's pattern, spelled out."""
-    if meaning == "header" or meaning == "cookie":
-        return only(v, TOKEN)
-    if meaning == "occurrence":
-        # HAProxy keeps the last 10 occurrences of a header (MAX_HDR_HISTORY): -11 is refused.
-        return only(v.removeprefix("-"), DIGITS, 1, 3) and int(v) >= -10
-    if meaning == "param":
-        return only(v, LOWER + UPPER + DIGITS + "._~*-")
-    if meaning == "variable":
-        scope, _, name = v.partition(".")
-        return scope in ["proc", "sess", "txn", "req", "res"] and only(name, LOWER + UPPER + DIGITS + "_.")
-    if meaning == "backend":
-        return is_name(v)
-    if meaning == "tlv":
-        if v.startswith("0x"):
-            return only(v[2:], HEX, 1, 2)
-        return only(v, DIGITS, 1, 3) or only(v, UPPER + "_", 1, 32)
-    return v in MEANINGS[meaning]["options"]
 
 # Match methods per value kind; the first is the default.
 STRING_MATCHES = ["str", "beg", "end", "sub", "dir", "dom", "reg", "len"]
@@ -219,20 +198,16 @@ def condition_arg(c, meaning):
 
 def criterion(cat, c, where):
     """criterion is the acl line's criterion for condition c: the fetch, its flags and its values, each value quoted or
-    written to a list file. where holds the rule kind, the frontend type, the backends' modes by name, and list, which
-    returns the path of the list file holding some lines. It returns (criterion, error) and refuses what it cannot
-    write safely."""
-    fetch = choice(c.get("fetch"))
+    written to a list file. where holds the frontend type, and list, which returns the path of the list file holding
+    some lines. It returns (criterion, error) and refuses what it cannot write safely.
+
+    The manifest's condition fields, generated from the catalog, already hold c to its rule kind's fetches, their
+    arguments' patterns and options, the match methods and at least one value; criterion checks what they cannot:
+    the frontend's type, the arguments a fetch needs, and the values themselves."""
+    fetch = choice(c["fetch"])
     if fetch == CUSTOM_FETCH:
-        custom = c.get("custom", "")
-        if custom == "" or "\r" in custom or "\n" in custom or "\0" in custom:
-            return None, "custom: one line of text is required"
-        return custom, None
-    e = cat["offered"].get(fetch)
-    if e == None:
-        return None, "fetch: %s is not offered" % q(fetch)
-    if where["kind"] not in kinds(e):
-        return None, "fetch: %s does not work in %s rules" % (fetch, where["kind"].upper())
+        return c["custom"], None
+    e = cat["offered"][fetch]
     ftype = where["frontend_type"]
     if e.get("tls") == "terminated" and ftype not in ["https", "tcp-tls"]:
         return None, "fetch: %s needs TLS terminated here, and a %s frontend does not terminate it" % (fetch, ftype)
@@ -251,11 +226,6 @@ def criterion(cat, c, where):
             continue
         if missing >= 0:
             return None, "%s: needs %s too" % (meaning, e["args"][missing])
-        m = MEANINGS[meaning]
-        if not valid_arg(meaning, v):
-            return None, "%s: %s is not a valid %s" % (meaning, q(v), m["title"].lower())
-        if m.get("backend") and where["backends"].get(v) != where["kind"]:
-            return None, "%s: no %s backend %s" % (meaning, where["kind"], q(v))
         args.append(v)
     expr = fetch
     if args:
@@ -265,12 +235,8 @@ def criterion(cat, c, where):
     networks, methods = c.get("networks", []), c.get("methods", [])
     kind = entry_kind(e)
     if kind == "bool":
-        if len(strings) + len(integers) + len(networks) + len(methods) > 0:
-            return None, "fetch: %s takes no values" % fetch
         return expr, None
     if kind == "addr":
-        if not networks:
-            return None, "networks: at least one is required"
         lines = []
         for i, s in enumerate(networks):
             n = network(s)
@@ -280,8 +246,6 @@ def criterion(cat, c, where):
         return expr + " -n -f " + where["list"](lines), None
     if kind == "int":
         match = choice(c.get("integerMatch")) or e["match"]
-        if match not in INTEGER_MATCHES:
-            return None, "integerMatch: %s is not one of %s" % (q(match), ", ".join(INTEGER_MATCHES))
         err = check_integers(integers, match == "eq")
         if err != None:
             return None, err
@@ -291,19 +255,10 @@ def criterion(cat, c, where):
             return expr + " -m int " + match + " " + integers[0], None
         return expr + " -m int -- " + " ".join(integers), None
     if kind == "meth":
-        if not methods:
-            return None, "methods: at least one is required"
-        for m in methods:
-            if m not in METHODS:
-                return None, "methods: %s is not one of %s" % (q(m), ", ".join(METHODS))
         return expr + " -- " + " ".join(methods), None
 
     # A string.
     match = choice(c.get("stringMatch")) or e["match"]
-    if match not in STRING_MATCHES:
-        return None, "stringMatch: %s is not one of %s" % (q(match), ", ".join(STRING_MATCHES))
-    if not strings:
-        return None, "strings: at least one is required"
     flags = " -m " + match
     if c.get("ignoreCase"):
         flags = " -i" + flags
@@ -321,8 +276,6 @@ def criterion(cat, c, where):
     return expr + flags + " -- " + " ".join(values), None
 
 def check_integers(values, ranges):
-    if ranges and not values:
-        return "integers: at least one is required"
     if not ranges and len(values) != 1:
         return "integers: exactly one is required with ge, gt, le or lt"
     for i, s in enumerate(values):
@@ -393,15 +346,15 @@ def condition_fields(cat, kind):
     if "stringMatch" in takes:
         fields.append({"name": "stringMatch", "type": "enum", "title": "Match", "maxItems": 1, "options": enum_options(STRING_MATCHES), "visibleWhen": when("stringMatch")})
         fields.append({"name": "ignoreCase", "type": "boolean", "title": "Ignore case", "default": False, "visibleWhen": when("stringMatch")})
-        fields.append({"name": "strings", "type": "string-list", "title": "Values", "visibleWhen": when("stringMatch")})
+        fields.append({"name": "strings", "type": "string-list", "title": "Values", "minItems": 1, "visibleWhen": when("stringMatch")})
     if "integerMatch" in takes:
         fields.append({"name": "integerMatch", "type": "enum", "title": "Comparison", "maxItems": 1, "options": enum_options(INTEGER_MATCHES), "visibleWhen": when("integerMatch")})
-        fields.append({"name": "integers", "type": "string-list", "title": "Values", "pattern": INTEGER_VALUE, "visibleWhen": when("integerMatch")})
+        fields.append({"name": "integers", "type": "string-list", "title": "Values", "minItems": 1, "pattern": INTEGER_VALUE, "visibleWhen": when("integerMatch")})
     if "networks" in takes:
-        fields.append({"name": "networks", "type": "string-list", "title": "Networks", "visibleWhen": when("networks")})
+        fields.append({"name": "networks", "type": "string-list", "title": "Networks", "minItems": 1, "visibleWhen": when("networks")})
     if "methods" in takes:
-        fields.append({"name": "methods", "type": "enum", "title": "Methods", "options": enum_options(METHODS), "visibleWhen": when("methods")})
-    fields.append({"name": "custom", "type": "string", "title": "Criterion", "advanced": True,
+        fields.append({"name": "methods", "type": "enum", "title": "Methods", "minItems": 1, "options": enum_options(METHODS), "visibleWhen": when("methods")})
+    fields.append({"name": "custom", "type": "string", "title": "Criterion", "required": True, "advanced": True,
                    "visibleWhen": {"property": "fetch", "in": [CUSTOM_FETCH]}})
     return fields
 

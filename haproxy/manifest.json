@@ -10,7 +10,7 @@
   "slug": "haproxy",
   "name": "HAProxy",
   "description": "Load balancer and reverse proxy for HTTP, HTTPS, HTTP/3 and TCP.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "application": {
     "name": "HAProxy",
     "version": "3.2.27"
@@ -205,7 +205,8 @@
               "advanced": true,
               "description": "Options and SNI filters for this certificate's crt-list line, such as [alpn h2] www.example.com."
             }
-          ]
+          ],
+          "minItems": 1
         },
         {
           "name": "tlsProfile",
@@ -1266,6 +1267,7 @@
               }
             },
             {
+              "minItems": 1,
               "name": "strings",
               "title": "Values",
               "type": "string-list",
@@ -1366,6 +1368,7 @@
               }
             },
             {
+              "minItems": 1,
               "name": "integers",
               "pattern": "^[0-9]{1,18}(:[0-9]{1,18})?$",
               "title": "Values",
@@ -1406,6 +1409,7 @@
               }
             },
             {
+              "minItems": 1,
               "name": "networks",
               "title": "Networks",
               "type": "string-list",
@@ -1423,6 +1427,7 @@
               }
             },
             {
+              "minItems": 1,
               "name": "methods",
               "options": [
                 {
@@ -1474,6 +1479,7 @@
             {
               "advanced": true,
               "name": "custom",
+              "required": true,
               "title": "Criterion",
               "type": "string",
               "visibleWhen": {
@@ -2288,6 +2294,7 @@
               }
             },
             {
+              "minItems": 1,
               "name": "strings",
               "title": "Values",
               "type": "string-list",
@@ -2366,6 +2373,7 @@
               }
             },
             {
+              "minItems": 1,
               "name": "integers",
               "pattern": "^[0-9]{1,18}(:[0-9]{1,18})?$",
               "title": "Values",
@@ -2399,6 +2407,7 @@
               }
             },
             {
+              "minItems": 1,
               "name": "networks",
               "title": "Networks",
               "type": "string-list",
@@ -2415,6 +2424,7 @@
             {
               "advanced": true,
               "name": "custom",
+              "required": true,
               "title": "Criterion",
               "type": "string",
               "visibleWhen": {
@@ -2669,7 +2679,8 @@
             "in": [
               "http"
             ]
-          }
+          },
+          "pattern": "^/"
         },
         {
           "name": "expectStatus",

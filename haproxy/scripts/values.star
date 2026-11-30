@@ -27,10 +27,6 @@ def only(s, chars, lo = 1, hi = 64):
             return False
     return True
 
-def is_name(s):
-    """is_name: ^[a-z][a-z0-9-]{0,31}$, the names of frontends, backends, servers and rules."""
-    return type(s) == "string" and len(s) > 0 and s[0] in LOWER and only(s, LOWER + DIGITS + "-", 1, 32)
-
 def is_hostname(s):
     """is_hostname: dot-separated labels of letters, digits and inner hyphens, at most 253 bytes in all."""
     if type(s) != "string" or len(s) == 0 or len(s) > 253:
@@ -57,15 +53,6 @@ def quote(s):
 def log_format(s):
     """log_format quotes a literal for an argument HAProxy reads as a log-format string, where % starts a sample."""
     return quote(s.replace("%", "%%"))
-
-def one_line(s):
-    """one_line refuses a line break in options written on one generated line; it returns an error or None."""
-    for c in ["\r", "\n", "\0"]:
-        if c in s:
-            return "must be one line"
-    if "\v" in s or "\f" in s:
-        return "vertical tabs and form feeds are not allowed"
-    return None
 
 def first_word(l):
     """first_word is close to a line's first word as HAProxy's parser reads it: quotes removed, backslash escapes
@@ -135,14 +122,6 @@ def has_comment(l):
         elif c == "#" and quote_char == "":
             return True
     return False
-
-def check_options(s):
-    """check_options checks options written on one line before more text: one line, and no comment, which would hide what
-    follows; it returns an error or None."""
-    err = one_line(s)
-    if err == None and has_comment(s):
-        return "a # here would comment out what follows on the line"
-    return err
 
 def no_section(s):
     """no_section refuses a line that would open another section, or hide what follows; it returns an error or None."""

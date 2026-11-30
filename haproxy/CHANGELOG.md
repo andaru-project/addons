@@ -1,3 +1,10 @@
+# 0.1.1
+
+HAProxy 3.2.27 (`docker.io/library/haproxy`, tag `3.2`).
+
+- The settings pages refuse more mistakes as you type: a TLS frontend needs a certificate, a condition needs at least one value, a custom condition needs its criterion, and a health check path starts with `/`.
+- The render script no longer repeats the checks the settings pages already make, so an error shows once, where you made it.
+
 # 0.1.0
 
 HAProxy 3.2.27 (`docker.io/library/haproxy`, tag `3.2`).

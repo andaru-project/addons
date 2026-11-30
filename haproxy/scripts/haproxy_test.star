@@ -38,13 +38,15 @@ def test_lists_are_written_once_and_without_dns():
         if word in cfg:
             fail("configuration has " + word)
 
+CERT = "crt_00000000-0000-4000-8000-000000000001"
+
 def base():
     """base is the context of a small configuration, which each test changes."""
     return {
         "settings": {
             "frontends": [
                 {"name": "site", "type": ["https"], "binds": [{"port": "https"}], "defaultBackend": "app",
-                 "certificates": [{"name": "c", "certificate": "c"}]},
+                 "certificates": [{"name": "c", "certificate": CERT}]},
                 {"name": "raw", "type": ["tcp"], "binds": [{"port": "ssh"}], "defaultBackend": "ssh"},
             ],
             "httpRules": [{"name": "r", "frontend": "site", "action": ["deny"]}],
@@ -58,8 +60,7 @@ def base():
             {"name": "ssh", "protocol": "tcp", "port": 22, "listen": ["lan"], "fd": "fd@4"},
             {"name": "quic", "protocol": "udp", "port": 443, "listen": ["wan"], "fd": "fd@5"},
         ],
-        "certificates": [{"id": "c", "files": {"cert-c.crt": "/run/andaru/certs/cert-c.crt", "cert-c.key": "/run/andaru/certs/cert-c.key",
-                                                "cert-c.pem": "/run/andaru/certs/cert-c.pem"}}],
+        "certificates": [{"id": CERT, "files": {"cert-%s.%s" % (CERT, x): "/run/andaru/certs/cert-%s.%s" % (CERT, x) for x in ["crt", "key", "pem"]}}],
         "addon": {"id": "org.andaru.haproxy", "slug": "haproxy", "version": "0"},
     }
 
@@ -99,7 +100,7 @@ def test_custom_text_is_written_as_given():
     ]:
         if want not in cfg:
             fail("configuration lacks %r:\n%s" % (want, cfg))
-    if files["crt-site.lst"] != "/run/andaru/certs/cert-c.pem [ocsp-update on] *.example.com\n":
+    if files["crt-site.lst"] != "/run/andaru/certs/cert-%s.pem [ocsp-update on] *.example.com\n" % CERT:
         fail("crt-list = %r" % files["crt-site.lst"])
 
 def frontend(name, ftype, **kw):
@@ -153,57 +154,30 @@ REFUSED = [
     ("form feed in an action", set_rule({"name": "r", "frontend": "site", "action": ["custom"], "custom": "\fbackend x"}), "/httpRules/0/custom", "vertical tabs"),
     ("variable", set_field(["customDefaults"], "\"${S}\" evil"), "/customDefaults", "may not start with a variable"),
     ("conditional block", set_field(["frontends", 0, "custom"], ".if 0"), "/frontends/0/custom", "may not start with a variable or a conditional block"),
-    # Options on one line may not break it.
-    ("bind options", set_field(["frontends", 0, "bindOptions"], "tfo\nfrontend x"), "/frontends/0/bindOptions", "must be one line"),
-    ("tls options", set_field(["frontends", 0, "tlsOptions"], "a\nb"), "/frontends/0/tlsOptions", "must be one line"),
-    ("bind custom", set_field(["frontends", 0, "binds", 0, "custom"], "a\r"), "/frontends/0/binds/0/custom", "must be one line"),
-    ("certificate custom", set_field(["frontends", 0, "certificates", 0, "custom"], "a\nb"), "/frontends/0/certificates/0/custom", "must be one line"),
-    ("server options", set_field(["backends", 0, "serverOptions"], "a\nb"), "/backends/0/serverOptions", "must be one line"),
-    ("server custom", set_field(["backends", 0, "servers", 0, "custom"], "a\nb"), "/backends/0/servers/0/custom", "must be one line"),
-    ("action custom", set_rule({"name": "r", "frontend": "site", "action": ["custom"], "custom": "a\nb"}), "/httpRules/0/custom", "must be one line"),
-    ("condition custom", add_condition({"name": "c", "fetch": ["custom"], "custom": "src 1.2.3.4\nbackend x"}), "/httpRules/0/conditions/0", "custom: one line"),
     # Names and addresses.
-    ("frontend name", set_field(["frontends", 0, "name"], "site x"), "/frontends/0/name", "not a valid name"),
-    ("backend name", set_field(["backends", 0, "name"], "App"), "/backends/0/name", "not a valid name"),
-    ("rule name twice", lambda s: s["httpRules"].append({"name": "r", "frontend": "site", "action": ["deny"]}), "/httpRules/1/name", "unique"),
     ("server address", set_field(["backends", 0, "servers", 0, "address"], "a b"), "/backends/0/servers/0/address", "not an IP address"),
     ("zoned server address", set_field(["backends", 0, "servers", 0, "address"], "fe80::1%eth0"), "/backends/0/servers/0/address", "not an IP address"),
     ("legacy IPv4 form", set_field(["backends", 0, "servers", 0, "address"], "010.0.0.1"), "/backends/0/servers/0/address", "not an IP address"),
     ("verify without a name", set_field(["backends", 0, "servers", 0, "tls"], ["verify"]), "/backends/0/servers/0/tls", "verify needs the server's host name"),
-    ("server port", set_field(["backends", 0, "servers", 0, "port"], 70000), "/backends/0/servers/0/port", "1 to 65535"),
-    ("HSTS without a max age", set_field(["frontends", 0, "hsts"], True), "/frontends/0/hstsMaxAge", "at least 1 second"),
-    ("deny status HAProxy has no page for", set_field(["httpRules", 0, "status"], ["299"]), "/httpRules/0/status", "is not one of"),
-    ("certificate the add-on is not given", set_field(["frontends", 0, "certificates", 0, "certificate"], "other"), "/frontends/0/certificates/0/certificate", "not available"),
-    ("header name", set_rule({"name": "r", "frontend": "site", "action": ["setHeader"], "headerName": "X a", "headerValue": "v"}), "/httpRules/0/headerName", "not a valid header name"),
-    ("header value break", set_rule({"name": "r", "frontend": "site", "action": ["setHeader"], "headerName": "X", "headerValue": "v\nfrontend x"}), "/httpRules/0/headerValue", "control character"),
     # A comment would hide what follows on the line: later options, or a rule's conditions.
     ("comment in bind options", set_field(["frontends", 0, "bindOptions"], "tfo # x"), "/frontends/0/bindOptions", "comment out"),
     ("comment in tls options", set_field(["frontends", 0, "tlsOptions"], "allow-0rtt #x"), "/frontends/0/tlsOptions", "comment out"),
     ("comment in server options", set_field(["backends", 0, "serverOptions"], "inter 3s # x"), "/backends/0/serverOptions", "comment out"),
     ("comment before conditions", set_rule({"name": "r", "frontend": "site", "action": ["custom"], "custom": "http-request deny # admin",
                                              "conditions": [{"name": "a", "fetch": ["path"], "strings": ["/admin"]}]}), "/httpRules/0/custom", "conditions"),
-    ("vertical tab in options", set_field(["frontends", 0, "bindOptions"], "a\vb"), "/frontends/0/bindOptions", "vertical tabs"),
-    ("redirect code with no redirect", set_rule({"name": "r", "frontend": "site", "action": ["redirect"], "location": "/", "code": ["304"]}), "/httpRules/0/code", "is not 301"),
-    ("certificate bundle elsewhere", lambda s: s["frontends"][0]["certificates"].append({"name": "d", "certificate": "d"}), "/frontends/0/certificates/1/certificate", "not available"),
+    ("tab in a header value", set_rule({"name": "r", "frontend": "site", "action": ["setHeader"], "headerName": "X", "headerValue": "a\tb"}), "/httpRules/0/headerValue", "control character"),
+    # Rules across fields the manifest cannot express.
+    ("HTTP health check on a TCP backend", set_field(["backends", 1, "healthCheck"], ["http"]), "/backends/1/healthCheck", "needs an http backend"),
+    ("cookie stickiness on a TCP backend", set_field(["backends", 1, "stickiness"], ["cookie"]), "/backends/1/stickiness", "needs an http backend"),
     # Ports.
     ("unknown port", set_field(["frontends", 0, "binds", 0, "port"], "nope"), "/frontends/0/binds/0/port", "no port \"nope\""),
     ("same port twice", set_field(["frontends", 1, "binds", 0, "port"], "https"), "/frontends/1/binds/0/port", "already bound by site"),
-    ("same port twice in a frontend", set_field(["frontends", 0, "binds"], [{"port": "https"}, {"port": "https"}]), "/frontends/0/binds/1/port", "bound twice by this frontend"),
     ("UDP port on tcp", set_field(["frontends", 1, "binds"], [{"port": "quic"}]), "/frontends/1/binds/0/port", "only on an https frontend"),
-    ("no binds", set_field(["frontends", 1, "binds"], []), "/frontends/1/binds", "at least one bind"),
     # Kinds must match.
-    ("rule on wrong kind", set_field(["tcpRules"], [{"name": "t", "frontend": "site", "action": ["deny"]}]), "/tcpRules/0/frontend", "\"site\" is a https frontend"),
-    ("backend of wrong kind", set_rule({"name": "r", "frontend": "site", "action": ["useBackend"], "backend": "ssh"}), "/httpRules/0/backend", "no http backend"),
     ("default backend of wrong kind", set_field(["frontends", 1, "defaultBackend"], "app"), "/frontends/1/defaultBackend", "no tcp backend"),
-    ("redirect in TCP", set_field(["tcpRules"], [{"name": "t", "frontend": "raw", "action": ["redirect"]}]), "/tcpRules/0/action", "is not useBackend, deny, allow or custom"),
-    ("certificate on plain frontend", set_field(["frontends", 1, "certificates"], [{"name": "c", "certificate": "c"}]), "/frontends/1/certificates", "does not terminate TLS"),
-    ("https without certificate", set_field(["frontends", 0, "certificates"], []), "/frontends/0/certificates", "needs a certificate"),
     # Shared frontends.
-    ("shared with HTTP options", add_frontends(frontend("b", "https", shared = True, primary = "site", hsts = True)), "/frontends/2", "a shared frontend takes"),
-    ("shared with binds", add_frontends(frontend("b", "https", shared = True, primary = "site", binds = [{"port": "ssh"}])), "/frontends/2", "a shared frontend takes"),
     ("shared of other type", add_frontends(frontend("b", "tcp", shared = True, primary = "site")), "/frontends/2/primary", "is https, not tcp"),
     ("shared of shared", add_frontends(frontend("b", "https", shared = True, primary = "site"), frontend("c", "https", shared = True, primary = "b")), "/frontends/3/primary", "\"b\" is shared itself"),
-    ("shared of nothing", add_frontends(frontend("b", "https", shared = True, primary = "none")), "/frontends/2/primary", "no frontend \"none\""),
 ]
 
 def test_refused():
@@ -279,7 +253,7 @@ def test_server_lines():
     ]:
         ctx = base()
         ctx["settings"]["backends"][0]["servers"] = [server]
-        ctx["settings"]["backends"][0]["healthCheck"] = [check] if check else []
+        ctx["settings"]["backends"][0]["healthCheck"] = [check or "none"]
         cfg = config(ctx)["haproxy.cfg"]
         if "\t" + want not in cfg:
             fail("%s: configuration lacks %r:\n%s" % (name, want, cfg))
@@ -315,8 +289,8 @@ def test_reload():
 
 def test_on_event():
     ctx = base()
-    renewed = {"type": "certificate.renewed.v1", "data": {"certificateId": "c", "name": "site"}}
-    want = [log("Certificate c was renewed: reloading HAProxy."), socket("master", "reload\n"), expect(contains = "Success=1\n--")]
+    renewed = {"type": "certificate.renewed.v1", "data": {"certificateId": CERT, "name": "site"}}
+    want = [log("Certificate %s was renewed: reloading HAProxy." % CERT), socket("master", "reload\n"), expect(contains = "Success=1\n--")]
     if on_event(ctx, "certificate/renewed", renewed) != want:
         fail("on_event = %r" % on_event(ctx, "certificate/renewed", renewed))
 

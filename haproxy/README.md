@@ -25,10 +25,10 @@ What the render script writes:
 - servers given by host name resolved again while HAProxy runs (`resolvers default`, which HAProxy builds from `/etc/resolv.conf`), so a name that did not resolve at start comes back without a restart; TLS servers by host name get it as SNI, for health checks too (`check-sni`);
 - a shared frontend merged into its primary: its certificates join the primary's, and its rules follow the primary's;
 - integer conditions with `-m int`, since an ACL keyword of the same name may parse its values otherwise;
-- every value quoted, or refused when it cannot be: names, addresses, header names and argument values are checked, and a value never becomes a flag or a second word;
+- every value quoted, or refused when it cannot be, so a value never becomes a flag or a second word;
 - custom text as given. Section text may not start a line with a section keyword (taken from HAProxy 3.2's sources), an environment variable or a conditional block (`.if`), and single-line options may not hold a line break. A custom rule action gets the rule's conditions as its `if`.
 
-A settings error comes back as a finding at its settings path, and blocks the apply.
+Andaru validates the settings against the manifest before render runs: names, choices, ranges, required fields, keys and references. Render checks only what the manifest cannot express: HAProxy's own rules (which conditions a frontend type takes, the arguments a fetch needs), rules across fields (a shared frontend's primary, a default backend of the frontend's kind, HTTP health checks and cookies on HTTP backends), the ports and certificates Andaru passes, and anything that could break out of its place in the configuration. Its errors come back as findings at their settings paths, and block the apply.
 
 ## Conditions
 

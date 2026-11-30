@@ -305,10 +305,10 @@ def frontend(g, members):
                 continue
             address = ",".join(["quic+" + fd for fd in fds])
             options = crt_list + " alpn h3" + tls
-            for n in range(port["port"], (port.get("lastPort") or port["port"]) + 1):
-                entry = 'h3=":%d"; ma=86400' % n
-                if entry not in alt_svc:
-                    alt_svc.append(entry)
+            # Any port of a range serves HTTP/3: its first is enough.
+            entry = 'h3=":%d"; ma=86400' % port["port"]
+            if entry not in alt_svc:
+                alt_svc.append(entry)
         else:
             address = ",".join(fds)
             options = crt_list

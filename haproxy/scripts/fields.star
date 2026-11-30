@@ -5,8 +5,7 @@ load("conditions.star", "CATALOG", "HTTP", "TCP", "condition_fields", "load_cata
 
 def render(ctx):
     # A catalog that no longer matches the dump has offered entries without their fetch: name them instead.
-    dump, err = parse_dump(data("fetches.txt"))
-    errs = [err] if err else load_catalog(data("conditions.json"), dump)[1]
+    errs = load_catalog(data("conditions.json"), parse_dump(data("fetches.txt"))[0])[1]
     if errs:
         fail("the catalog does not match HAProxy's dump:\n" + "\n".join(errs))
     return {"files": {kind + ".json": json.indent(json.encode(condition_fields(CATALOG, kind))) + "\n" for kind in [HTTP, TCP]}}

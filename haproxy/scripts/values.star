@@ -137,7 +137,7 @@ def has_comment(l):
     return False
 
 def check_options(s):
-    """options checks options written on one line before more text: one line, and no comment, which would hide what
+    """check_options checks options written on one line before more text: one line, and no comment, which would hide what
     follows; it returns an error or None."""
     err = one_line(s)
     if err == None and has_comment(s):

@@ -9,7 +9,7 @@ permissions:
 
 env:
   # Same reviewed Andaru commit as publish.yml, so pull requests are checked by the rules that publish.
-  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@b119f7f6b27273cb0e754e7408e8e30fe66df766
+  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@213024bbcafe1688f9268d5e4ad3a606f068c205
 
 jobs:
   lint:

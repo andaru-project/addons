@@ -205,8 +205,7 @@
               "advanced": true,
               "description": "Options and SNI filters for this certificate's crt-list line, such as [alpn h2] www.example.com."
             }
-          ],
-          "minItems": 1
+          ]
         },
         {
           "name": "tlsProfile",
@@ -1478,6 +1477,7 @@
             },
             {
               "advanced": true,
+              "minLength": 1,
               "name": "custom",
               "required": true,
               "title": "Criterion",
@@ -1660,7 +1660,8 @@
             "in": [
               "redirect"
             ]
-          }
+          },
+          "minLength": 1
         },
         {
           "name": "code",
@@ -1738,7 +1739,8 @@
               "custom"
             ]
           },
-          "description": "A rule line written as given, such as http-request set-var(txn.x) str(y). The conditions become its if."
+          "description": "A rule line written as given, such as http-request set-var(txn.x) str(y). The conditions become its if.",
+          "minLength": 1
         }
       ]
     },
@@ -2423,6 +2425,7 @@
             },
             {
               "advanced": true,
+              "minLength": 1,
               "name": "custom",
               "required": true,
               "title": "Criterion",
@@ -2496,7 +2499,8 @@
               "custom"
             ]
           },
-          "description": "A rule line written as given, such as tcp-request content set-var(sess.x) str(y). The conditions become its if."
+          "description": "A rule line written as given, such as tcp-request content set-var(sess.x) str(y). The conditions become its if.",
+          "minLength": 1
         }
       ]
     },
@@ -2680,7 +2684,7 @@
               "http"
             ]
           },
-          "pattern": "^/"
+          "pattern": "^(/|$)"
         },
         {
           "name": "expectStatus",

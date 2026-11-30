@@ -185,14 +185,23 @@ def frontend(g, members):
     tls = ""
     crt_list = ""
     if terminates_tls(ftype):
-        lines = []
+        lines, unplaced = [], False
         for mi in members:
-            for c in fronts[mi].get("certificates", []):
-                # Each certificate's bundle (certificate, chain and key), as Andaru places a listed certificate.
+            for j, c in enumerate(fronts[mi].get("certificates", [])):
+                # Each certificate's bundle (certificate, chain and key), as Andaru places a listed certificate. One
+                # whose key is not resolved yet is not placed, and Andaru reports it.
                 cid = c["certificate"]
+                if cid not in g["certs"]:
+                    bad(g, "/frontends/%d/certificates/%d/certificate" % (mi, j), "certificate %s is not available yet" % q(cid))
+                    unplaced = True
+                    continue
                 l = g["certs"][cid]["cert-%s.pem" % cid] + optional(c.get("custom"))
                 if l not in lines:
                     lines.append(l)
+
+        # The primary's and its shared frontends' certificates together: a shared frontend may bring none.
+        if not lines and not unplaced:
+            bad(g, p + "/certificates", "a %s frontend needs a certificate, on it or a shared frontend" % ftype)
         name = "crt-%s.lst" % f.get("name")
         g["files"][name] = "\n".join(lines) + "\n"
         crt_list = " ssl crt-list " + SETTINGS_DIR + name

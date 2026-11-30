@@ -169,6 +169,11 @@ REFUSED = [
     # Rules across fields the manifest cannot express.
     ("HTTP health check on a TCP backend", set_field(["backends", 1, "healthCheck"], ["http"]), "/backends/1/healthCheck", "needs an http backend"),
     ("cookie stickiness on a TCP backend", set_field(["backends", 1, "stickiness"], ["cookie"]), "/backends/1/stickiness", "needs an http backend"),
+    # Context and rules across fields: a certificate Andaru could not place (its key is not resolved yet), and a TLS
+    # frontend whose primary and shared rows together list no certificate.
+    ("certificate not placed", lambda s: s["frontends"][0]["certificates"].append({"name": "d", "certificate": "crt_00000000-0000-4000-8000-000000000002"}),
+     "/frontends/0/certificates/1/certificate", "not available"),
+    ("TLS without a certificate", set_field(["frontends", 0, "certificates"], []), "/frontends/0/certificates", "needs a certificate"),
     # Ports.
     ("unknown port", set_field(["frontends", 0, "binds", 0, "port"], "nope"), "/frontends/0/binds/0/port", "no port \"nope\""),
     ("same port twice", set_field(["frontends", 1, "binds", 0, "port"], "https"), "/frontends/1/binds/0/port", "already bound by site"),
@@ -190,6 +195,12 @@ def test_refused():
             fail("%s: errors %r, want %r at %s" % (name, errors, want, path))
         if answer["files"]:
             fail("%s: files written beside errors" % name)
+
+def test_shared_frontend_without_certificates():
+    """A shared frontend may add rules only: its primary's certificates serve it."""
+    ctx = base()
+    ctx["settings"]["frontends"].append({"name": "b", "type": ["https"], "shared": True, "primary": "site", "certificates": []})
+    config(ctx)
 
 def test_ports():
     ctx = base()

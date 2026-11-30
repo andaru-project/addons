@@ -354,7 +354,7 @@ def condition_fields(cat, kind):
         fields.append({"name": "networks", "type": "string-list", "title": "Networks", "minItems": 1, "visibleWhen": when("networks")})
     if "methods" in takes:
         fields.append({"name": "methods", "type": "enum", "title": "Methods", "minItems": 1, "options": enum_options(METHODS), "visibleWhen": when("methods")})
-    fields.append({"name": "custom", "type": "string", "title": "Criterion", "required": True, "advanced": True,
+    fields.append({"name": "custom", "type": "string", "title": "Criterion", "required": True, "minLength": 1, "advanced": True,
                    "visibleWhen": {"property": "fetch", "in": [CUSTOM_FETCH]}})
     return fields
 

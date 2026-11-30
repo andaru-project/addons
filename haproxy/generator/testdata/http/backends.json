@@ -1,9 +1,0 @@
-[
- {"name": "app", "mode": ["http"], "balance": ["leastconn"], "healthCheck": ["http"], "checkPath": "/health", "expectStatus": 204, "stickiness": ["cookie"],
-  "serverOptions": "inter 5s", "custom": "http-request set-header X-App app",
-  "servers": [
-   {"name": "a1", "address": "app1.example.com", "port": 443, "tls": ["verify"], "weight": 10},
-   {"name": "a2", "address": "2001:db8::2", "port": 8080, "backup": true, "custom": "maxconn 100"}
-  ]},
- {"name": "blog", "mode": ["http"], "healthCheck": ["tcp"], "servers": [{"name": "b1", "address": "192.0.2.20", "port": 80}]}
-]

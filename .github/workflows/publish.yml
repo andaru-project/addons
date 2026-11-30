@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # Pin to a reviewed Andaru commit: this tool writes the index that the next job signs.
-  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@213024bbcafe1688f9268d5e4ad3a606f068c205 # andaru#301
+  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@9a873d7ab916c3773dc6770e4627a8b11c4c989d # andaru#304
   CATALOG_URL: https://addons.andaru.io/catalog.json
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
           go-version: stable
           cache: false
 
-      # Only the catalog files: an add-on directory may also hold its image's sources.
+      # Only the catalog files: an add-on directory may also hold files outside the catalog.
       - name: Collect add-ons
         run: sh .github/collect-catalog.sh site
 

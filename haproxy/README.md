@@ -1,45 +1,47 @@
 # HAProxy add-on
 
-HAProxy 3.2 (LTS) as an Andaru add-on. This directory holds the add-on's image: the upstream `haproxy:3.2` image, pinned by digest, with `andaru-haproxy` as its main process. The catalog entry (`manifest.json`, i18n, icon) comes in a later change, once Andaru reads the settings features the manifest needs. Until then the catalog does not list the add-on.
+HAProxy 3.2 (LTS) as an Andaru add-on: the official `haproxy:3.2` image, pinned by digest and unmodified, with Starlark scripts that Andaru runs to write its configuration and reload it. The design is Andaru's [add-on scripts](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-30-addon-scripts-design.md), [rootless add-ons](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-30-rootless-addons-design.md) and [add-on settings and HAProxy](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-30-addon-settings-haproxy-design.md) specs.
 
-The design is Andaru's [add-on settings and HAProxy spec](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-30-addon-settings-haproxy-design.md).
+## Runtime
 
-## andaru-haproxy
+- **Rootless:** HAProxy runs as the add-on's own user, with no capabilities. Andaru binds the add-on's ports, which the administrator adds and places, and HAProxy inherits them: a frontend's bind names a port, and the render script writes `bind fd@N` from the port's descriptors, or `quic+fd@N` for a UDP port, which serves HTTP/3 on an https frontend.
+- **Process:** `haproxy -W -db` in master-worker mode, with its master CLI on `/run/andaru/sockets/master.sock`. The configuration and the files it reads are in `/run/andaru/settings`.
+- **Settings changes reload HAProxy** (`settingsActivation: reload`): Andaru writes the new files, then the `reload` handler sends `reload` to the master CLI and expects `Success=1`. The master holds the inherited sockets, so it checks and loads the new configuration; when HAProxy refuses it, the old workers keep running and the reload fails with HAProxy's messages.
+- **Certificate renewals:** with the `certificate/renewed` grant, the event handler reloads HAProxy when a certificate its settings name is renewed, so new connections get it at once and open ones finish on the old workers. A live `set ssl cert` swap needs the certificate's PEM, which a script never sees.
+- **Health:** HAProxy answers on `127.0.0.1:8405`.
 
-- `andaru-haproxy check` reads the settings, writes `/tmp/haproxy.cfg` with its list and crt-list files, and checks them with `haproxy -c`. It exits non-zero with HAProxy's message when HAProxy refuses them.
-- `andaru-haproxy run` does the same, then runs `haproxy -W -db` with its runtime API on `/tmp/haproxy.sock`, inside the container only. It forwards `SIGTERM`, `SIGINT` and `SIGUSR1` (the image's stop signal, a graceful stop) to HAProxy, and serves the health check on `127.0.0.1:8405` (`-health`): 200 while the runtime API answers.
+## Scripts
 
-With `ANDARU_BUS_SOCKET` and `ANDARU_BUS_TOKEN_FILE` set (the `certificate/renewed` grant), `run` subscribes to `certificate/renewed` as `addon.haproxy`. When a certificate its settings name is renewed, it hands the new file to HAProxy over the runtime API: `set ssl cert`, then `commit ssl cert`, or `abort ssl cert` when HAProxy refuses it, which keeps the old certificate. Each time it subscribes, it does so for every certificate, so a renewal missed while the bus was away still takes effect.
+- `scripts/haproxy.star`: `render`, `reload` and `on_event`.
+- `scripts/conditions.star`: the condition catalog, `data/conditions.json`, checked against HAProxy's keyword dump, and the criterion of each rule condition.
+- `scripts/values.star`: names, addresses, quoting and custom-text checks, spelled out, since Starlark has no regular expressions.
+- `scripts/fields.star`: renders the manifest's condition properties from the catalog, for `check.sh`.
 
-The settings are JSON files in `/run/andaru/settings` (`-settings`), one per top-level property: `frontends.json`, `httpRules.json`, `tcpRules.json` and `backends.json` (lists) and `general.json` (an object). `generator/testdata` has an example of each. An enum setting is an array of its options, as Andaru stores it. Unknown fields are refused.
-
-What the generator writes:
+What the render script writes:
 
 - no `nbthread` and no DH parameters; Mozilla's intermediate (TLS 1.2 and 1.3) or modern (TLS 1.3) profile, ECDHE only;
-- network lists in files under `/tmp/lists`, loaded with `-n` so HAProxy resolves no entry as a host name, each distinct list once;
-- each frontend's certificates as a crt-list, with each certificate's custom options on its line;
-- servers given by host name resolved again while HAProxy runs (`resolvers default`, which HAProxy builds from `/etc/resolv.conf`), so a name that did not resolve at start comes back without a restart; TLS servers by host name get it as SNI, for health checks too;
+- network lists in files (`list-N.lst`), loaded with `-n` so HAProxy resolves no entry as a host name, each distinct list once;
+- each TLS frontend's certificates as a crt-list (`crt-<frontend>.lst`), with each certificate's custom options on its line;
+- servers given by host name resolved again while HAProxy runs (`resolvers default`, which HAProxy builds from `/etc/resolv.conf`), so a name that did not resolve at start comes back without a restart; TLS servers by host name get it as SNI, for health checks too (`check-sni`);
 - a shared frontend merged into its primary: its certificates join the primary's, and its rules follow the primary's;
+- integer conditions with `-m int`, since an ACL keyword of the same name may parse its values otherwise;
 - every value quoted, or refused when it cannot be: names, addresses, header names and argument values are checked, and a value never becomes a flag or a second word;
 - custom text as given. Section text may not start a line with a section keyword (taken from HAProxy 3.2's sources), an environment variable or a conditional block (`.if`), and single-line options may not hold a line break. A custom rule action gets the rule's conditions as its `if`.
 
+A settings error comes back as a finding at its settings path, and blocks the apply.
+
 ## Conditions
 
-`acl/fetches.txt` and `acl/acls.txt` are HAProxy's keyword dumps (`haproxy -dKsmp -q -c -f /dev/null` and `haproxy -dKacl -q -c -f /dev/null`). The image build fails when the image's HAProxy prints anything else, so a new HAProxy needs new dumps:
-
-```sh
-podman run --rm docker.io/library/haproxy:3.2@sha256:… haproxy -dKsmp -q -c -f /dev/null > acl/fetches.txt
-podman run --rm docker.io/library/haproxy:3.2@sha256:… haproxy -dKacl -q -c -f /dev/null > acl/acls.txt
-```
-
-`acl/catalog.json` has an entry for each fetch the dump allows in a frontend's `tcp-request content` or `http-request` rules. An offered entry has a title, a description, a category, the meaning of each argument and its default match method, and `tls` when it needs TLS terminated here (`terminated`) or passed through (`clienthello`). A deprecated fetch is offered with `deprecated` and its replacement. An excluded entry has its reason (`alias`, `internal`, `statistics`, `context`, `setup` or `type`) and a note. `go test ./acl` fails when the catalog misses a fetch of the dump or names one the dump no longer has.
-
-`go run ./cmd/condition-fields` prints the manifest's condition properties for HTTP and TCP rules, generated from the catalog.
+`data/fetches.txt` and `data/acls.txt` are HAProxy's keyword dumps (`haproxy -dKsmp -q -c -f /dev/null` and `haproxy -dKacl -q -c -f /dev/null`) from the pinned image. `data/conditions.json` has an entry for each fetch the dump allows in a frontend's `tcp-request content` or `http-request` rules: 87 offered and 366 excluded. An offered entry has a title, a description, a category, the meaning of each argument and its default match method, and `tls` when it needs TLS terminated here (`terminated`) or passed through (`clienthello`). A deprecated fetch is offered with `deprecated` and its replacement. An excluded entry has its reason (`alias`, `internal`, `statistics`, `context`, `setup` or `type`) and a note. The script tests fail when the catalog misses a fetch of the dump or names one the dump no longer has.
 
 ## Tests
 
 ```sh
-go vet ./... && go test ./...
-go test ./generator -run Golden -update   # rewrite the golden configurations after a deliberate change
-podman build -f Containerfile .           # also checks the dumps and runs haproxy -c on the fixtures
+catalog=$(mktemp -d)
+sh .github/collect-catalog.sh "$catalog"
+go run github.com/andaru-project/andaru/cmd/andaru-addon-lint@main test "$catalog" haproxy
+ADDON_SCRIPT="go run github.com/andaru-project/andaru/cmd/andaru-addon-script@main" sh haproxy/check.sh
 ```
+
+- The `*_test.star` files check the rendered fixtures, `data/test-*.json`, against `data/test-*.golden`, hostile and invalid settings, the condition catalog and the handlers. A golden test that fails prints what render wrote, for a deliberate change.
+- `check.sh` needs Podman and runs the pinned image: it fails when HAProxy's keyword dumps changed, when the manifest's condition properties differ from what `scripts/fields.star` generates, or when HAProxy refuses what render writes for a fixture, with loopback listeners in place of the descriptors. `check.sh update` rewrites the dumps and the manifest's condition properties.

@@ -14,9 +14,11 @@ Each add-on is one directory named after its slug:
   icon.svg          optional: static SVG, at most 64 KiB
   CHANGELOG.md      optional: release notes in Markdown, at most 1 MiB
   i18n/<locale>.json  optional: texts for {"i18n": "key"} references; en.json is required if any are used
+  scripts/<name>.star optional: Starlark scripts Andaru runs, such as render and reload handlers, and their tests
+  data/<name>       optional: files the scripts read
 ```
 
-An add-on directory may also hold the sources of the add-on's own image, such as `haproxy/`'s Containerfile and Go module. Those are not part of the catalog: CI lints and publishes only the files above, and a directory without `manifest.json` is not in the catalog yet. Top-level files such as this README and directories starting with `.` are ignored. The manifest contract is in Andaru's [add-ons design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-27-addons-design.md).
+Scripts are reviewed with the manifest, in the same pull request; their contract is in Andaru's [add-on scripts design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-30-addon-scripts-design.md). An add-on directory may also hold files that are not part of the catalog, such as `haproxy/`'s README and `check.sh`. CI lints and publishes only the files above, and a directory without `manifest.json` is not in the catalog yet. Top-level files such as this README and directories starting with `.` are ignored. The manifest contract is in Andaru's [add-ons design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-27-addons-design.md).
 
 ## Adding or updating an add-on
 
@@ -31,9 +33,10 @@ An add-on directory may also hold the sources of the add-on's own image, such as
    catalog=$(mktemp -d)
    sh .github/collect-catalog.sh "$catalog"
    go run github.com/andaru-project/andaru/cmd/andaru-addon-lint@main -registry "$catalog" <slug>
+   go run github.com/andaru-project/andaru/cmd/andaru-addon-lint@main test "$catalog" <slug>
    ```
 
-5. Open a pull request. CI runs the same lint on the whole catalog and the registry check on the add-ons you changed.
+5. Open a pull request. CI runs the same lint and script tests on the whole catalog, and the registry check on the add-ons you changed.
 
 ## Publishing
 

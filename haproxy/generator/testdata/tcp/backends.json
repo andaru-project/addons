@@ -1,5 +1,0 @@
-[
- {"name": "web", "mode": ["tcp"], "balance": ["source"], "healthCheck": ["tcp"], "stickiness": ["source"], "servers": [{"name": "w1", "address": "192.0.2.30", "port": 443, "sendProxy": true}]},
- {"name": "mail", "mode": ["tcp"], "servers": [{"name": "m1", "address": "192.0.2.40", "port": 443}]},
- {"name": "postgres", "mode": ["tcp"], "serverOptions": "maxconn 50", "custom": "timeout server 1h", "servers": [{"name": "p1", "address": "10.0.0.5", "port": 5432, "tls": ["no-verify"]}]}
-]

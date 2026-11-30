@@ -205,7 +205,9 @@ func (g *gen) frontends() error {
 				}
 				for _, k := range listenKeys(host, suffix) {
 					key := k + " " + strconv.Itoa(b.Port)
-					if other := listeners[key]; other != "" {
+					if other := listeners[key]; other == f.Name {
+						return errAt(fmt.Sprintf("%s/binds/%d", p, j), "%s port %d is bound twice", b.Address, b.Port)
+					} else if other != "" {
 						return errAt(fmt.Sprintf("%s/binds/%d", p, j), "%s port %d is already bound by %s; make one frontend shared", b.Address, b.Port, other)
 					}
 					listeners[key] = f.Name
@@ -715,8 +717,9 @@ func (g *gen) noSection(path, s string) error {
 	return nil
 }
 
-// firstWord is a line's first word as HAProxy's parser reads it: quotes removed, backslash escapes decoded (none
-// within single quotes), and ended by a space, a tab or an unquoted #.
+// firstWord is close to a line's first word as HAProxy's parser reads it: quotes removed, backslash escapes
+// decoded (none within single quotes), and ended by a space, a tab, an unquoted # or a NUL. Where it differs (\$
+// outside quotes, a malformed \x), it refuses more than HAProxy, or HAProxy refuses the line itself.
 func firstWord(l string) string {
 	l = strings.TrimLeft(l, " \t")
 	var w strings.Builder
@@ -738,6 +741,10 @@ func firstWord(l string) string {
 			return w.String()
 		case c == '\\' && i+3 < len(l) && l[i+1] == 'x':
 			if n, err := strconv.ParseUint(l[i+2:i+4], 16, 8); err == nil {
+				// HAProxy compares the word as a C string: a NUL ends it.
+				if n == 0 {
+					return w.String()
+				}
 				w.WriteByte(byte(n))
 				i += 3
 			} else {

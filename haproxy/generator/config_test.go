@@ -161,6 +161,8 @@ func TestRefused(t *testing.T) {
 			s.HTTPRules[0] = Rule{Name: "r", Frontend: "site", Action: "custom", Custom: "frontend x"}
 		}, "starts a frontend section"},
 		{"escaped keyword", func(s *Settings) { s.Frontends[0].Custom = `\x62ackend evil` }, "starts a backend section"},
+		{"NUL ends the keyword", func(s *Settings) { s.Frontends[0].Custom = `"backend\x00x" evil` }, "starts a backend section"},
+		{"bound twice", func(s *Settings) { s.Frontends[0].Binds = append(s.Frontends[0].Binds, Bind{Address: "::", Port: 443}) }, "port 443 is bound twice"},
 		{"hash ends the keyword", func(s *Settings) { s.Frontends[0].Custom = "global#x" }, "starts a global section"},
 		{"vertical tab", func(s *Settings) { s.Frontends[0].Custom = "\vbackend evil" }, "vertical tabs"},
 		{"form feed in an action", func(s *Settings) {

@@ -2,7 +2,7 @@
 
 HAProxy 3.2.27 (`docker.io/library/haproxy`, tag `3.2`).
 
-- The settings pages refuse more mistakes as you type: a condition needs at least one value, a custom condition or rule needs its text, a redirect its location, and a health check path starts with `/`.
+- The settings pages refuse more mistakes as you type: a condition needs at least one value, a custom condition or rule needs its text, a redirect its location, and a health check path starts with `/` (an empty one checks `/`).
 - The render script no longer repeats the checks the settings pages already make, so an error shows once, where you made it.
 
 # 0.1.0

@@ -187,12 +187,11 @@ def frontend(g, members):
     if terminates_tls(ftype):
         lines, unplaced = [], False
         for mi in members:
-            for j, c in enumerate(fronts[mi].get("certificates", [])):
+            for c in fronts[mi].get("certificates", []):
                 # Each certificate's bundle (certificate, chain and key), as Andaru places a listed certificate. One
-                # whose key is not resolved yet is not placed, and Andaru reports it.
+                # whose key is unresolved is not placed: Andaru reports it (CERTIFICATE_UNRESOLVED) and blocks the apply.
                 cid = c["certificate"]
                 if cid not in g["certs"]:
-                    bad(g, "/frontends/%d/certificates/%d/certificate" % (mi, j), "certificate %s is not available yet" % q(cid))
                     unplaced = True
                     continue
                 l = g["certs"][cid]["cert-%s.pem" % cid] + optional(c.get("custom"))

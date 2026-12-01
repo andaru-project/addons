@@ -171,8 +171,6 @@ REFUSED = [
     ("cookie stickiness on a TCP backend", set_field(["backends", 1, "stickiness"], ["cookie"]), "/backends/1/stickiness", "needs an http backend"),
     # Context and rules across fields: a certificate Andaru could not place (its key is not resolved yet), and a TLS
     # frontend whose primary and shared rows together list no certificate.
-    ("certificate not placed", lambda s: s["frontends"][0]["certificates"].append({"name": "d", "certificate": "crt_00000000-0000-4000-8000-000000000002"}),
-     "/frontends/0/certificates/1/certificate", "not available"),
     ("TLS without a certificate", set_field(["frontends", 0, "certificates"], []), "/frontends/0/certificates", "needs a certificate"),
     # Ports.
     ("unknown port", set_field(["frontends", 0, "binds", 0, "port"], "nope"), "/frontends/0/binds/0/port", "no port \"nope\""),
@@ -196,10 +194,18 @@ def test_refused():
         if answer["files"]:
             fail("%s: files written beside errors" % name)
 
-def test_shared_frontend_without_certificates():
-    """A shared frontend may add rules only: its primary's certificates serve it."""
+def test_certificates_of_shared_frontends():
+    """A primary and its shared frontends pool their certificates: either may bring them all."""
     ctx = base()
-    ctx["settings"]["frontends"].append({"name": "b", "type": ["https"], "shared": True, "primary": "site", "certificates": []})
+    site = ctx["settings"]["frontends"][0]
+    shared = {"name": "b", "type": ["https"], "shared": True, "primary": "site", "certificates": site["certificates"]}
+    site["certificates"] = []
+    ctx["settings"]["frontends"].append(shared)
+    if config(ctx)["crt-site.lst"] != "/run/andaru/certs/cert-%s.pem\n" % CERT:
+        fail("the shared frontend's certificate is not in the primary's crt-list")
+
+    # And a shared frontend may bring none, adding rules only.
+    site["certificates"], shared["certificates"] = shared["certificates"], []
     config(ctx)
 
 def test_ports():

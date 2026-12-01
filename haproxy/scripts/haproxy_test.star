@@ -1,4 +1,10 @@
 load("haproxy.star", "on_event", "reload", "render")
+load("values.star", "msg")
+
+def matches(m, want):
+    """matches reports whether message m has want's key and at least its arguments."""
+    args = m.get("args", {}) if type(m) == "dict" else {}
+    return type(m) == "dict" and m["i18n"] == want["i18n"] and all([args.get(k) == v for k, v in want.get("args", {}).items()])
 
 def joined(files):
     """joined is the rendered files as one text, by name, as the golden files hold them."""
@@ -139,48 +145,48 @@ def add_condition(c):
 
 REFUSED = [
     # A section keyword in section text would open a section of its own.
-    ("global text", set_field(["customGlobal"], "maxconn 1\nfrontend evil"), "/customGlobal", "line 2 starts a frontend section"),
-    ("defaults text", set_field(["customDefaults"], "  backend x"), "/customDefaults", "line 1 starts a backend section"),
-    ("frontend text", set_field(["frontends", 0, "custom"], "\tlisten x"), "/frontends/0/custom", "line 1 starts a listen section"),
-    ("quoted keyword", set_field(["frontends", 0, "custom"], "\"glo\"'bal'"), "/frontends/0/custom", "starts a global section"),
-    ("backend text", set_field(["backends", 0, "custom"], "retries 1\nuserlist u"), "/backends/0/custom", "line 2 starts a userlist section"),
-    ("newer section", set_field(["backends", 0, "custom"], "crt-store x"), "/backends/0/custom", "starts a crt-store section"),
-    ("carriage return", set_field(["backends", 0, "custom"], "retries 1\rfrontend x"), "/backends/0/custom", "carriage returns"),
-    ("custom action keyword", set_rule({"name": "r", "frontend": "site", "action": ["custom"], "custom": "frontend x"}), "/httpRules/0/custom", "starts a frontend section"),
-    ("escaped keyword", set_field(["frontends", 0, "custom"], "\\x62ackend evil"), "/frontends/0/custom", "starts a backend section"),
-    ("NUL ends the keyword", set_field(["frontends", 0, "custom"], "\"backend\\x00x\" evil"), "/frontends/0/custom", "starts a backend section"),
-    ("hash ends the keyword", set_field(["frontends", 0, "custom"], "global#x"), "/frontends/0/custom", "starts a global section"),
-    ("vertical tab", set_field(["frontends", 0, "custom"], "\vbackend evil"), "/frontends/0/custom", "vertical tabs"),
-    ("form feed in an action", set_rule({"name": "r", "frontend": "site", "action": ["custom"], "custom": "\fbackend x"}), "/httpRules/0/custom", "vertical tabs"),
-    ("variable", set_field(["customDefaults"], "\"${S}\" evil"), "/customDefaults", "may not start with a variable"),
-    ("conditional block", set_field(["frontends", 0, "custom"], ".if 0"), "/frontends/0/custom", "may not start with a variable or a conditional block"),
+    ("global text", set_field(["customGlobal"], "maxconn 1\nfrontend evil"), "/customGlobal", msg("sectionStart", line = 2, section = "frontend")),
+    ("defaults text", set_field(["customDefaults"], "  backend x"), "/customDefaults", msg("sectionStart", line = 1, section = "backend")),
+    ("frontend text", set_field(["frontends", 0, "custom"], "\tlisten x"), "/frontends/0/custom", msg("sectionStart", line = 1, section = "listen")),
+    ("quoted keyword", set_field(["frontends", 0, "custom"], "\"glo\"'bal'"), "/frontends/0/custom", msg("sectionStart", section = "global")),
+    ("backend text", set_field(["backends", 0, "custom"], "retries 1\nuserlist u"), "/backends/0/custom", msg("sectionStart", line = 2, section = "userlist")),
+    ("newer section", set_field(["backends", 0, "custom"], "crt-store x"), "/backends/0/custom", msg("sectionStart", section = "crt-store")),
+    ("carriage return", set_field(["backends", 0, "custom"], "retries 1\rfrontend x"), "/backends/0/custom", msg("textControlCharacters")),
+    ("custom action keyword", set_rule({"name": "r", "frontend": "site", "action": ["custom"], "custom": "frontend x"}), "/httpRules/0/custom", msg("sectionStart", section = "frontend")),
+    ("escaped keyword", set_field(["frontends", 0, "custom"], "\\x62ackend evil"), "/frontends/0/custom", msg("sectionStart", section = "backend")),
+    ("NUL ends the keyword", set_field(["frontends", 0, "custom"], "\"backend\\x00x\" evil"), "/frontends/0/custom", msg("sectionStart", section = "backend")),
+    ("hash ends the keyword", set_field(["frontends", 0, "custom"], "global#x"), "/frontends/0/custom", msg("sectionStart", section = "global")),
+    ("vertical tab", set_field(["frontends", 0, "custom"], "\vbackend evil"), "/frontends/0/custom", msg("textControlCharacters")),
+    ("form feed in an action", set_rule({"name": "r", "frontend": "site", "action": ["custom"], "custom": "\fbackend x"}), "/httpRules/0/custom", msg("textControlCharacters")),
+    ("variable", set_field(["customDefaults"], "\"${S}\" evil"), "/customDefaults", msg("variableOrConditional", word = repr("${S}"))),
+    ("conditional block", set_field(["frontends", 0, "custom"], ".if 0"), "/frontends/0/custom", msg("variableOrConditional", word = repr(".if"))),
     # Names and addresses.
-    ("server address", set_field(["backends", 0, "servers", 0, "address"], "a b"), "/backends/0/servers/0/address", "not an IP address"),
-    ("zoned server address", set_field(["backends", 0, "servers", 0, "address"], "fe80::1%eth0"), "/backends/0/servers/0/address", "not an IP address"),
-    ("legacy IPv4 form", set_field(["backends", 0, "servers", 0, "address"], "010.0.0.1"), "/backends/0/servers/0/address", "not an IP address"),
-    ("verify without a name", set_field(["backends", 0, "servers", 0, "tls"], ["verify"]), "/backends/0/servers/0/tls", "verify needs the server's host name"),
+    ("server address", set_field(["backends", 0, "servers", 0, "address"], "a b"), "/backends/0/servers/0/address", msg("serverAddress")),
+    ("zoned server address", set_field(["backends", 0, "servers", 0, "address"], "fe80::1%eth0"), "/backends/0/servers/0/address", msg("serverAddress")),
+    ("legacy IPv4 form", set_field(["backends", 0, "servers", 0, "address"], "010.0.0.1"), "/backends/0/servers/0/address", msg("serverAddress")),
+    ("verify without a name", set_field(["backends", 0, "servers", 0, "tls"], ["verify"]), "/backends/0/servers/0/tls", msg("verifyNeedsHostName")),
     # A comment would hide what follows on the line: later options, or a rule's conditions.
-    ("comment in bind options", set_field(["frontends", 0, "bindOptions"], "tfo # x"), "/frontends/0/bindOptions", "comment out"),
-    ("comment in tls options", set_field(["frontends", 0, "tlsOptions"], "allow-0rtt #x"), "/frontends/0/tlsOptions", "comment out"),
-    ("comment in server options", set_field(["backends", 0, "serverOptions"], "inter 3s # x"), "/backends/0/serverOptions", "comment out"),
+    ("comment in bind options", set_field(["frontends", 0, "bindOptions"], "tfo # x"), "/frontends/0/bindOptions", msg("commentHidesLine")),
+    ("comment in tls options", set_field(["frontends", 0, "tlsOptions"], "allow-0rtt #x"), "/frontends/0/tlsOptions", msg("commentHidesLine")),
+    ("comment in server options", set_field(["backends", 0, "serverOptions"], "inter 3s # x"), "/backends/0/serverOptions", msg("commentHidesLine")),
     ("comment before conditions", set_rule({"name": "r", "frontend": "site", "action": ["custom"], "custom": "http-request deny # admin",
-                                             "conditions": [{"name": "a", "fetch": ["path"], "strings": ["/admin"]}]}), "/httpRules/0/custom", "conditions"),
-    ("tab in a header value", set_rule({"name": "r", "frontend": "site", "action": ["setHeader"], "headerName": "X", "headerValue": "a\tb"}), "/httpRules/0/headerValue", "control character"),
+                                             "conditions": [{"name": "a", "fetch": ["path"], "strings": ["/admin"]}]}), "/httpRules/0/custom", msg("commentHidesConditions")),
+    ("tab in a header value", set_rule({"name": "r", "frontend": "site", "action": ["setHeader"], "headerName": "X", "headerValue": "a\tb"}), "/httpRules/0/headerValue", msg("controlCharacter", character = repr("\t"))),
     # Rules across fields the manifest cannot express.
-    ("HTTP health check on a TCP backend", set_field(["backends", 1, "healthCheck"], ["http"]), "/backends/1/healthCheck", "needs an http backend"),
-    ("cookie stickiness on a TCP backend", set_field(["backends", 1, "stickiness"], ["cookie"]), "/backends/1/stickiness", "needs an http backend"),
+    ("HTTP health check on a TCP backend", set_field(["backends", 1, "healthCheck"], ["http"]), "/backends/1/healthCheck", msg("healthCheckNeedsHttp")),
+    ("cookie stickiness on a TCP backend", set_field(["backends", 1, "stickiness"], ["cookie"]), "/backends/1/stickiness", msg("cookieNeedsHttp")),
     # Context and rules across fields: a certificate Andaru could not place (its key is not resolved yet), and a TLS
     # frontend whose primary and shared rows together list no certificate.
-    ("TLS without a certificate", set_field(["frontends", 0, "certificates"], []), "/frontends/0/certificates", "needs a certificate"),
+    ("TLS without a certificate", set_field(["frontends", 0, "certificates"], []), "/frontends/0/certificates", msg("certificateNeeded", type = "https")),
     # Ports.
-    ("unknown port", set_field(["frontends", 0, "binds", 0, "port"], "nope"), "/frontends/0/binds/0/port", "no port \"nope\""),
-    ("same port twice", set_field(["frontends", 1, "binds", 0, "port"], "https"), "/frontends/1/binds/0/port", "already bound by site"),
-    ("UDP port on tcp", set_field(["frontends", 1, "binds"], [{"port": "quic"}]), "/frontends/1/binds/0/port", "only on an https frontend"),
+    ("unknown port", set_field(["frontends", 0, "binds", 0, "port"], "nope"), "/frontends/0/binds/0/port", msg("portUnknown", port = repr("nope"))),
+    ("same port twice", set_field(["frontends", 1, "binds", 0, "port"], "https"), "/frontends/1/binds/0/port", msg("portAlreadyBound", port = repr("https"), frontend = "site")),
+    ("UDP port on tcp", set_field(["frontends", 1, "binds"], [{"port": "quic"}]), "/frontends/1/binds/0/port", msg("portUdp", port = repr("quic"))),
     # Kinds must match.
-    ("default backend of wrong kind", set_field(["frontends", 1, "defaultBackend"], "app"), "/frontends/1/defaultBackend", "no tcp backend"),
+    ("default backend of wrong kind", set_field(["frontends", 1, "defaultBackend"], "app"), "/frontends/1/defaultBackend", msg("defaultBackendKind", kind = "tcp", backend = repr("app"))),
     # Shared frontends.
-    ("shared of other type", add_frontends(frontend("b", "tcp", shared = True, primary = "site")), "/frontends/2/primary", "is https, not tcp"),
-    ("shared of shared", add_frontends(frontend("b", "https", shared = True, primary = "site"), frontend("c", "https", shared = True, primary = "b")), "/frontends/3/primary", "\"b\" is shared itself"),
+    ("shared of other type", add_frontends(frontend("b", "tcp", shared = True, primary = "site")), "/frontends/2/primary", msg("primaryOtherType", primary = repr("site"), primaryType = "https", type = "tcp")),
+    ("shared of shared", add_frontends(frontend("b", "https", shared = True, primary = "site"), frontend("c", "https", shared = True, primary = "b")), "/frontends/3/primary", msg("primaryShared", primary = repr("b"))),
 ]
 
 def test_refused():
@@ -189,7 +195,7 @@ def test_refused():
         change(ctx["settings"])
         answer = render(ctx)
         errors = answer.get("errors", [])
-        if not [e for e in errors if e["path"] == path and want in e["message"]]:
+        if not [e for e in errors if e["path"] == path and matches(e["message"], want)]:
             fail("%s: errors %r, want %r at %s" % (name, errors, want, path))
         if answer["files"]:
             fail("%s: files written beside errors" % name)

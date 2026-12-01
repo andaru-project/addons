@@ -1,3 +1,9 @@
+# 0.1.3
+
+HAProxy 3.2.28 (`docker.io/library/haproxy`, tag `3.2.28`).
+
+- Every text the add-on shows is an i18n key, with its English in `i18n/en.json`, so it can be translated.
+
 # 0.1.2
 
 HAProxy 3.2.28 (`docker.io/library/haproxy`, tag `3.2.28`).

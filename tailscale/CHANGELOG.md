@@ -1,3 +1,9 @@
+# 1.0.3
+
+Tailscale 1.104.7 (`ghcr.io/tailscale/tailscale`, tag `v1.104.7`).
+
+- Every text the add-on shows is an i18n key, with its English in `i18n/en.json`, so it can be translated.
+
 # 1.0.2
 
 Tailscale 1.104.7 (`ghcr.io/tailscale/tailscale`, tag `v1.104.7`).

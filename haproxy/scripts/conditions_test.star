@@ -115,7 +115,8 @@ def test_criterion_refuses():
 
 def test_condition_fields():
     for kind in [HTTP, TCP]:
-        by_name = {f["name"]: f for f in condition_fields(CATALOG, kind)}
+        fields, texts = condition_fields(CATALOG, kind)
+        by_name = {f["name"]: f for f in fields}
         offered = {o["value"]: o for o in by_name["fetch"]["options"]}
         for e in CATALOG["entries"]:
             fits = "excluded" not in e and kind in kinds(e)
@@ -124,7 +125,7 @@ def test_condition_fields():
                 fail("%s %s: offered %r, want %r" % (kind, e["name"], o != None, fits))
             if o == None:
                 continue
-            if o["group"] != category_title(e["category"]) or o["title"] != e["title"]:
+            if texts[o["group"]["i18n"]] != category_title(e["category"]) or texts[o["title"]["i18n"]] != e["title"]:
                 fail("%s %s: option %r" % (kind, e["name"], o))
             if ("deprecated" in e) != ("deprecated" in o):
                 fail("%s %s: deprecated %r" % (kind, e["name"], o.get("deprecated")))

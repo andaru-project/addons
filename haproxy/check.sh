@@ -3,14 +3,15 @@
 #
 #   - HAProxy's keyword dumps still match data/fetches.txt and data/acls.txt, which the condition catalog is checked
 #     against;
-#   - the manifest's condition properties are those scripts/fields.star generates from the catalog;
+#   - the manifest's condition properties, and their English in i18n/en.json, are those scripts/fields.star generates
+#     from the catalog;
 #   - HAProxy accepts what the render script writes for each fixture, data/test-*.json, with plain listeners in place
 #     of the descriptors Andaru passes.
 #
 # It needs jq, openssl, podman and andaru-addon-script: ADDON_SCRIPT is the command that runs it.
 #
 #   ADDON_SCRIPT="go run github.com/andaru-project/andaru/cmd/andaru-addon-script@<commit>" sh haproxy/check.sh
-#   sh haproxy/check.sh update   # also rewrites the dumps and the manifest's condition properties
+#   sh haproxy/check.sh update   # also rewrites the dumps, the manifest's condition properties and their English
 set -eu
 cd "$(dirname "$0")"
 : "${ADDON_SCRIPT:=andaru-addon-script}"
@@ -71,6 +72,16 @@ for kind in http tcp; do
 		fi
 	fi
 done
+
+# The conditions' texts are i18n keys: their English, from data/conditions.json, is in i18n/en.json.
+jq '.["en.json"] | fromjson' "$work/fields.json" >"$work/texts.json"
+if [ "${1:-}" = update ]; then
+	jq -s '.[0] + .[1]' i18n/en.json "$work/texts.json" >"$work/en.json"
+	cp "$work/en.json" i18n/en.json
+elif ! jq -e -s '.[1] as $want | .[0] as $have | all($want | keys[]; $have[.] == $want[.])' i18n/en.json "$work/texts.json" >/dev/null; then
+	echo "i18n/en.json differs from the conditions' texts scripts/fields.star generates: run check.sh update" >&2
+	status=1
+fi
 
 for fixture in data/test-*.json; do
 	name=$(basename "$fixture" .json)

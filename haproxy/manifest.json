@@ -165,7 +165,8 @@
               "advanced": true,
               "description": "Options written at the end of this port's bind line."
             }
-          ]
+          ],
+          "required": true
         },
         {
           "name": "certificates",
@@ -1268,6 +1269,7 @@
             {
               "minItems": 1,
               "name": "strings",
+              "required": true,
               "title": "Values",
               "type": "string-list",
               "visibleWhen": {
@@ -1370,6 +1372,7 @@
               "minItems": 1,
               "name": "integers",
               "pattern": "^[0-9]{1,18}(:[0-9]{1,18})?$",
+              "required": true,
               "title": "Values",
               "type": "string-list",
               "visibleWhen": {
@@ -1410,6 +1413,7 @@
             {
               "minItems": 1,
               "name": "networks",
+              "required": true,
               "title": "Networks",
               "type": "string-list",
               "visibleWhen": {
@@ -1466,6 +1470,7 @@
                   "value": "PATCH"
                 }
               ],
+              "required": true,
               "title": "Methods",
               "type": "enum",
               "visibleWhen": {
@@ -2298,6 +2303,7 @@
             {
               "minItems": 1,
               "name": "strings",
+              "required": true,
               "title": "Values",
               "type": "string-list",
               "visibleWhen": {
@@ -2378,6 +2384,7 @@
               "minItems": 1,
               "name": "integers",
               "pattern": "^[0-9]{1,18}(:[0-9]{1,18})?$",
+              "required": true,
               "title": "Values",
               "type": "string-list",
               "visibleWhen": {
@@ -2411,6 +2418,7 @@
             {
               "minItems": 1,
               "name": "networks",
+              "required": true,
               "title": "Networks",
               "type": "string-list",
               "visibleWhen": {

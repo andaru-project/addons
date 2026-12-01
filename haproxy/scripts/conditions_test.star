@@ -135,5 +135,11 @@ def test_condition_fields():
             fail("%s: a single choice needs maxItems 1" % kind)
         if kind == TCP and "header" in by_name:
             fail("TCP rules offer a header field, but no TCP fetch takes one")
+        # Andaru checks a hidden field not at all, and a shown one only when it is set: each value field the fetch shows
+        # must be set and hold a value.
+        for name in ["strings", "integers", "networks", "methods", "custom"]:
+            f = by_name.get(name)
+            if f != None and not (f.get("required") and f.get("minItems", f.get("minLength")) == 1):
+                fail("%s: %s is not required with at least one value: %r" % (kind, name, f))
         if by_name["backend"]["where"]["in"] != [kind]:
             fail("%s: backend reference %r" % (kind, by_name["backend"]))

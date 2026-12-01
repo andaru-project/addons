@@ -346,14 +346,14 @@ def condition_fields(cat, kind):
     if "stringMatch" in takes:
         fields.append({"name": "stringMatch", "type": "enum", "title": "Match", "maxItems": 1, "options": enum_options(STRING_MATCHES), "visibleWhen": when("stringMatch")})
         fields.append({"name": "ignoreCase", "type": "boolean", "title": "Ignore case", "default": False, "visibleWhen": when("stringMatch")})
-        fields.append({"name": "strings", "type": "string-list", "title": "Values", "minItems": 1, "visibleWhen": when("stringMatch")})
+        fields.append({"name": "strings", "type": "string-list", "title": "Values", "required": True, "minItems": 1, "visibleWhen": when("stringMatch")})
     if "integerMatch" in takes:
         fields.append({"name": "integerMatch", "type": "enum", "title": "Comparison", "maxItems": 1, "options": enum_options(INTEGER_MATCHES), "visibleWhen": when("integerMatch")})
-        fields.append({"name": "integers", "type": "string-list", "title": "Values", "minItems": 1, "pattern": INTEGER_VALUE, "visibleWhen": when("integerMatch")})
+        fields.append({"name": "integers", "type": "string-list", "title": "Values", "required": True, "minItems": 1, "pattern": INTEGER_VALUE, "visibleWhen": when("integerMatch")})
     if "networks" in takes:
-        fields.append({"name": "networks", "type": "string-list", "title": "Networks", "minItems": 1, "visibleWhen": when("networks")})
+        fields.append({"name": "networks", "type": "string-list", "title": "Networks", "required": True, "minItems": 1, "visibleWhen": when("networks")})
     if "methods" in takes:
-        fields.append({"name": "methods", "type": "enum", "title": "Methods", "minItems": 1, "options": enum_options(METHODS), "visibleWhen": when("methods")})
+        fields.append({"name": "methods", "type": "enum", "title": "Methods", "required": True, "minItems": 1, "options": enum_options(METHODS), "visibleWhen": when("methods")})
     fields.append({"name": "custom", "type": "string", "title": "Criterion", "required": True, "minLength": 1, "advanced": True,
                    "visibleWhen": {"property": "fetch", "in": [CUSTOM_FETCH]}})
     return fields

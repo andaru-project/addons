@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # Pin to a reviewed Andaru commit: this tool writes the index that the next job signs.
-  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@c1bf3905d271a40ba755c34e8dbb5419b31b1992 # andaru#309
+  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@6aac16cafa5dd8834e3d13c8c1c92af05394ab19 # andaru#311
   CATALOG_URL: https://addons.andaru.io/catalog.json
 
 jobs:
@@ -24,12 +24,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@6aac16cafa5dd8834e3d13c8c1c92af05394ab19 # v6
         with:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        uses: actions/setup-go@6aac16cafa5dd8834e3d13c8c1c92af05394ab19 # v6
         with:
           go-version: stable
           cache: false
@@ -61,7 +61,7 @@ jobs:
           go run "$ADDON_LINT" -index site/catalog.json -serial "$serial" site
 
       - name: Hand the unsigned site to the signing job
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@6aac16cafa5dd8834e3d13c8c1c92af05394ab19 # v7.0.2
         with:
           name: unsigned-site
           path: site
@@ -75,7 +75,7 @@ jobs:
     environment: catalog-signing
     steps:
       - name: Fetch the unsigned site
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: actions/download-artifact@6aac16cafa5dd8834e3d13c8c1c92af05394ab19 # v8.0.2
         with:
           name: unsigned-site
           path: site
@@ -106,7 +106,7 @@ jobs:
           openssl pkeyutl -verify -rawin -pubin -inkey site/catalog.pub -in site/catalog.json -sigfile site/catalog.json.sig
 
       - name: Upload the site
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@6aac16cafa5dd8834e3d13c8c1c92af05394ab19 # v5.0.0
         with:
           path: site
 
@@ -124,4 +124,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        uses: actions/deploy-pages@6aac16cafa5dd8834e3d13c8c1c92af05394ab19 # v5.0.1

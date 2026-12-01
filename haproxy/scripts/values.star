@@ -18,6 +18,14 @@ def q(s):
     """q quotes a value for a message."""
     return repr(s)
 
+def msg(key, **args):
+    """msg is a translatable message for errors: its key in i18n/en.json, below messages., and its placeholders' values
+    (strings or integers)."""
+    m = {"i18n": "messages." + key}
+    if args:
+        m["args"] = args
+    return m
+
 def only(s, chars, lo = 1, hi = 64):
     """only reports whether s is lo to hi bytes, each one of chars."""
     if len(s) < lo or len(s) > hi:
@@ -42,10 +50,10 @@ def quote(s):
 
     # HAProxy reads an empty word as the end of the arguments, dropping the values after it.
     if s == "":
-        return None, "an empty value has no safe form"
+        return None, msg("emptyValue")
     for c in s.codepoint_ords():
         if c < 0x20 or c == 0x7f:
-            return None, "control character %s" % q(chr(c))
+            return None, msg("controlCharacter", character = q(chr(c)))
     if "'" not in s:
         return "'" + s + "'", None
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$") + '"', None
@@ -128,12 +136,12 @@ def no_section(s):
     for i, l in enumerate(s.split("\n")):
         word = first_word(l)
         if word in SECTION_KEYWORDS:
-            return "line %d starts a %s section; custom text stays within its own section" % (i + 1, word)
+            return msg("sectionStart", line = i + 1, section = word)
 
         # An environment variable could hold a section keyword, and a conditional block (.if) could hide the
         # generated lines that follow.
         if "$" in word or word.startswith("."):
-            return "line %d starts with %s; a line may not start with a variable or a conditional block" % (i + 1, q(word))
+            return msg("variableOrConditional", line = i + 1, word = q(word))
     return None
 
 def check_text(s):
@@ -142,7 +150,7 @@ def check_text(s):
     # HAProxy also splits words at vertical tabs and form feeds, which would hide a keyword from no_section.
     for c in ["\r", "\v", "\f", "\0"]:
         if c in s:
-            return "carriage returns, vertical tabs, form feeds and NUL bytes are not allowed"
+            return msg("textControlCharacters")
     return no_section(s)
 
 # Addresses. Starlark has no address type, so they are parsed into integers and written back canonically, as Go's
@@ -291,4 +299,4 @@ def server_address(s):
     # A last label of digits only is a mistyped address, which libc would read its own way (010.0.0.1 is 8.0.0.1).
     if is_hostname(s) and not only(s.split(".")[-1], DIGITS, 1, 253):
         return s, True, None
-    return None, False, "%s is not an IP address or host name" % q(s)
+    return None, False, msg("serverAddress", address = q(s))

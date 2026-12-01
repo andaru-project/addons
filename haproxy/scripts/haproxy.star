@@ -2,7 +2,7 @@
 # has HAProxy's master load them, and on_event reloads it when a certificate it serves is renewed.
 
 load("conditions.star", "CATALOG", "HTTP", "TCP", "choice", "criterion")
-load("values.star", "check_text", "has_comment", "log_format", "only", "q", "quote", "server_address")
+load("values.star", "check_text", "has_comment", "log_format", "msg", "only", "q", "quote", "server_address")
 
 # Andaru validates the settings against the manifest before render runs: names, enums, ranges, required fields, keys
 # and references are as the manifest declares them, and a string holds no line break. Render checks only what the
@@ -60,6 +60,7 @@ def render(ctx):
     return {"files": g["files"]}
 
 def bad(g, path, message):
+    """bad reports an error at a settings path: message is a msg."""
     g["errors"].append({"path": path, "message": message})
 
 def line(g, text):
@@ -71,7 +72,7 @@ def optional(s):
 def options(g, path, s):
     """options checks options written before more text on their line: a # would comment out what follows."""
     if s and has_comment(s):
-        bad(g, path, "a # here would comment out what follows on the line")
+        bad(g, path, msg("commentHidesLine"))
 
 def text(g, path, s):
     """text writes custom section text as given, refusing only a line that would open another section."""
@@ -156,14 +157,14 @@ def frontends(g):
             for j, b in enumerate(f.get("binds", [])):
                 other = listeners.get(b["port"])
                 if other != None:
-                    bad(g, "%s/binds/%d/port" % (p, j), "port %s is already bound by %s; make one frontend shared" % (q(b["port"]), other))
+                    bad(g, "%s/binds/%d/port" % (p, j), msg("portAlreadyBound", port = q(b["port"]), frontend = other))
                 listeners[b["port"]] = f["name"]
             continue
         primary = fronts[by_name[f["primary"]]]
         if primary.get("shared"):
-            bad(g, p + "/primary", "%s is shared itself" % q(f["primary"]))
+            bad(g, p + "/primary", msg("primaryShared", primary = q(f["primary"])))
         elif primary["type"] != f["type"]:
-            bad(g, p + "/primary", "%s is %s, not %s" % (q(f["primary"]), choice(primary["type"]), choice(f["type"])))
+            bad(g, p + "/primary", msg("primaryOtherType", primary = q(f["primary"]), primaryType = choice(primary["type"]), type = choice(f["type"])))
         else:
             members[f["primary"]] = members.get(f["primary"], []) + [i]
     for f in fronts:
@@ -200,7 +201,7 @@ def frontend(g, members):
 
         # The primary's and its shared frontends' certificates together: a shared frontend may bring none.
         if not lines and not unplaced:
-            bad(g, p + "/certificates", "a %s frontend needs a certificate, on it or a shared frontend" % ftype)
+            bad(g, p + "/certificates", msg("certificateNeeded", type = ftype))
         name = "crt-%s.lst" % f.get("name")
         g["files"][name] = "\n".join(lines) + "\n"
         crt_list = " ssl crt-list " + SETTINGS_DIR + name
@@ -215,16 +216,16 @@ def frontend(g, members):
         bp = "%s/binds/%d" % (p, j)
         port = g["ports"].get(b["port"])
         if port == None:
-            bad(g, bp + "/port", "no port %s; add it to the add-on's ports" % q(b.get("port")))
+            bad(g, bp + "/port", msg("portUnknown", port = q(b.get("port"))))
             continue
         fds = port.get("fd", "").split(",")
         if not all([fd.startswith("fd@") and only(fd[3:], "0123456789", 1, 5) for fd in fds]):
-            bad(g, bp + "/port", "port %s has no listening socket; choose where it listens" % q(b["port"]))
+            bad(g, bp + "/port", msg("portNoSocket", port = q(b["port"])))
             continue
         if port["protocol"] == "udp":
             # QUIC: HTTP/3 on the UDP port, with the same certificates.
             if ftype != "https":
-                bad(g, bp + "/port", "%s is a UDP port, which serves HTTP/3 and only on an https frontend" % q(b["port"]))
+                bad(g, bp + "/port", msg("portUdp", port = q(b["port"])))
                 continue
             address = ",".join(["quic+" + fd for fd in fds])
             bind_options = crt_list + " alpn h3" + tls
@@ -318,7 +319,7 @@ def frontend(g, members):
     if default:
         # The manifest cannot tie the backend's mode to the frontend's type.
         if g["backends"][default] != kind:
-            bad(g, p + "/defaultBackend", "no %s backend %s" % (kind, q(default)))
+            bad(g, p + "/defaultBackend", msg("defaultBackendKind", kind = kind, backend = q(default)))
         line(g, "default_backend %s" % default)
     for mi in members:
         text(g, "/frontends/%d/custom" % mi, fronts[mi].get("custom"))
@@ -334,7 +335,7 @@ def action(g, p, kind, r):
         # The conditions follow as its if: a comment would drop them, and the rule would apply to everything.
         err = check_text(custom)
         if err == None and r.get("conditions") and has_comment(custom):
-            err = "a # would comment out the rule's conditions"
+            err = msg("commentHidesConditions")
         if err != None:
             bad(g, p + "/custom", err)
             return None
@@ -365,7 +366,7 @@ def backend(g, p, b):
         check = " check"
     elif health == "http":
         if mode != HTTP:
-            bad(g, p + "/healthCheck", "an HTTP health check needs an http backend")
+            bad(g, p + "/healthCheck", msg("healthCheckNeedsHttp"))
         word, err = quote(b.get("checkPath") or "/")
         if err != None:
             bad(g, p + "/checkPath", err)
@@ -376,7 +377,7 @@ def backend(g, p, b):
     stickiness = choice(b.get("stickiness"))
     if stickiness == "cookie":
         if mode != HTTP:
-            bad(g, p + "/stickiness", "cookie stickiness needs an http backend")
+            bad(g, p + "/stickiness", msg("cookieNeedsHttp"))
         line(g, "cookie SERVERID insert indirect nocache")
     elif stickiness == "source":
         line(g, "stick-table type ipv6 size 1m expire 30m")
@@ -405,7 +406,7 @@ def backend(g, p, b):
         if tls == "verify":
             # Without a name, HAProxy would accept any certificate a trusted CA signed.
             if not host:
-                bad(g, sp + "/tls", "verify needs the server's host name, to check its certificate against")
+                bad(g, sp + "/tls", msg("verifyNeedsHostName"))
             l += " ssl verify required ca-file @system-ca sni str(%s) verifyhost %s" % (addr, addr)
         elif tls == "no-verify":
             l += " ssl verify none"

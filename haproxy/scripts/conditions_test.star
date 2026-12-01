@@ -1,4 +1,10 @@
 load("conditions.star", "CATALOG", "CUSTOM_FETCH", "HTTP", "TCP", "category_title", "condition_fields", "criterion", "kinds", "load_catalog", "parse_dump")
+load("values.star", "msg")
+
+def matches(m, want):
+    """matches reports whether message m has want's key and at least its arguments."""
+    args = m.get("args", {}) if type(m) == "dict" else {}
+    return type(m) == "dict" and m["i18n"] == want["i18n"] and all([args.get(k) == v for k, v in want.get("args", {}).items()])
 
 def dump():
     d, err = parse_dump(data("fetches.txt"))
@@ -89,28 +95,28 @@ def test_criterion():
 
 def test_criterion_refuses():
     for name, cond, w, want in [
-        ("TLS terminated on plain http", {"fetch": ["ssl_fc_sni"], "strings": ["a"]}, where(HTTP, "http"), "needs TLS terminated"),
-        ("TLS terminated on passthrough", {"fetch": ["ssl_fc"]}, where(TCP, "tcp"), "needs TLS terminated"),
-        ("ClientHello on tcp-tls", {"fetch": ["req.ssl_sni"], "strings": ["a"]}, where(TCP, "tcp-tls"), "passed through"),
-        ("later argument without earlier", {"fetch": ["req.hdr"], "occurrence": 1, "strings": ["x"]}, where(HTTP, "http"), "needs header"),
-        ("required argument", {"fetch": ["fc_pp_tlv"], "strings": ["x"]}, where(HTTP, "https"), "required"),
-        ("tab in a value", {"fetch": ["path"], "strings": ["/a\tb"]}, where(HTTP, "http"), "control character"),
+        ("TLS terminated on plain http", {"fetch": ["ssl_fc_sni"], "strings": ["a"]}, where(HTTP, "http"), msg("fetchNeedsTls", fetch = "ssl_fc_sni", type = "http")),
+        ("TLS terminated on passthrough", {"fetch": ["ssl_fc"]}, where(TCP, "tcp"), msg("fetchNeedsTls", fetch = "ssl_fc", type = "tcp")),
+        ("ClientHello on tcp-tls", {"fetch": ["req.ssl_sni"], "strings": ["a"]}, where(TCP, "tcp-tls"), msg("fetchNeedsPassthrough", fetch = "req.ssl_sni")),
+        ("later argument without earlier", {"fetch": ["req.hdr"], "occurrence": 1, "strings": ["x"]}, where(HTTP, "http"), msg("argumentNeedsEarlier", argument = "occurrence", earlier = "header")),
+        ("required argument", {"fetch": ["fc_pp_tlv"], "strings": ["x"]}, where(HTTP, "https"), msg("argumentRequired", fetch = "fc_pp_tlv")),
+        ("tab in a value", {"fetch": ["path"], "strings": ["/a\tb"]}, where(HTTP, "http"), msg("strings.controlCharacter", index = 0, character = repr("\t"))),
         # HAProxy reads a leading - as a range: -5 would be :5.
-        ("negative value", {"fetch": ["req.hdr_val"], "header": "x", "integers": ["-5"]}, where(HTTP, "http"), "not a whole number"),
-        ("negative threshold", {"fetch": ["req.hdr_val"], "header": "x", "integerMatch": ["ge"], "integers": ["-5"]}, where(HTTP, "http"), "not a whole number"),
-        ("negative range", {"fetch": ["req.hdr_val"], "header": "x", "integers": ["-5:5"]}, where(HTTP, "http"), "not a whole number"),
-        ("empty value", {"fetch": ["path"], "strings": ["", "/admin"]}, where(HTTP, "http"), "empty value"),
-        ("bad network", {"fetch": ["src"], "networks": ["example.com"]}, where(HTTP, "http"), "not an address"),
-        ("zoned address", {"fetch": ["src"], "networks": ["fe80::1%eth0"]}, where(HTTP, "http"), "not an address"),
-        ("bad integer", {"fetch": ["dst_port"], "integers": ["80 || 1"]}, where(HTTP, "http"), "not a whole number"),
-        ("range with comparison", {"fetch": ["dst_port"], "integerMatch": ["ge"], "integers": ["1:2"]}, where(HTTP, "http"), "not a whole number"),
-        ("two values with comparison", {"fetch": ["dst_port"], "integerMatch": ["ge"], "integers": ["1", "2"]}, where(HTTP, "http"), "exactly one"),
-        ("bad length", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["a"]}, where(HTTP, "http"), "whole number"),
-        ("length too long", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["70000"]}, where(HTTP, "http"), "whole number"),
-        ("reversed range", {"fetch": ["dst_port"], "integers": ["8080:80"]}, where(HTTP, "http"), "starts above its end"),
+        ("negative value", {"fetch": ["req.hdr_val"], "header": "x", "integers": ["-5"]}, where(HTTP, "http"), msg("integerOrRange", index = 0)),
+        ("negative threshold", {"fetch": ["req.hdr_val"], "header": "x", "integerMatch": ["ge"], "integers": ["-5"]}, where(HTTP, "http"), msg("integer", index = 0)),
+        ("negative range", {"fetch": ["req.hdr_val"], "header": "x", "integers": ["-5:5"]}, where(HTTP, "http"), msg("integerOrRange", index = 0)),
+        ("empty value", {"fetch": ["path"], "strings": ["", "/admin"]}, where(HTTP, "http"), msg("strings.emptyValue", index = 0)),
+        ("bad network", {"fetch": ["src"], "networks": ["example.com"]}, where(HTTP, "http"), msg("network", index = 0, value = repr("example.com"))),
+        ("zoned address", {"fetch": ["src"], "networks": ["fe80::1%eth0"]}, where(HTTP, "http"), msg("network", index = 0)),
+        ("bad integer", {"fetch": ["dst_port"], "integers": ["80 || 1"]}, where(HTTP, "http"), msg("integerOrRange", value = repr("80 || 1"))),
+        ("range with comparison", {"fetch": ["dst_port"], "integerMatch": ["ge"], "integers": ["1:2"]}, where(HTTP, "http"), msg("integer", index = 0)),
+        ("two values with comparison", {"fetch": ["dst_port"], "integerMatch": ["ge"], "integers": ["1", "2"]}, where(HTTP, "http"), msg("integersExactlyOne")),
+        ("bad length", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["a"]}, where(HTTP, "http"), msg("length", index = 0)),
+        ("length too long", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["70000"]}, where(HTTP, "http"), msg("length", index = 0)),
+        ("reversed range", {"fetch": ["dst_port"], "integers": ["8080:80"]}, where(HTTP, "http"), msg("integerRangeReversed", value = repr("8080:80"))),
     ]:
         got, err = criterion(CATALOG, cond, w)
-        if err == None or want not in err:
+        if got != None or not matches(err, want):
             fail("%s: got %r, %r; want an error with %r" % (name, got, err, want))
 
 def test_condition_fields():

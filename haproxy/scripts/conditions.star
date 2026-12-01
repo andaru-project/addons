@@ -2,7 +2,7 @@
 # keyword dump (data/fetches.txt, `haproxy -dKsmp -q -c -f /dev/null` from the add-on's image), and the criterion of
 # an HAProxy acl line written from a condition.
 
-load("values.star", "DIGITS", "network", "only", "q", "quote")
+load("values.star", "DIGITS", "msg", "network", "only", "q", "quote")
 
 # Columns of the dump's context flags.
 COL_TCP_CONTENT = 2  # frontend tcp-request content rule
@@ -210,9 +210,9 @@ def criterion(cat, c, where):
     e = cat["offered"][fetch]
     ftype = where["frontend_type"]
     if e.get("tls") == "terminated" and ftype not in ["https", "tcp-tls"]:
-        return None, "fetch: %s needs TLS terminated here, and a %s frontend does not terminate it" % (fetch, ftype)
+        return None, msg("fetchNeedsTls", fetch = fetch, type = ftype)
     if e.get("tls") == "clienthello" and ftype != "tcp":
-        return None, "fetch: %s reads TLS passed through, which only a tcp frontend does" % fetch
+        return None, msg("fetchNeedsPassthrough", fetch = fetch)
 
     args = []
     missing = -1
@@ -220,12 +220,12 @@ def criterion(cat, c, where):
         v = condition_arg(c, meaning)
         if v == "":
             if i < e["fetch"]["required"]:
-                return None, "%s: required by %s" % (meaning, fetch)
+                return None, msg("argumentRequired", argument = meaning, fetch = fetch)
             if missing < 0:
                 missing = i
             continue
         if missing >= 0:
-            return None, "%s: needs %s too" % (meaning, e["args"][missing])
+            return None, msg("argumentNeedsEarlier", argument = meaning, earlier = e["args"][missing])
         args.append(v)
     expr = fetch
     if args:
@@ -241,7 +241,7 @@ def criterion(cat, c, where):
         for i, s in enumerate(networks):
             n = network(s)
             if n == None:
-                return None, "networks/%d: %s is not an address or network" % (i, q(s))
+                return None, msg("network", index = i, value = q(s))
             lines.append(n)
         return expr + " -n -f " + where["list"](lines), None
     if kind == "int":
@@ -266,26 +266,27 @@ def criterion(cat, c, where):
     for i, s in enumerate(strings):
         if match == "len":
             if not only(s, DIGITS, 1, 18) or int(s) > 65535:
-                return None, "strings/%d: a length must be a whole number" % i
+                return None, msg("length", index = i)
             values.append(s)
             continue
         word, err = quote(s)
         if err != None:
-            return None, "strings/%d: %s" % (i, err)
+            # quote's refusal, with the value's place in the list.
+            return None, msg("strings." + err["i18n"].removeprefix("messages."), index = i, **err.get("args", {}))
         values.append(word)
     return expr + flags + " -- " + " ".join(values), None
 
 def check_integers(values, ranges):
     if not ranges and len(values) != 1:
-        return "integers: exactly one is required with ge, gt, le or lt"
+        return msg("integersExactlyOne")
     for i, s in enumerate(values):
         parts = s.split(":") if ranges else [s]
         if len(parts) > 2 or not all([only(p, DIGITS, 1, 18) for p in parts]):
             if ranges:
-                return "integers/%d: %s is not a whole number or a range such as 1000:2000" % (i, q(s))
-            return "integers/%d: %s is not a whole number" % (i, q(s))
+                return msg("integerOrRange", index = i, value = q(s))
+            return msg("integer", index = i, value = q(s))
         if len(parts) == 2 and int(parts[0]) > int(parts[1]):
-            return "integers/%d: %s starts above its end" % (i, q(s))
+            return msg("integerRangeReversed", index = i, value = q(s))
     return None
 
 def category_title(name):

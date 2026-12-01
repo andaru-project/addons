@@ -1,3 +1,9 @@
+# 0.1.4
+
+HAProxy 3.2.28 (`docker.io/library/haproxy`, tag `3.2.28`).
+
+- The settings pages' refusals are translatable: each is an i18n key with its English in `i18n/en.json`.
+
 # 0.1.3
 
 HAProxy 3.2.28 (`docker.io/library/haproxy`, tag `3.2.28`).

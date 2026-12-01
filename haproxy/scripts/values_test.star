@@ -1,4 +1,9 @@
-load("values.star", "first_word", "network", "no_section", "quote", "server_address")
+load("values.star", "first_word", "msg", "network", "no_section", "quote", "server_address")
+
+def matches(m, want):
+    """matches reports whether message m has want's key and at least its arguments."""
+    args = m.get("args", {}) if type(m) == "dict" else {}
+    return type(m) == "dict" and m["i18n"] == want["i18n"] and all([args.get(k) == v for k, v in want.get("args", {}).items()])
 
 def eq(got, want, what):
     if got != want:
@@ -13,9 +18,9 @@ def test_quote():
         ("/it's \"$HOME\" \\x", '"/it\'s \\"\\$HOME\\" \\\\x"'),
     ]:
         eq(quote(s), (want, None), "quote(%r)" % s)
-    for s, want in [("", "empty value"), ("/a\nfrontend x", "control character"), ("a\x7fb", "control character")]:
+    for s, want in [("", msg("emptyValue")), ("/a\nfrontend x", msg("controlCharacter", character = repr("\n"))), ("a\x7fb", msg("controlCharacter", character = repr("\x7f")))]:
         word, err = quote(s)
-        if word != None or want not in err:
+        if word != None or not matches(err, want):
             fail("quote(%r) = %r, %r; want an error with %r" % (s, word, err, want))
 
 def test_first_word():
@@ -33,13 +38,13 @@ def test_first_word():
 def test_no_section():
     eq(no_section("maxconn 1\n# backend is a word here"), None, "comment")
     for text, want in [
-        ("maxconn 1\nfrontend evil", "line 2 starts a frontend section"),
-        ("crt-store x", "starts a crt-store section"),
-        ('"${S}" evil', "may not start with a variable"),
-        (".if 0", "may not start with a variable or a conditional block"),
+        ("maxconn 1\nfrontend evil", msg("sectionStart", line = 2, section = "frontend")),
+        ("crt-store x", msg("sectionStart", line = 1, section = "crt-store")),
+        ('"${S}" evil', msg("variableOrConditional", word = repr("${S}"))),
+        (".if 0", msg("variableOrConditional", line = 1, word = repr(".if"))),
     ]:
         err = no_section(text)
-        if err == None or want not in err:
+        if not matches(err, want):
             fail("no_section(%r) = %r, want %r" % (text, err, want))
 
 def test_network():
@@ -72,5 +77,5 @@ def test_server_address():
 
     # A last label of digits only is a mistyped address.
     for s in ["a b", "fe80::1%eth0", "010.0.0.1", "-a.example", "a..b"]:
-        if server_address(s)[2] == None:
+        if not matches(server_address(s)[2], msg("serverAddress", address = repr(s))):
             fail("server_address(%r) was accepted" % s)

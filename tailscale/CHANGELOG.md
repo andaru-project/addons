@@ -1,3 +1,9 @@
+# 1.0.2
+
+Tailscale 1.104.7 (`ghcr.io/tailscale/tailscale`, tag `v1.104.7`).
+
+- Lists why it runs privileged, one reason per line, for Andaru's Privileged mode panel.
+
 # 1.0.1
 
 Tailscale 1.104.7 (`ghcr.io/tailscale/tailscale`, tag `v1.104.7`).

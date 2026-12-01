@@ -1,7 +1,8 @@
 # 0.1.1
 
-HAProxy 3.2.27 (`docker.io/library/haproxy`, tag `3.2`).
+HAProxy 3.2.28 (`docker.io/library/haproxy`, tag `3.2.28`).
 
+- HAProxy 3.2.28, pinned by its exact release tag. Its new `h2_enabled` fetch, a process setting, is not offered as a condition: 87 are offered and 367 excluded.
 - The settings pages refuse more mistakes as you type: a condition needs at least one value, a custom condition or rule needs its text, a redirect its location, and a health check path starts with `/` (an empty one checks `/`).
 - The render script no longer repeats the checks the settings pages already make, so an error shows once, where you made it.
 

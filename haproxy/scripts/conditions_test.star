@@ -11,8 +11,8 @@ def test_catalog_matches_dump():
     if errs:
         fail("the catalog does not match HAProxy's dump:\n" + "\n".join(errs))
     offered = [e for e in cat["entries"] if "excluded" not in e]
-    if len(offered) != 87 or len(cat["entries"]) - len(offered) != 366:
-        fail("%d offered and %d excluded, want 87 and 366" % (len(offered), len(cat["entries"]) - len(offered)))
+    if len(offered) != 87 or len(cat["entries"]) - len(offered) != 367:
+        fail("%d offered and %d excluded, want 87 and 367" % (len(offered), len(cat["entries"]) - len(offered)))
 
 def test_drift_is_caught():
     d = dump()

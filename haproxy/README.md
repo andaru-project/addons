@@ -32,7 +32,7 @@ Andaru validates the settings against the manifest before render runs: names, ch
 
 ## Conditions
 
-`data/fetches.txt` and `data/acls.txt` are HAProxy's keyword dumps (`haproxy -dKsmp -q -c -f /dev/null` and `haproxy -dKacl -q -c -f /dev/null`) from the pinned image. `data/conditions.json` has an entry for each fetch the dump allows in a frontend's `tcp-request content` or `http-request` rules: 87 offered and 366 excluded. An offered entry has a title, a description, a category, the meaning of each argument and its default match method, and `tls` when it needs TLS terminated here (`terminated`) or passed through (`clienthello`). A deprecated fetch is offered with `deprecated` and its replacement. An excluded entry has its reason (`alias`, `internal`, `statistics`, `context`, `setup` or `type`) and a note. The script tests fail when the catalog misses a fetch of the dump or names one the dump no longer has.
+`data/fetches.txt` and `data/acls.txt` are HAProxy's keyword dumps (`haproxy -dKsmp -q -c -f /dev/null` and `haproxy -dKacl -q -c -f /dev/null`) from the pinned image. `data/conditions.json` has an entry for each fetch the dump allows in a frontend's `tcp-request content` or `http-request` rules: 87 offered and 367 excluded. An offered entry has a title, a description, a category, the meaning of each argument and its default match method, and `tls` when it needs TLS terminated here (`terminated`) or passed through (`clienthello`). A deprecated fetch is offered with `deprecated` and its replacement. An excluded entry has its reason (`alias`, `internal`, `statistics`, `context`, `setup` or `type`) and a note. The script tests fail when the catalog misses a fetch of the dump or names one the dump no longer has.
 
 ## Tests
 

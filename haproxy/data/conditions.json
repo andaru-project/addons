@@ -530,6 +530,11 @@
    "note": "HTTP/2 and HTTP/3 stream internals."
   },
   {
+   "name": "h2_enabled",
+   "excluded": "internal",
+   "note": "A process setting."
+  },
+  {
    "name": "hdr",
    "excluded": "alias",
    "note": "Same as req.hdr.",

@@ -12,7 +12,7 @@
   "description": {
     "i18n": "description"
   },
-  "version": "1.0.2",
+  "version": "1.0.3",
   "application": {
     "name": "Tailscale",
     "version": "1.104.7"
@@ -46,9 +46,15 @@
   },
   "systemAccess": {
     "reasons": [
-      "Create the tailscale0 network interface",
-      "Route your tailnet through tailscale0",
-      "Create routes to exposed subnets (if enabled)"
+      {
+        "i18n": "systemAccess.reasons.0"
+      },
+      {
+        "i18n": "systemAccess.reasons.1"
+      },
+      {
+        "i18n": "systemAccess.reasons.2"
+      }
     ]
   },
   "interfaces": [

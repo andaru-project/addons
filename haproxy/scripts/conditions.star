@@ -291,13 +291,23 @@ def check_integers(values, ranges):
 def category_title(name):
     return dict(CATEGORIES).get(name, name)
 
-def enum_options(values):
-    return [{"value": v, "title": v} for v in values]
-
 def condition_fields(cat, kind):
     """condition_fields are the manifest's properties of a condition of an HTTP or TCP rule: a name, the fetch enum,
     one field per argument meaning, and the match and value fields, each shown only for the fetches that take it. An
-    enum with one choice has maxItems 1, since Andaru stores every enum's selection as an array."""
+    enum with one choice has maxItems 1, since Andaru stores every enum's selection as an array.
+
+    Every text is an i18n key, so the page can be translated: it returns the fields and the English of each key, for
+    i18n/en.json."""
+    texts = {}
+
+    def text(key, english):
+        texts["conditions." + key] = english
+        return {"i18n": "conditions." + key}
+
+    def enum_options(field, values):
+        # By position: a value such as the delimiter & is no key.
+        return [{"value": v, "title": text("%s.%d" % (field, i), v)} for i, v in enumerate(values)]
+
     offered = [e for e in cat["entries"] if "excluded" not in e and kind in kinds(e)]
 
     # Current options first, by category, then the deprecated ones.
@@ -307,56 +317,59 @@ def condition_fields(cat, kind):
     options = []
     takes = {}  # field name: fetches showing it
     for e in offered:
-        o = {"value": e["name"], "title": e["title"], "description": e["description"], "group": category_title(e["category"])}
+        description = e["description"]
         if e.get("tls") == "terminated":
-            o["description"] = e["description"] + " Only on https and tcp-tls frontends, which terminate TLS."
+            description += " Only on https and tcp-tls frontends, which terminate TLS."
         elif e.get("tls") == "clienthello":
-            o["description"] = e["description"] + " Only on tcp frontends, which pass TLS through."
+            description += " Only on tcp frontends, which pass TLS through."
+        key = "fetch." + e["name"]
+        o = {"value": e["name"], "title": text(key + ".title", e["title"]), "description": text(key + ".description", description),
+             "group": text("group." + e["category"], category_title(e["category"]))}
         if "deprecated" in e:
-            o["deprecated"] = {"note": e["deprecated"]["note"], "replacement": e["deprecated"]["replacement"]}
+            o["deprecated"] = {"note": text(key + ".deprecated", e["deprecated"]["note"]), "replacement": text(key + ".replacement", e["deprecated"]["replacement"])}
         options.append(o)
         values = {"str": "stringMatch", "int": "integerMatch", "addr": "networks", "meth": "methods"}.get(entry_kind(e))
         for a in e.get("args", []) + ([values] if values else []):
             takes.setdefault(a, []).append(e["name"])
-    options.append({"value": CUSTOM_FETCH, "title": "Custom criterion", "group": "Custom",
-                    "description": "An ACL criterion written as given, such as req.hdr(host) -m end .example.com."})
+    options.append({"value": CUSTOM_FETCH, "title": text("fetch.custom.title", "Custom criterion"), "group": text("group.custom", "Custom"),
+                    "description": text("fetch.custom.description", "An ACL criterion written as given, such as req.hdr(host) -m end .example.com.")})
 
     def when(name):
         return {"property": "fetch", "in": takes[name]}
 
     fields = [
-        {"name": "name", "type": "string", "title": "Name", "required": True, "pattern": "^[a-z][a-z0-9-]{0,31}$"},
-        {"name": "fetch", "type": "enum", "title": "Condition", "required": True, "minItems": 1, "maxItems": 1, "options": options},
-        {"name": "negate", "type": "boolean", "title": "Negate", "default": False},
+        {"name": "name", "type": "string", "title": text("name", "Name"), "required": True, "pattern": "^[a-z][a-z0-9-]{0,31}$"},
+        {"name": "fetch", "type": "enum", "title": text("fetch", "Condition"), "required": True, "minItems": 1, "maxItems": 1, "options": options},
+        {"name": "negate", "type": "boolean", "title": text("negate", "Negate"), "default": False},
     ]
     for a in MEANINGS:
         if a not in takes:
             continue
         m = MEANINGS[a]
-        f = {"name": a, "title": m["title"], "visibleWhen": when(a)}
+        f = {"name": a, "title": text(a, m["title"]), "visibleWhen": when(a)}
         if m.get("backend"):
             f.update(type = "reference", list = "/backends", where = {"property": "mode", "in": [kind]})
         elif m.get("integer"):
             f.update(type = "integer", minimum = m["minimum"], maximum = m["maximum"])
         elif "options" in m:
-            f.update(type = "enum", options = enum_options(m["options"]), maxItems = 1)
+            f.update(type = "enum", options = enum_options(a, m["options"]), maxItems = 1)
         else:
             f.update(type = "string", pattern = m["pattern"])
         fields.append(f)
     if "stringMatch" in takes:
-        fields.append({"name": "stringMatch", "type": "enum", "title": "Match", "maxItems": 1, "options": enum_options(STRING_MATCHES), "visibleWhen": when("stringMatch")})
-        fields.append({"name": "ignoreCase", "type": "boolean", "title": "Ignore case", "default": False, "visibleWhen": when("stringMatch")})
-        fields.append({"name": "strings", "type": "string-list", "title": "Values", "required": True, "minItems": 1, "visibleWhen": when("stringMatch")})
+        fields.append({"name": "stringMatch", "type": "enum", "title": text("stringMatch", "Match"), "maxItems": 1, "options": enum_options("stringMatch", STRING_MATCHES), "visibleWhen": when("stringMatch")})
+        fields.append({"name": "ignoreCase", "type": "boolean", "title": text("ignoreCase", "Ignore case"), "default": False, "visibleWhen": when("stringMatch")})
+        fields.append({"name": "strings", "type": "string-list", "title": text("values", "Values"), "required": True, "minItems": 1, "visibleWhen": when("stringMatch")})
     if "integerMatch" in takes:
-        fields.append({"name": "integerMatch", "type": "enum", "title": "Comparison", "maxItems": 1, "options": enum_options(INTEGER_MATCHES), "visibleWhen": when("integerMatch")})
-        fields.append({"name": "integers", "type": "string-list", "title": "Values", "required": True, "minItems": 1, "pattern": INTEGER_VALUE, "visibleWhen": when("integerMatch")})
+        fields.append({"name": "integerMatch", "type": "enum", "title": text("integerMatch", "Comparison"), "maxItems": 1, "options": enum_options("integerMatch", INTEGER_MATCHES), "visibleWhen": when("integerMatch")})
+        fields.append({"name": "integers", "type": "string-list", "title": text("values", "Values"), "required": True, "minItems": 1, "pattern": INTEGER_VALUE, "visibleWhen": when("integerMatch")})
     if "networks" in takes:
-        fields.append({"name": "networks", "type": "string-list", "title": "Networks", "required": True, "minItems": 1, "visibleWhen": when("networks")})
+        fields.append({"name": "networks", "type": "string-list", "title": text("networks", "Networks"), "required": True, "minItems": 1, "visibleWhen": when("networks")})
     if "methods" in takes:
-        fields.append({"name": "methods", "type": "enum", "title": "Methods", "required": True, "minItems": 1, "options": enum_options(METHODS), "visibleWhen": when("methods")})
-    fields.append({"name": "custom", "type": "string", "title": "Criterion", "required": True, "minLength": 1, "advanced": True,
+        fields.append({"name": "methods", "type": "enum", "title": text("methods", "Methods"), "required": True, "minItems": 1, "options": enum_options("methods", METHODS), "visibleWhen": when("methods")})
+    fields.append({"name": "custom", "type": "string", "title": text("custom", "Criterion"), "required": True, "minLength": 1, "advanced": True,
                    "visibleWhen": {"property": "fetch", "in": [CUSTOM_FETCH]}})
-    return fields
+    return fields, texts
 
 def _catalog():
     dump, err = parse_dump(data("fetches.txt"))

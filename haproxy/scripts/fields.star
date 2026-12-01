@@ -1,5 +1,6 @@
 # fields.star renders the manifest's condition properties from the catalog, for the checks in check.sh: the HTTP rules'
-# as http.json and the TCP rules' as tcp.json. It is no entry point of the add-on.
+# as http.json, the TCP rules' as tcp.json, and the English of their i18n keys as en.json. It is no entry point of the
+# add-on.
 
 load("conditions.star", "CATALOG", "HTTP", "TCP", "condition_fields", "load_catalog", "parse_dump")
 
@@ -8,4 +9,10 @@ def render(ctx):
     errs = load_catalog(data("conditions.json"), parse_dump(data("fetches.txt"))[0])[1]
     if errs:
         fail("the catalog does not match HAProxy's dump:\n" + "\n".join(errs))
-    return {"files": {kind + ".json": json.indent(json.encode(condition_fields(CATALOG, kind))) + "\n" for kind in [HTTP, TCP]}}
+    files, texts = {}, {}
+    for kind in [HTTP, TCP]:
+        fields, t = condition_fields(CATALOG, kind)
+        files[kind + ".json"] = json.indent(json.encode(fields)) + "\n"
+        texts.update(t)
+    files["en.json"] = json.indent(json.encode(texts)) + "\n"
+    return {"files": files}

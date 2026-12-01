@@ -13,7 +13,7 @@ Each add-on is one directory named after its slug:
   manifest.json     required: the add-on manifest (v1)
   icon.svg          optional: static SVG, at most 64 KiB
   CHANGELOG.md      optional: release notes in Markdown, at most 1 MiB
-  i18n/<locale>.json  optional: texts for {"i18n": "key"} references; en.json is required if any are used
+  i18n/<locale>.json  texts for {"i18n": "key"} references: every text the manifest shows is one, with en.json
   scripts/<name>.star optional: Starlark scripts Andaru runs, such as render and reload handlers, and their tests
   data/<name>       optional: files the scripts read
 ```
@@ -25,6 +25,9 @@ Scripts are reviewed with the manifest, in the same pull request; their contract
 1. Pin `runtime.image` to the multi-arch index digest (`<registry>/<repo>@sha256:…`). It must cover `linux/amd64` and `linux/arm64`.
 2. Set `runtime.imageTag` to the upstream tag that resolves to that digest today: an exact release tag (`3.2.28`), not a floating one (`3.2`) that moves with every upstream patch. If the image has no release tag, repeat the digest. Docker's official images still rebuild an exact tag in place when its base image changes. The registry check then fails for an add-on a pull request changes: pin the digest the tag names now, and rerun the add-on's checks (`haproxy/check.sh` for HAProxy).
 3. Bump `version`, update `application.version` and add a `CHANGELOG.md` entry.
+   Write every text the add-on shows (titles, descriptions, options, reasons) as an `{"i18n": "key"}` reference, with its
+   English in `i18n/en.json`: the lint refuses English in the manifest, so everything can be translated. Only `name` and
+   `application.name`, product names, stay plain.
    An add-on runs rootless, with no capabilities or devices, unless it declares `systemAccess` with the reasons it
    needs more: `reasons`, one short action per thing it does with that access ("Create the tailscale0 network
    interface"). Andaru marks such an add-on Privileged and lists the reasons on its details page.

@@ -9,8 +9,10 @@
   "id": "org.andaru.haproxy",
   "slug": "haproxy",
   "name": "HAProxy",
-  "description": "Load balancer and reverse proxy for HTTP, HTTPS, HTTP/3 and TCP.",
-  "version": "0.1.2",
+  "description": {
+    "i18n": "description"
+  },
+  "version": "0.1.3",
   "application": {
     "name": "HAProxy",
     "version": "3.2.28"
@@ -18,41 +20,53 @@
   "permissions": [
     {
       "name": "logs",
-      "title": "Read HAProxy's log"
+      "title": {
+        "i18n": "permissions.logs.title"
+      }
     }
   ],
   "pages": [
     {
       "name": "frontends",
-      "title": "Frontends",
+      "title": {
+        "i18n": "pages.frontends.title"
+      },
       "properties": [
         "frontends"
       ]
     },
     {
       "name": "httpRules",
-      "title": "HTTP rules",
+      "title": {
+        "i18n": "pages.httpRules.title"
+      },
       "properties": [
         "httpRules"
       ]
     },
     {
       "name": "tcpRules",
-      "title": "TCP rules",
+      "title": {
+        "i18n": "pages.tcpRules.title"
+      },
       "properties": [
         "tcpRules"
       ]
     },
     {
       "name": "backends",
-      "title": "Backends",
+      "title": {
+        "i18n": "pages.backends.title"
+      },
       "properties": [
         "backends"
       ]
     },
     {
       "name": "general",
-      "title": "General",
+      "title": {
+        "i18n": "pages.general.title"
+      },
       "properties": [
         "timeoutConnect",
         "timeoutClient",
@@ -69,44 +83,60 @@
     {
       "name": "frontends",
       "type": "object-list",
-      "title": "Frontends",
+      "title": {
+        "i18n": "properties.frontends.title"
+      },
       "key": "name",
       "columns": [
         "name",
         "type",
         "defaultBackend"
       ],
-      "description": "Each frontend serves some of the add-on's ports. A shared frontend adds its certificates and rules to its primary, so several sites can share one port.",
+      "description": {
+        "i18n": "properties.frontends.description"
+      },
       "items": [
         {
           "name": "name",
           "type": "string",
-          "title": "Name",
+          "title": {
+            "i18n": "properties.frontends.items.name.title"
+          },
           "required": true,
           "pattern": "^[a-z][a-z0-9-]{0,31}$"
         },
         {
           "name": "type",
           "type": "enum",
-          "title": "Type",
+          "title": {
+            "i18n": "properties.frontends.items.type.title"
+          },
           "minItems": 1,
           "maxItems": 1,
           "options": [
             {
               "value": "http",
-              "title": "HTTP"
+              "title": {
+                "i18n": "properties.frontends.items.type.options.http.title"
+              }
             },
             {
               "value": "https",
-              "title": "HTTPS"
+              "title": {
+                "i18n": "properties.frontends.items.type.options.https.title"
+              }
             },
             {
               "value": "tcp",
-              "title": "TCP, or TLS passed through"
+              "title": {
+                "i18n": "properties.frontends.items.type.options.tcp.title"
+              }
             },
             {
               "value": "tcp-tls",
-              "title": "TCP with TLS terminated here"
+              "title": {
+                "i18n": "properties.frontends.items.type.options.tcp-tls.title"
+              }
             }
           ],
           "default": [
@@ -116,15 +146,21 @@
         {
           "name": "shared",
           "type": "boolean",
-          "title": "Shared",
+          "title": {
+            "i18n": "properties.frontends.items.shared.title"
+          },
           "default": false,
-          "description": "Add to another frontend of the same type, which serves the ports."
+          "description": {
+            "i18n": "properties.frontends.items.shared.description"
+          }
         },
         {
           "name": "primary",
           "type": "reference",
           "list": "/frontends",
-          "title": "Primary frontend",
+          "title": {
+            "i18n": "properties.frontends.items.primary.title"
+          },
           "required": true,
           "visibleWhen": {
             "property": "shared",
@@ -136,7 +172,9 @@
         {
           "name": "binds",
           "type": "object-list",
-          "title": "Ports",
+          "title": {
+            "i18n": "properties.frontends.items.binds.title"
+          },
           "key": "port",
           "columns": [
             "port"
@@ -148,22 +186,32 @@
               "false"
             ]
           },
-          "description": "The add-on's ports this frontend serves, by name. On an https frontend, a UDP port serves HTTP/3.",
+          "description": {
+            "i18n": "properties.frontends.items.binds.description"
+          },
           "items": [
             {
               "name": "port",
               "type": "string",
-              "title": "Port",
+              "title": {
+                "i18n": "properties.frontends.items.binds.items.port.title"
+              },
               "required": true,
               "pattern": "^[a-z][a-z0-9_]{0,31}$",
-              "description": "The name of one of the add-on's ports."
+              "description": {
+                "i18n": "properties.frontends.items.binds.items.port.description"
+              }
             },
             {
               "name": "custom",
               "type": "string",
-              "title": "Bind options",
+              "title": {
+                "i18n": "properties.frontends.items.binds.items.custom.title"
+              },
               "advanced": true,
-              "description": "Options written at the end of this port's bind line."
+              "description": {
+                "i18n": "properties.frontends.items.binds.items.custom.description"
+              }
             }
           ],
           "required": true
@@ -171,7 +219,9 @@
         {
           "name": "certificates",
           "type": "object-list",
-          "title": "Certificates",
+          "title": {
+            "i18n": "properties.frontends.items.certificates.title"
+          },
           "key": "name",
           "columns": [
             "name",
@@ -184,44 +234,60 @@
               "tcp-tls"
             ]
           },
-          "description": "Chosen by the name a client asks for (SNI).",
+          "description": {
+            "i18n": "properties.frontends.items.certificates.description"
+          },
           "items": [
             {
               "name": "name",
               "type": "string",
-              "title": "Name",
+              "title": {
+                "i18n": "properties.frontends.items.certificates.items.name.title"
+              },
               "required": true,
               "pattern": "^[a-z][a-z0-9-]{0,31}$"
             },
             {
               "name": "certificate",
               "type": "certificate-reference",
-              "title": "Certificate",
+              "title": {
+                "i18n": "properties.frontends.items.certificates.items.certificate.title"
+              },
               "required": true
             },
             {
               "name": "custom",
               "type": "string",
-              "title": "Certificate options",
+              "title": {
+                "i18n": "properties.frontends.items.certificates.items.custom.title"
+              },
               "advanced": true,
-              "description": "Options and SNI filters for this certificate's crt-list line, such as [alpn h2] www.example.com."
+              "description": {
+                "i18n": "properties.frontends.items.certificates.items.custom.description"
+              }
             }
           ]
         },
         {
           "name": "tlsProfile",
           "type": "enum",
-          "title": "TLS profile",
+          "title": {
+            "i18n": "properties.frontends.items.tlsProfile.title"
+          },
           "minItems": 0,
           "maxItems": 1,
           "options": [
             {
               "value": "intermediate",
-              "title": "Intermediate: TLS 1.2 and 1.3"
+              "title": {
+                "i18n": "properties.frontends.items.tlsProfile.options.intermediate.title"
+              }
             },
             {
               "value": "modern",
-              "title": "Modern: TLS 1.3 only"
+              "title": {
+                "i18n": "properties.frontends.items.tlsProfile.options.modern.title"
+              }
             }
           ],
           "visibleWhen": [
@@ -239,12 +305,16 @@
               ]
             }
           ],
-          "description": "Overrides the general TLS profile."
+          "description": {
+            "i18n": "properties.frontends.items.tlsProfile.description"
+          }
         },
         {
           "name": "http2",
           "type": "boolean",
-          "title": "HTTP/2",
+          "title": {
+            "i18n": "properties.frontends.items.http2.title"
+          },
           "default": true,
           "visibleWhen": [
             {
@@ -264,7 +334,9 @@
         {
           "name": "hsts",
           "type": "boolean",
-          "title": "HSTS",
+          "title": {
+            "i18n": "properties.frontends.items.hsts.title"
+          },
           "default": false,
           "visibleWhen": [
             {
@@ -280,12 +352,16 @@
               ]
             }
           ],
-          "description": "Tell browsers to use HTTPS only."
+          "description": {
+            "i18n": "properties.frontends.items.hsts.description"
+          }
         },
         {
           "name": "hstsMaxAge",
           "type": "integer",
-          "title": "HSTS max age (seconds)",
+          "title": {
+            "i18n": "properties.frontends.items.hstsMaxAge.title"
+          },
           "minimum": 1,
           "maximum": 63072000,
           "default": 31536000,
@@ -303,12 +379,16 @@
               ]
             }
           ],
-          "description": "Used when HSTS is on."
+          "description": {
+            "i18n": "properties.frontends.items.hstsMaxAge.description"
+          }
         },
         {
           "name": "redirectToHttps",
           "type": "boolean",
-          "title": "Redirect to HTTPS",
+          "title": {
+            "i18n": "properties.frontends.items.redirectToHttps.title"
+          },
           "default": false,
           "visibleWhen": [
             {
@@ -328,7 +408,9 @@
         {
           "name": "forwardedFor",
           "type": "boolean",
-          "title": "Add X-Forwarded-For",
+          "title": {
+            "i18n": "properties.frontends.items.forwardedFor.title"
+          },
           "default": false,
           "visibleWhen": [
             {
@@ -350,19 +432,25 @@
           "name": "defaultBackend",
           "type": "reference",
           "list": "/backends",
-          "title": "Default backend",
+          "title": {
+            "i18n": "properties.frontends.items.defaultBackend.title"
+          },
           "visibleWhen": {
             "property": "shared",
             "in": [
               "false"
             ]
           },
-          "description": "An HTTP backend for http and https frontends, a TCP one for the others."
+          "description": {
+            "i18n": "properties.frontends.items.defaultBackend.description"
+          }
         },
         {
           "name": "timeoutClient",
           "type": "integer",
-          "title": "Client timeout (seconds)",
+          "title": {
+            "i18n": "properties.frontends.items.timeoutClient.title"
+          },
           "minimum": 1,
           "maximum": 86400,
           "visibleWhen": {
@@ -372,12 +460,16 @@
             ]
           },
           "advanced": true,
-          "description": "Overrides the general client timeout."
+          "description": {
+            "i18n": "properties.frontends.items.timeoutClient.description"
+          }
         },
         {
           "name": "bindOptions",
           "type": "string",
-          "title": "Options for every bind line",
+          "title": {
+            "i18n": "properties.frontends.items.bindOptions.title"
+          },
           "advanced": true,
           "visibleWhen": {
             "property": "shared",
@@ -389,7 +481,9 @@
         {
           "name": "tlsOptions",
           "type": "string",
-          "title": "Options for every TLS bind line",
+          "title": {
+            "i18n": "properties.frontends.items.tlsOptions.title"
+          },
           "advanced": true,
           "visibleWhen": [
             {
@@ -410,29 +504,39 @@
         {
           "name": "custom",
           "type": "text",
-          "title": "Custom frontend lines",
+          "title": {
+            "i18n": "properties.frontends.items.custom.title"
+          },
           "advanced": true,
           "maxLength": 65536,
-          "description": "Written as given at the end of the frontend's section."
+          "description": {
+            "i18n": "properties.frontends.items.custom.description"
+          }
         }
       ]
     },
     {
       "name": "httpRules",
       "type": "object-list",
-      "title": "HTTP rules",
+      "title": {
+        "i18n": "properties.httpRules.title"
+      },
       "key": "name",
       "columns": [
         "name",
         "frontend",
         "action"
       ],
-      "description": "Rules that act on the request (deny, allow, redirect, set a header, custom) apply first, then the rules that choose a backend. Within each, a frontend's rules apply in list order, those of its shared frontends after its own.",
+      "description": {
+        "i18n": "properties.httpRules.description"
+      },
       "items": [
         {
           "name": "name",
           "type": "string",
-          "title": "Name",
+          "title": {
+            "i18n": "properties.httpRules.items.name.title"
+          },
           "required": true,
           "pattern": "^[a-z][a-z0-9-]{0,31}$"
         },
@@ -440,7 +544,9 @@
           "name": "frontend",
           "type": "reference",
           "list": "/frontends",
-          "title": "Frontend",
+          "title": {
+            "i18n": "properties.httpRules.items.frontend.title"
+          },
           "required": true,
           "where": {
             "property": "type",
@@ -453,20 +559,26 @@
         {
           "name": "conditions",
           "type": "object-list",
-          "title": "Conditions",
+          "title": {
+            "i18n": "properties.httpRules.items.conditions.title"
+          },
           "key": "name",
           "columns": [
             "name",
             "fetch",
             "negate"
           ],
-          "description": "All must match.",
+          "description": {
+            "i18n": "properties.httpRules.items.conditions.description"
+          },
           "items": [
             {
               "name": "name",
               "pattern": "^[a-z][a-z0-9-]{0,31}$",
               "required": true,
-              "title": "Name",
+              "title": {
+                "i18n": "conditions.name"
+              },
               "type": "string"
             },
             {
@@ -475,526 +587,1038 @@
               "name": "fetch",
               "options": [
                 {
-                  "description": "The address the client connected to. When the client connects through a proxy that sends the PROXY protocol, this is the address the proxy reports.",
-                  "group": "Connection",
-                  "title": "Destination address",
+                  "description": {
+                    "i18n": "conditions.fetch.dst.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.dst.title"
+                  },
                   "value": "dst"
                 },
                 {
-                  "description": "The number of connections established on the same listening socket, this one included. Use it to send new requests elsewhere when the listener is saturated.",
-                  "group": "Connection",
-                  "title": "Connections on this listener",
+                  "description": {
+                    "i18n": "conditions.fetch.dst_conn.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.dst_conn.title"
+                  },
                   "value": "dst_conn"
                 },
                 {
-                  "description": "True when the address the client connected to is one of this host's own addresses.",
-                  "group": "Connection",
-                  "title": "Destination is on this host",
+                  "description": {
+                    "i18n": "conditions.fetch.dst_is_local.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.dst_is_local.title"
+                  },
                   "value": "dst_is_local"
                 },
                 {
-                  "description": "The port the client connected to. When the client connects through a proxy that sends the PROXY protocol, this is the port the proxy reports.",
-                  "group": "Connection",
-                  "title": "Destination port",
+                  "description": {
+                    "i18n": "conditions.fetch.dst_port.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.dst_port.title"
+                  },
                   "value": "dst_port"
                 },
                 {
-                  "description": "The destination address of the TCP connection itself, before any PROXY protocol header is applied.",
-                  "group": "Connection",
-                  "title": "Connection destination address",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_dst.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_dst.title"
+                  },
                   "value": "fc_dst"
                 },
                 {
-                  "description": "True when the destination address of the TCP connection itself is one of this host's own addresses.",
-                  "group": "Connection",
-                  "title": "Connection destination is on this host",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_dst_is_local.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_dst_is_local.title"
+                  },
                   "value": "fc_dst_is_local"
                 },
                 {
-                  "description": "The destination port of the TCP connection itself, before any PROXY protocol header is applied.",
-                  "group": "Connection",
-                  "title": "Connection destination port",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_dst_port.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_dst_port.title"
+                  },
                   "value": "fc_dst_port"
                 },
                 {
-                  "description": "The authority (host name) the client sent in its PROXY protocol header, if any.",
-                  "group": "Connection",
-                  "title": "PROXY protocol authority",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_pp_authority.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_pp_authority.title"
+                  },
                   "value": "fc_pp_authority"
                 },
                 {
-                  "description": "The value of a TLV in the client's PROXY protocol header, by numeric ID (0 to 255) or by name, such as ALPN, AUTHORITY or UNIQUE_ID.",
-                  "group": "Connection",
-                  "title": "PROXY protocol TLV",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_pp_tlv.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_pp_tlv.title"
+                  },
                   "value": "fc_pp_tlv"
                 },
                 {
-                  "description": "The unique ID the client sent in its PROXY protocol header, if any.",
-                  "group": "Connection",
-                  "title": "PROXY protocol unique ID",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_pp_unique_id.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_pp_unique_id.title"
+                  },
                   "value": "fc_pp_unique_id"
                 },
                 {
-                  "description": "True when the connection began with a valid PROXY protocol header.",
-                  "group": "Connection",
-                  "title": "PROXY protocol received",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_rcvd_proxy.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_rcvd_proxy.title"
+                  },
                   "value": "fc_rcvd_proxy"
                 },
                 {
-                  "description": "The round-trip time the kernel measured for the client connection, in milliseconds by default.",
-                  "group": "Connection",
-                  "title": "Round-trip time",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_rtt.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_rtt.title"
+                  },
                   "value": "fc_rtt"
                 },
                 {
-                  "description": "The variance of the round-trip time the kernel measured for the client connection, in milliseconds by default.",
-                  "group": "Connection",
-                  "title": "Round-trip time variance",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_rttvar.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_rttvar.title"
+                  },
                   "value": "fc_rttvar"
                 },
                 {
-                  "description": "The source address of the TCP connection itself, before any PROXY protocol header is applied.",
-                  "group": "Connection",
-                  "title": "Connection source address",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_src.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_src.title"
+                  },
                   "value": "fc_src"
                 },
                 {
-                  "description": "True when the source address of the TCP connection itself is one of this host's own addresses.",
-                  "group": "Connection",
-                  "title": "Connection source is on this host",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_src_is_local.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_src_is_local.title"
+                  },
                   "value": "fc_src_is_local"
                 },
                 {
-                  "description": "The source port of the TCP connection itself, before any PROXY protocol header is applied.",
-                  "group": "Connection",
-                  "title": "Connection source port",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_src_port.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_src_port.title"
+                  },
                   "value": "fc_src_port"
                 },
                 {
-                  "description": "The client's IP address. When the client connects through a proxy that sends the PROXY protocol, this is the address the proxy reports.",
-                  "group": "Connection",
-                  "title": "Client address",
+                  "description": {
+                    "i18n": "conditions.fetch.src.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.src.title"
+                  },
                   "value": "src"
                 },
                 {
-                  "description": "True when the client's address is one of this host's own addresses.",
-                  "group": "Connection",
-                  "title": "Client is on this host",
+                  "description": {
+                    "i18n": "conditions.fetch.src_is_local.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.src_is_local.title"
+                  },
                   "value": "src_is_local"
                 },
                 {
-                  "description": "The client's TCP port. When the client connects through a proxy that sends the PROXY protocol, this is the port the proxy reports.",
-                  "group": "Connection",
-                  "title": "Client port",
+                  "description": {
+                    "i18n": "conditions.fetch.src_port.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.src_port.title"
+                  },
                   "value": "src_port"
                 },
                 {
-                  "description": "The first Host header followed by the path, without the query string, such as example.com/shop.",
-                  "group": "HTTP request",
-                  "title": "Host and path",
+                  "description": {
+                    "i18n": "conditions.fetch.base.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.base.title"
+                  },
                   "value": "base"
                 },
                 {
-                  "description": "The first Host header followed by the path and its query string.",
-                  "group": "HTTP request",
-                  "title": "Host, path and query",
+                  "description": {
+                    "i18n": "conditions.fetch.baseq.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.baseq.title"
+                  },
                   "value": "baseq"
                 },
                 {
-                  "description": "The HTTP version the client connection uses on the wire: 1 for HTTP/1.x, 2 for HTTP/2, 3 for HTTP/3.",
-                  "group": "HTTP request",
-                  "title": "HTTP major version",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_http_major.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_http_major.title"
+                  },
                   "value": "fc_http_major"
                 },
                 {
-                  "description": "The authentication scheme in the Authorization header, such as Basic. Nothing is verified.",
-                  "group": "HTTP request",
-                  "title": "Authorization scheme",
+                  "description": {
+                    "i18n": "conditions.fetch.http_auth_type.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.http_auth_type.title"
+                  },
                   "value": "http_auth_type"
                 },
                 {
-                  "description": "The user name in a Basic Authorization header. Nothing is verified.",
-                  "group": "HTTP request",
-                  "title": "Authorization user",
+                  "description": {
+                    "i18n": "conditions.fetch.http_auth_user.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.http_auth_user.title"
+                  },
                   "value": "http_auth_user"
                 },
                 {
-                  "description": "True when the request is the first one on its connection.",
-                  "group": "HTTP request",
-                  "title": "First request of the connection",
+                  "description": {
+                    "i18n": "conditions.fetch.http_first_req.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.http_first_req.title"
+                  },
                   "value": "http_first_req"
                 },
                 {
-                  "description": "The request's HTTP method, such as GET or POST.",
-                  "group": "HTTP request",
-                  "title": "Method",
+                  "description": {
+                    "i18n": "conditions.fetch.method.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.method.title"
+                  },
                   "value": "method"
                 },
                 {
-                  "description": "The request's path: from the first slash up to, not including, the question mark.",
-                  "group": "HTTP request",
-                  "title": "Path",
+                  "description": {
+                    "i18n": "conditions.fetch.path.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.path.title"
+                  },
                   "value": "path"
                 },
                 {
-                  "description": "The request's path with its query string, from the first slash.",
-                  "group": "HTTP request",
-                  "title": "Path and query",
+                  "description": {
+                    "i18n": "conditions.fetch.pathq.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.pathq.title"
+                  },
                   "value": "pathq"
                 },
                 {
-                  "description": "The request's query string, after the first question mark.",
-                  "group": "HTTP request",
-                  "title": "Query string",
+                  "description": {
+                    "i18n": "conditions.fetch.query.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.query.title"
+                  },
                   "value": "query"
                 },
                 {
-                  "description": "The value of a cookie with the given name in the Cookie header. A condition tries every cookie of that name until one matches.",
-                  "group": "HTTP request",
-                  "title": "Cookie",
+                  "description": {
+                    "i18n": "conditions.fetch.req.cook.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.cook.title"
+                  },
                   "value": "req.cook"
                 },
                 {
-                  "description": "How many cookies with the given name the request carries; without a name, all cookies.",
-                  "group": "HTTP request",
-                  "title": "Cookie count",
+                  "description": {
+                    "i18n": "conditions.fetch.req.cook_cnt.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.cook_cnt.title"
+                  },
                   "value": "req.cook_cnt"
                 },
                 {
-                  "description": "The names of all cookies in the Cookie header, in order, separated by commas.",
-                  "group": "HTTP request",
-                  "title": "Cookie names",
+                  "description": {
+                    "i18n": "conditions.fetch.req.cook_names.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.cook_names.title"
+                  },
                   "value": "req.cook_names"
                 },
                 {
-                  "description": "The value of a cookie with the given name, as an integer. A condition tries every cookie of that name until one matches.",
-                  "group": "HTTP request",
-                  "title": "Cookie as integer",
+                  "description": {
+                    "i18n": "conditions.fetch.req.cook_val.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.cook_val.title"
+                  },
                   "value": "req.cook_val"
                 },
                 {
-                  "description": "The full value of a request header, commas included. Use it for headers such as User-Agent. A condition tries every occurrence until one matches; set the occurrence to -1 for the last one only.",
-                  "group": "HTTP request",
-                  "title": "Header, full line",
+                  "description": {
+                    "i18n": "conditions.fetch.req.fhdr.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.fhdr.title"
+                  },
                   "value": "req.fhdr"
                 },
                 {
-                  "description": "How many times a request header appears, not splitting at commas; without a name, all header lines.",
-                  "group": "HTTP request",
-                  "title": "Header line count",
+                  "description": {
+                    "i18n": "conditions.fetch.req.fhdr_cnt.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.fhdr_cnt.title"
+                  },
                   "value": "req.fhdr_cnt"
                 },
                 {
-                  "description": "The value of a request header. A comma-separated header is read value by value; the occurrence picks one value (1 is the first, -1 the last), and without it every value is tried.",
-                  "group": "HTTP request",
-                  "title": "Header",
+                  "description": {
+                    "i18n": "conditions.fetch.req.hdr.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.hdr.title"
+                  },
                   "value": "req.hdr"
                 },
                 {
-                  "description": "How many values a request header has, counting comma-separated values; without a name, the values of all headers.",
-                  "group": "HTTP request",
-                  "title": "Header count",
+                  "description": {
+                    "i18n": "conditions.fetch.req.hdr_cnt.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.hdr_cnt.title"
+                  },
                   "value": "req.hdr_cnt"
                 },
                 {
-                  "description": "An IP address read from a request header, such as X-Forwarded-For. A condition tries every occurrence until one matches; set the occurrence to -1 for the last one only.",
-                  "group": "HTTP request",
-                  "title": "Header address",
+                  "description": {
+                    "i18n": "conditions.fetch.req.hdr_ip.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.hdr_ip.title"
+                  },
                   "value": "req.hdr_ip"
                 },
                 {
-                  "description": "The names of all request headers, in order, separated by commas.",
-                  "group": "HTTP request",
-                  "title": "Header names",
+                  "description": {
+                    "i18n": "conditions.fetch.req.hdr_names.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.hdr_names.title"
+                  },
                   "value": "req.hdr_names"
                 },
                 {
-                  "description": "The value of a request header as an integer. A condition tries every occurrence until one matches; set the occurrence to -1 for the last one only.",
-                  "group": "HTTP request",
-                  "title": "Header as integer",
+                  "description": {
+                    "i18n": "conditions.fetch.req.hdr_val.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.hdr_val.title"
+                  },
                   "value": "req.hdr_val"
                 },
                 {
-                  "description": "The HTTP version in the request line, such as 1.1 or 2.0.",
-                  "group": "HTTP request",
-                  "title": "HTTP version",
+                  "description": {
+                    "i18n": "conditions.fetch.req.ver.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.ver.title"
+                  },
                   "value": "req.ver"
                 },
                 {
-                  "description": "The request's URL as the client sent it. With HTTP/2 and HTTP/3 it is usually an absolute URL; Path is often the better choice.",
-                  "group": "HTTP request",
-                  "title": "URL",
+                  "description": {
+                    "i18n": "conditions.fetch.url.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.url.title"
+                  },
                   "value": "url"
                 },
                 {
-                  "description": "The address in the request's URL, when its host part is an IP address. No name is resolved.",
-                  "group": "HTTP request",
-                  "title": "URL address",
+                  "description": {
+                    "i18n": "conditions.fetch.url_ip.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.url_ip.title"
+                  },
                   "value": "url_ip"
                 },
                 {
-                  "description": "The value of the first URL parameter with the given name, from the query string.",
-                  "group": "HTTP request",
-                  "title": "URL parameter",
+                  "description": {
+                    "i18n": "conditions.fetch.url_param.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.url_param.title"
+                  },
                   "value": "url_param"
                 },
                 {
-                  "description": "The port in the request's URL, when its host part is an IP address; 80 when none is given.",
-                  "group": "HTTP request",
-                  "title": "URL port",
+                  "description": {
+                    "i18n": "conditions.fetch.url_port.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.url_port.title"
+                  },
                   "value": "url_port"
                 },
                 {
-                  "description": "The value of the first URL parameter with the given name, as an integer.",
-                  "group": "HTTP request",
-                  "title": "URL parameter as integer",
+                  "description": {
+                    "i18n": "conditions.fetch.urlp_val.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.urlp_val.title"
+                  },
                   "value": "urlp_val"
                 },
                 {
-                  "description": "True when the client connection uses TLS terminated here. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc.title"
+                  },
                   "value": "ssl_fc"
                 },
                 {
-                  "description": "The symmetric cipher key size supported, in bits. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS cipher key size",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_alg_keysize.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_alg_keysize.title"
+                  },
                   "value": "ssl_fc_alg_keysize"
                 },
                 {
-                  "description": "The protocol negotiated with ALPN in the TLS handshake terminated here, such as h2. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS ALPN",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_alpn.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_alpn.title"
+                  },
                   "value": "ssl_fc_alpn"
                 },
                 {
-                  "description": "The name of the cipher negotiated with the client. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS cipher",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_cipher.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_cipher.title"
+                  },
                   "value": "ssl_fc_cipher"
                 },
                 {
-                  "description": "The name of the curve used in the key agreement, such as X25519. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS key exchange group",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_curve.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_curve.title"
+                  },
                   "value": "ssl_fc_curve"
                 },
                 {
-                  "description": "True when the connection carried early data (0-RTT), whether or not the handshake has completed since. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS early data received",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_early_rcvd.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_early_rcvd.title"
+                  },
                   "value": "ssl_fc_early_rcvd"
                 },
                 {
-                  "description": "True when the client sent early data (0-RTT) and the handshake is not complete yet. Early data can be replayed. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS early data pending",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_has_early.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_has_early.title"
+                  },
                   "value": "ssl_fc_has_early"
                 },
                 {
-                  "description": "True when the client sent a server name (SNI) in the TLS handshake terminated here. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS server name sent",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_has_sni.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_has_sni.title"
+                  },
                   "value": "ssl_fc_has_sni"
                 },
                 {
-                  "description": "True when the TLS session was resumed from a previous one. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS session resumed",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_is_resumed.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_is_resumed.title"
+                  },
                   "value": "ssl_fc_is_resumed"
                 },
                 {
-                  "description": "The protocol negotiated with NPN, the predecessor of ALPN, in the TLS handshake terminated here. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS NPN",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_npn.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_npn.title"
+                  },
                   "value": "ssl_fc_npn"
                 },
                 {
-                  "description": "The TLS version negotiated with the client, such as TLSv1.3. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS version",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_protocol.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_protocol.title"
+                  },
                   "value": "ssl_fc_protocol"
                 },
                 {
-                  "description": "The server name (SNI) the client asked for in the TLS handshake terminated here. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS server name",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_sni.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_sni.title"
+                  },
                   "value": "ssl_fc_sni"
                 },
                 {
-                  "description": "The symmetric cipher key size in use, in bits. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS cipher key size in use",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_use_keysize.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_use_keysize.title"
+                  },
                   "value": "ssl_fc_use_keysize"
                 },
                 {
-                  "description": "A backend's queued connections divided by its usable servers.",
-                  "group": "Backends",
-                  "title": "Backend queue per server",
+                  "description": {
+                    "i18n": "conditions.fetch.avg_queue.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.avg_queue.title"
+                  },
                   "value": "avg_queue"
                 },
                 {
-                  "description": "How many connections a backend has open now.",
-                  "group": "Backends",
-                  "title": "Backend connections",
+                  "description": {
+                    "i18n": "conditions.fetch.be_conn.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.be_conn.title"
+                  },
                   "value": "be_conn"
                 },
                 {
-                  "description": "How many more connections the servers of a backend accept before they reach their limits.",
-                  "group": "Backends",
-                  "title": "Backend free connection slots",
+                  "description": {
+                    "i18n": "conditions.fetch.be_conn_free.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.be_conn_free.title"
+                  },
                   "value": "be_conn_free"
                 },
                 {
-                  "description": "How many new sessions per second a backend receives.",
-                  "group": "Backends",
-                  "title": "Backend session rate",
+                  "description": {
+                    "i18n": "conditions.fetch.be_sess_rate.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.be_sess_rate.title"
+                  },
                   "value": "be_sess_rate"
                 },
                 {
-                  "description": "The connection and queue slots still free in a backend.",
-                  "group": "Backends",
-                  "title": "Backend connection slots",
+                  "description": {
+                    "i18n": "conditions.fetch.connslots.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.connslots.title"
+                  },
                   "value": "connslots"
                 },
                 {
-                  "description": "How many servers of a backend are up. Use it to send traffic elsewhere when a backend has too few.",
-                  "group": "Backends",
-                  "title": "Usable servers",
+                  "description": {
+                    "i18n": "conditions.fetch.nbsrv.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.nbsrv.title"
+                  },
                   "value": "nbsrv"
                 },
                 {
-                  "description": "How many connections wait in a backend's queue for a server.",
-                  "group": "Backends",
-                  "title": "Backend queue",
+                  "description": {
+                    "i18n": "conditions.fetch.queue.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.queue.title"
+                  },
                   "value": "queue"
                 },
                 {
-                  "description": "The value of a variable, such as txn.country, set by a custom rule or an SPOE agent. It is matched as text.",
-                  "group": "Variables",
-                  "title": "Variable",
+                  "description": {
+                    "i18n": "conditions.fetch.var.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.variables"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.var.title"
+                  },
                   "value": "var"
                 },
                 {
-                  "description": "The current time, in seconds since 1970-01-01 UTC.",
-                  "group": "Time",
-                  "title": "Current time",
+                  "description": {
+                    "i18n": "conditions.fetch.date.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.time"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.date.title"
+                  },
                   "value": "date"
                 },
                 {
-                  "description": "Always false. Use it to switch a rule off for now.",
-                  "group": "Other",
-                  "title": "Never",
+                  "description": {
+                    "i18n": "conditions.fetch.always_false.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.other"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.always_false.title"
+                  },
                   "value": "always_false"
                 },
                 {
-                  "description": "Always true. Use it to make a rule apply to every request for now.",
-                  "group": "Other",
-                  "title": "Always",
+                  "description": {
+                    "i18n": "conditions.fetch.always_true.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.other"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.always_true.title"
+                  },
                   "value": "always_true"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates cook.",
-                    "replacement": "req.cook"
+                    "note": {
+                      "i18n": "conditions.fetch.cook.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.cook.replacement"
+                    }
                   },
-                  "description": "The value of a cookie with the given name in the Cookie header. A condition tries every cookie of that name until one matches.",
-                  "group": "HTTP request",
-                  "title": "Cookie",
+                  "description": {
+                    "i18n": "conditions.fetch.cook.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.cook.title"
+                  },
                   "value": "cook"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates cook_cnt.",
-                    "replacement": "req.cook_cnt"
+                    "note": {
+                      "i18n": "conditions.fetch.cook_cnt.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.cook_cnt.replacement"
+                    }
                   },
-                  "description": "How many cookies with the given name the request carries; without a name, all cookies.",
-                  "group": "HTTP request",
-                  "title": "Cookie count",
+                  "description": {
+                    "i18n": "conditions.fetch.cook_cnt.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.cook_cnt.title"
+                  },
                   "value": "cook_cnt"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates cook_val.",
-                    "replacement": "req.cook_val"
+                    "note": {
+                      "i18n": "conditions.fetch.cook_val.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.cook_val.replacement"
+                    }
                   },
-                  "description": "The value of a cookie with the given name, as an integer. A condition tries every cookie of that name until one matches.",
-                  "group": "HTTP request",
-                  "title": "Cookie as integer",
+                  "description": {
+                    "i18n": "conditions.fetch.cook_val.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.cook_val.title"
+                  },
                   "value": "cook_val"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates cookie.",
-                    "replacement": "req.cook"
+                    "note": {
+                      "i18n": "conditions.fetch.cookie.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.cookie.replacement"
+                    }
                   },
-                  "description": "The value of a cookie with the given name in the Cookie header. A condition tries every cookie of that name until one matches.",
-                  "group": "HTTP request",
-                  "title": "Cookie",
+                  "description": {
+                    "i18n": "conditions.fetch.cookie.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.cookie.title"
+                  },
                   "value": "cookie"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates hdr_cnt.",
-                    "replacement": "req.hdr_cnt"
+                    "note": {
+                      "i18n": "conditions.fetch.hdr_cnt.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.hdr_cnt.replacement"
+                    }
                   },
-                  "description": "How many values a request header has, counting comma-separated values; without a name, the values of all headers.",
-                  "group": "HTTP request",
-                  "title": "Header count",
+                  "description": {
+                    "i18n": "conditions.fetch.hdr_cnt.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.hdr_cnt.title"
+                  },
                   "value": "hdr_cnt"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates hdr_ip.",
-                    "replacement": "req.hdr_ip"
+                    "note": {
+                      "i18n": "conditions.fetch.hdr_ip.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.hdr_ip.replacement"
+                    }
                   },
-                  "description": "An IP address read from a request header, such as X-Forwarded-For. A condition tries every occurrence until one matches; set the occurrence to -1 for the last one only.",
-                  "group": "HTTP request",
-                  "title": "Header address",
+                  "description": {
+                    "i18n": "conditions.fetch.hdr_ip.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.hdr_ip.title"
+                  },
                   "value": "hdr_ip"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates hdr_val.",
-                    "replacement": "req.hdr_val"
+                    "note": {
+                      "i18n": "conditions.fetch.hdr_val.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.hdr_val.replacement"
+                    }
                   },
-                  "description": "The value of a request header as an integer. A condition tries every occurrence until one matches; set the occurrence to -1 for the last one only.",
-                  "group": "HTTP request",
-                  "title": "Header as integer",
+                  "description": {
+                    "i18n": "conditions.fetch.hdr_val.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.hdr_val.title"
+                  },
                   "value": "hdr_val"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates req_ver.",
-                    "replacement": "req.ver"
+                    "note": {
+                      "i18n": "conditions.fetch.req_ver.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.req_ver.replacement"
+                    }
                   },
-                  "description": "The HTTP version in the request line, such as 1.1 or 2.0.",
-                  "group": "HTTP request",
-                  "title": "HTTP version",
+                  "description": {
+                    "i18n": "conditions.fetch.req_ver.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.http"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req_ver.title"
+                  },
                   "value": "req_ver"
                 },
                 {
-                  "description": "An ACL criterion written as given, such as req.hdr(host) -m end .example.com.",
-                  "group": "Custom",
-                  "title": "Custom criterion",
+                  "description": {
+                    "i18n": "conditions.fetch.custom.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.custom"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.custom.title"
+                  },
                   "value": "custom"
                 }
               ],
               "required": true,
-              "title": "Condition",
+              "title": {
+                "i18n": "conditions.fetch"
+              },
               "type": "enum"
             },
             {
               "default": false,
               "name": "negate",
-              "title": "Negate",
+              "title": {
+                "i18n": "conditions.negate"
+              },
               "type": "boolean"
             },
             {
               "name": "header",
               "pattern": "^[A-Za-z0-9!%&*+.^_|~-]{1,64}$",
-              "title": "Header name",
+              "title": {
+                "i18n": "conditions.header"
+              },
               "type": "string",
               "visibleWhen": {
                 "in": [
@@ -1015,7 +1639,9 @@
               "maximum": 999,
               "minimum": -10,
               "name": "occurrence",
-              "title": "Occurrence",
+              "title": {
+                "i18n": "conditions.occurrence"
+              },
               "type": "integer",
               "visibleWhen": {
                 "in": [
@@ -1032,7 +1658,9 @@
             {
               "name": "cookie",
               "pattern": "^[A-Za-z0-9!%&*+.^_|~-]{1,64}$",
-              "title": "Cookie name",
+              "title": {
+                "i18n": "conditions.cookie"
+              },
               "type": "string",
               "visibleWhen": {
                 "in": [
@@ -1050,7 +1678,9 @@
             {
               "name": "param",
               "pattern": "^[A-Za-z0-9._~*-]{1,64}$",
-              "title": "URL parameter",
+              "title": {
+                "i18n": "conditions.param"
+              },
               "type": "string",
               "visibleWhen": {
                 "in": [
@@ -1065,15 +1695,21 @@
               "name": "delimiter",
               "options": [
                 {
-                  "title": "&",
+                  "title": {
+                    "i18n": "conditions.delimiter.0"
+                  },
                   "value": "&"
                 },
                 {
-                  "title": ";",
+                  "title": {
+                    "i18n": "conditions.delimiter.1"
+                  },
                   "value": ";"
                 }
               ],
-              "title": "Parameter delimiter",
+              "title": {
+                "i18n": "conditions.delimiter"
+              },
               "type": "enum",
               "visibleWhen": {
                 "in": [
@@ -1086,7 +1722,9 @@
             {
               "name": "variable",
               "pattern": "^(proc|sess|txn|req|res)\\.[A-Za-z0-9_.]{1,64}$",
-              "title": "Variable name",
+              "title": {
+                "i18n": "conditions.variable"
+              },
               "type": "string",
               "visibleWhen": {
                 "in": [
@@ -1100,15 +1738,21 @@
               "name": "unit",
               "options": [
                 {
-                  "title": "ms",
+                  "title": {
+                    "i18n": "conditions.unit.0"
+                  },
                   "value": "ms"
                 },
                 {
-                  "title": "us",
+                  "title": {
+                    "i18n": "conditions.unit.1"
+                  },
                   "value": "us"
                 }
               ],
-              "title": "Unit",
+              "title": {
+                "i18n": "conditions.unit"
+              },
               "type": "enum",
               "visibleWhen": {
                 "in": [
@@ -1121,7 +1765,9 @@
             {
               "list": "/backends",
               "name": "backend",
-              "title": "Backend",
+              "title": {
+                "i18n": "conditions.backend"
+              },
               "type": "reference",
               "visibleWhen": {
                 "in": [
@@ -1145,7 +1791,9 @@
             {
               "name": "tlv",
               "pattern": "^([0-9]{1,3}|0x[0-9A-Fa-f]{1,2}|[A-Z_]{1,32})$",
-              "title": "TLV",
+              "title": {
+                "i18n": "conditions.tlv"
+              },
               "type": "string",
               "visibleWhen": {
                 "in": [
@@ -1159,39 +1807,57 @@
               "name": "stringMatch",
               "options": [
                 {
-                  "title": "str",
+                  "title": {
+                    "i18n": "conditions.stringMatch.0"
+                  },
                   "value": "str"
                 },
                 {
-                  "title": "beg",
+                  "title": {
+                    "i18n": "conditions.stringMatch.1"
+                  },
                   "value": "beg"
                 },
                 {
-                  "title": "end",
+                  "title": {
+                    "i18n": "conditions.stringMatch.2"
+                  },
                   "value": "end"
                 },
                 {
-                  "title": "sub",
+                  "title": {
+                    "i18n": "conditions.stringMatch.3"
+                  },
                   "value": "sub"
                 },
                 {
-                  "title": "dir",
+                  "title": {
+                    "i18n": "conditions.stringMatch.4"
+                  },
                   "value": "dir"
                 },
                 {
-                  "title": "dom",
+                  "title": {
+                    "i18n": "conditions.stringMatch.5"
+                  },
                   "value": "dom"
                 },
                 {
-                  "title": "reg",
+                  "title": {
+                    "i18n": "conditions.stringMatch.6"
+                  },
                   "value": "reg"
                 },
                 {
-                  "title": "len",
+                  "title": {
+                    "i18n": "conditions.stringMatch.7"
+                  },
                   "value": "len"
                 }
               ],
-              "title": "Match",
+              "title": {
+                "i18n": "conditions.stringMatch"
+              },
               "type": "enum",
               "visibleWhen": {
                 "in": [
@@ -1230,7 +1896,9 @@
             {
               "default": false,
               "name": "ignoreCase",
-              "title": "Ignore case",
+              "title": {
+                "i18n": "conditions.ignoreCase"
+              },
               "type": "boolean",
               "visibleWhen": {
                 "in": [
@@ -1270,7 +1938,9 @@
               "minItems": 1,
               "name": "strings",
               "required": true,
-              "title": "Values",
+              "title": {
+                "i18n": "conditions.values"
+              },
               "type": "string-list",
               "visibleWhen": {
                 "in": [
@@ -1311,27 +1981,39 @@
               "name": "integerMatch",
               "options": [
                 {
-                  "title": "eq",
+                  "title": {
+                    "i18n": "conditions.integerMatch.0"
+                  },
                   "value": "eq"
                 },
                 {
-                  "title": "ge",
+                  "title": {
+                    "i18n": "conditions.integerMatch.1"
+                  },
                   "value": "ge"
                 },
                 {
-                  "title": "gt",
+                  "title": {
+                    "i18n": "conditions.integerMatch.2"
+                  },
                   "value": "gt"
                 },
                 {
-                  "title": "le",
+                  "title": {
+                    "i18n": "conditions.integerMatch.3"
+                  },
                   "value": "le"
                 },
                 {
-                  "title": "lt",
+                  "title": {
+                    "i18n": "conditions.integerMatch.4"
+                  },
                   "value": "lt"
                 }
               ],
-              "title": "Comparison",
+              "title": {
+                "i18n": "conditions.integerMatch"
+              },
               "type": "enum",
               "visibleWhen": {
                 "in": [
@@ -1373,7 +2055,9 @@
               "name": "integers",
               "pattern": "^[0-9]{1,18}(:[0-9]{1,18})?$",
               "required": true,
-              "title": "Values",
+              "title": {
+                "i18n": "conditions.values"
+              },
               "type": "string-list",
               "visibleWhen": {
                 "in": [
@@ -1414,7 +2098,9 @@
               "minItems": 1,
               "name": "networks",
               "required": true,
-              "title": "Networks",
+              "title": {
+                "i18n": "conditions.networks"
+              },
               "type": "string-list",
               "visibleWhen": {
                 "in": [
@@ -1434,44 +2120,64 @@
               "name": "methods",
               "options": [
                 {
-                  "title": "GET",
+                  "title": {
+                    "i18n": "conditions.methods.0"
+                  },
                   "value": "GET"
                 },
                 {
-                  "title": "HEAD",
+                  "title": {
+                    "i18n": "conditions.methods.1"
+                  },
                   "value": "HEAD"
                 },
                 {
-                  "title": "POST",
+                  "title": {
+                    "i18n": "conditions.methods.2"
+                  },
                   "value": "POST"
                 },
                 {
-                  "title": "PUT",
+                  "title": {
+                    "i18n": "conditions.methods.3"
+                  },
                   "value": "PUT"
                 },
                 {
-                  "title": "DELETE",
+                  "title": {
+                    "i18n": "conditions.methods.4"
+                  },
                   "value": "DELETE"
                 },
                 {
-                  "title": "CONNECT",
+                  "title": {
+                    "i18n": "conditions.methods.5"
+                  },
                   "value": "CONNECT"
                 },
                 {
-                  "title": "OPTIONS",
+                  "title": {
+                    "i18n": "conditions.methods.6"
+                  },
                   "value": "OPTIONS"
                 },
                 {
-                  "title": "TRACE",
+                  "title": {
+                    "i18n": "conditions.methods.7"
+                  },
                   "value": "TRACE"
                 },
                 {
-                  "title": "PATCH",
+                  "title": {
+                    "i18n": "conditions.methods.8"
+                  },
                   "value": "PATCH"
                 }
               ],
               "required": true,
-              "title": "Methods",
+              "title": {
+                "i18n": "conditions.methods"
+              },
               "type": "enum",
               "visibleWhen": {
                 "in": [
@@ -1485,7 +2191,9 @@
               "minLength": 1,
               "name": "custom",
               "required": true,
-              "title": "Criterion",
+              "title": {
+                "i18n": "conditions.custom"
+              },
               "type": "string",
               "visibleWhen": {
                 "in": [
@@ -1499,33 +2207,47 @@
         {
           "name": "action",
           "type": "enum",
-          "title": "Action",
+          "title": {
+            "i18n": "properties.httpRules.items.action.title"
+          },
           "minItems": 1,
           "maxItems": 1,
           "options": [
             {
               "value": "useBackend",
-              "title": "Use a backend"
+              "title": {
+                "i18n": "properties.httpRules.items.action.options.useBackend.title"
+              }
             },
             {
               "value": "deny",
-              "title": "Deny"
+              "title": {
+                "i18n": "properties.httpRules.items.action.options.deny.title"
+              }
             },
             {
               "value": "allow",
-              "title": "Allow"
+              "title": {
+                "i18n": "properties.httpRules.items.action.options.allow.title"
+              }
             },
             {
               "value": "redirect",
-              "title": "Redirect"
+              "title": {
+                "i18n": "properties.httpRules.items.action.options.redirect.title"
+              }
             },
             {
               "value": "setHeader",
-              "title": "Set a header"
+              "title": {
+                "i18n": "properties.httpRules.items.action.options.setHeader.title"
+              }
             },
             {
               "value": "custom",
-              "title": "Custom rule"
+              "title": {
+                "i18n": "properties.httpRules.items.action.options.custom.title"
+              }
             }
           ],
           "default": [
@@ -1536,7 +2258,9 @@
           "name": "backend",
           "type": "reference",
           "list": "/backends",
-          "title": "Backend",
+          "title": {
+            "i18n": "properties.httpRules.items.backend.title"
+          },
           "required": true,
           "where": {
             "property": "mode",
@@ -1554,93 +2278,137 @@
         {
           "name": "status",
           "type": "enum",
-          "title": "Status",
+          "title": {
+            "i18n": "properties.httpRules.items.status.title"
+          },
           "minItems": 1,
           "maxItems": 1,
           "options": [
             {
               "value": "200",
-              "title": "200"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.200.title"
+              }
             },
             {
               "value": "400",
-              "title": "400"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.400.title"
+              }
             },
             {
               "value": "401",
-              "title": "401"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.401.title"
+              }
             },
             {
               "value": "403",
-              "title": "403"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.403.title"
+              }
             },
             {
               "value": "404",
-              "title": "404"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.404.title"
+              }
             },
             {
               "value": "405",
-              "title": "405"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.405.title"
+              }
             },
             {
               "value": "407",
-              "title": "407"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.407.title"
+              }
             },
             {
               "value": "408",
-              "title": "408"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.408.title"
+              }
             },
             {
               "value": "410",
-              "title": "410"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.410.title"
+              }
             },
             {
               "value": "413",
-              "title": "413"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.413.title"
+              }
             },
             {
               "value": "414",
-              "title": "414"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.414.title"
+              }
             },
             {
               "value": "421",
-              "title": "421"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.421.title"
+              }
             },
             {
               "value": "422",
-              "title": "422"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.422.title"
+              }
             },
             {
               "value": "425",
-              "title": "425"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.425.title"
+              }
             },
             {
               "value": "429",
-              "title": "429"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.429.title"
+              }
             },
             {
               "value": "431",
-              "title": "431"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.431.title"
+              }
             },
             {
               "value": "500",
-              "title": "500"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.500.title"
+              }
             },
             {
               "value": "501",
-              "title": "501"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.501.title"
+              }
             },
             {
               "value": "502",
-              "title": "502"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.502.title"
+              }
             },
             {
               "value": "503",
-              "title": "503"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.503.title"
+              }
             },
             {
               "value": "504",
-              "title": "504"
+              "title": {
+                "i18n": "properties.httpRules.items.status.options.504.title"
+              }
             }
           ],
           "default": [
@@ -1652,12 +2420,16 @@
               "deny"
             ]
           },
-          "description": "The statuses HAProxy has an error page for."
+          "description": {
+            "i18n": "properties.httpRules.items.status.description"
+          }
         },
         {
           "name": "location",
           "type": "string",
-          "title": "Location",
+          "title": {
+            "i18n": "properties.httpRules.items.location.title"
+          },
           "required": true,
           "maxLength": 2048,
           "visibleWhen": {
@@ -1671,29 +2443,41 @@
         {
           "name": "code",
           "type": "enum",
-          "title": "Code",
+          "title": {
+            "i18n": "properties.httpRules.items.code.title"
+          },
           "minItems": 1,
           "maxItems": 1,
           "options": [
             {
               "value": "301",
-              "title": "301 Moved Permanently"
+              "title": {
+                "i18n": "properties.httpRules.items.code.options.301.title"
+              }
             },
             {
               "value": "302",
-              "title": "302 Found"
+              "title": {
+                "i18n": "properties.httpRules.items.code.options.302.title"
+              }
             },
             {
               "value": "303",
-              "title": "303 See Other"
+              "title": {
+                "i18n": "properties.httpRules.items.code.options.303.title"
+              }
             },
             {
               "value": "307",
-              "title": "307 Temporary Redirect"
+              "title": {
+                "i18n": "properties.httpRules.items.code.options.307.title"
+              }
             },
             {
               "value": "308",
-              "title": "308 Permanent Redirect"
+              "title": {
+                "i18n": "properties.httpRules.items.code.options.308.title"
+              }
             }
           ],
           "default": [
@@ -1709,7 +2493,9 @@
         {
           "name": "headerName",
           "type": "string",
-          "title": "Header name",
+          "title": {
+            "i18n": "properties.httpRules.items.headerName.title"
+          },
           "required": true,
           "pattern": "^[A-Za-z0-9!%&*+.^_|~-]{1,64}$",
           "visibleWhen": {
@@ -1722,7 +2508,9 @@
         {
           "name": "headerValue",
           "type": "string",
-          "title": "Header value",
+          "title": {
+            "i18n": "properties.httpRules.items.headerValue.title"
+          },
           "maxLength": 1024,
           "visibleWhen": {
             "property": "action",
@@ -1734,7 +2522,9 @@
         {
           "name": "custom",
           "type": "string",
-          "title": "Rule",
+          "title": {
+            "i18n": "properties.httpRules.items.custom.title"
+          },
           "required": true,
           "advanced": true,
           "maxLength": 4096,
@@ -1744,7 +2534,9 @@
               "custom"
             ]
           },
-          "description": "A rule line written as given, such as http-request set-var(txn.x) str(y). The conditions become its if.",
+          "description": {
+            "i18n": "properties.httpRules.items.custom.description"
+          },
           "minLength": 1
         }
       ]
@@ -1752,19 +2544,25 @@
     {
       "name": "tcpRules",
       "type": "object-list",
-      "title": "TCP rules",
+      "title": {
+        "i18n": "properties.tcpRules.title"
+      },
       "key": "name",
       "columns": [
         "name",
         "frontend",
         "action"
       ],
-      "description": "Rules that act on the request (deny, allow, custom) apply first, then the rules that choose a backend. Within each, a frontend's rules apply in list order, those of its shared frontends after its own.",
+      "description": {
+        "i18n": "properties.tcpRules.description"
+      },
       "items": [
         {
           "name": "name",
           "type": "string",
-          "title": "Name",
+          "title": {
+            "i18n": "properties.tcpRules.items.name.title"
+          },
           "required": true,
           "pattern": "^[a-z][a-z0-9-]{0,31}$"
         },
@@ -1772,7 +2570,9 @@
           "name": "frontend",
           "type": "reference",
           "list": "/frontends",
-          "title": "Frontend",
+          "title": {
+            "i18n": "properties.tcpRules.items.frontend.title"
+          },
           "required": true,
           "where": {
             "property": "type",
@@ -1785,20 +2585,26 @@
         {
           "name": "conditions",
           "type": "object-list",
-          "title": "Conditions",
+          "title": {
+            "i18n": "properties.tcpRules.items.conditions.title"
+          },
           "key": "name",
           "columns": [
             "name",
             "fetch",
             "negate"
           ],
-          "description": "All must match.",
+          "description": {
+            "i18n": "properties.tcpRules.items.conditions.description"
+          },
           "items": [
             {
               "name": "name",
               "pattern": "^[a-z][a-z0-9-]{0,31}$",
               "required": true,
-              "title": "Name",
+              "title": {
+                "i18n": "conditions.name"
+              },
               "type": "string"
             },
             {
@@ -1807,350 +2613,686 @@
               "name": "fetch",
               "options": [
                 {
-                  "description": "The address the client connected to. When the client connects through a proxy that sends the PROXY protocol, this is the address the proxy reports.",
-                  "group": "Connection",
-                  "title": "Destination address",
+                  "description": {
+                    "i18n": "conditions.fetch.dst.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.dst.title"
+                  },
                   "value": "dst"
                 },
                 {
-                  "description": "The number of connections established on the same listening socket, this one included. Use it to send new requests elsewhere when the listener is saturated.",
-                  "group": "Connection",
-                  "title": "Connections on this listener",
+                  "description": {
+                    "i18n": "conditions.fetch.dst_conn.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.dst_conn.title"
+                  },
                   "value": "dst_conn"
                 },
                 {
-                  "description": "True when the address the client connected to is one of this host's own addresses.",
-                  "group": "Connection",
-                  "title": "Destination is on this host",
+                  "description": {
+                    "i18n": "conditions.fetch.dst_is_local.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.dst_is_local.title"
+                  },
                   "value": "dst_is_local"
                 },
                 {
-                  "description": "The port the client connected to. When the client connects through a proxy that sends the PROXY protocol, this is the port the proxy reports.",
-                  "group": "Connection",
-                  "title": "Destination port",
+                  "description": {
+                    "i18n": "conditions.fetch.dst_port.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.dst_port.title"
+                  },
                   "value": "dst_port"
                 },
                 {
-                  "description": "The destination address of the TCP connection itself, before any PROXY protocol header is applied.",
-                  "group": "Connection",
-                  "title": "Connection destination address",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_dst.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_dst.title"
+                  },
                   "value": "fc_dst"
                 },
                 {
-                  "description": "True when the destination address of the TCP connection itself is one of this host's own addresses.",
-                  "group": "Connection",
-                  "title": "Connection destination is on this host",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_dst_is_local.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_dst_is_local.title"
+                  },
                   "value": "fc_dst_is_local"
                 },
                 {
-                  "description": "The destination port of the TCP connection itself, before any PROXY protocol header is applied.",
-                  "group": "Connection",
-                  "title": "Connection destination port",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_dst_port.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_dst_port.title"
+                  },
                   "value": "fc_dst_port"
                 },
                 {
-                  "description": "The authority (host name) the client sent in its PROXY protocol header, if any.",
-                  "group": "Connection",
-                  "title": "PROXY protocol authority",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_pp_authority.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_pp_authority.title"
+                  },
                   "value": "fc_pp_authority"
                 },
                 {
-                  "description": "The value of a TLV in the client's PROXY protocol header, by numeric ID (0 to 255) or by name, such as ALPN, AUTHORITY or UNIQUE_ID.",
-                  "group": "Connection",
-                  "title": "PROXY protocol TLV",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_pp_tlv.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_pp_tlv.title"
+                  },
                   "value": "fc_pp_tlv"
                 },
                 {
-                  "description": "The unique ID the client sent in its PROXY protocol header, if any.",
-                  "group": "Connection",
-                  "title": "PROXY protocol unique ID",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_pp_unique_id.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_pp_unique_id.title"
+                  },
                   "value": "fc_pp_unique_id"
                 },
                 {
-                  "description": "True when the connection began with a valid PROXY protocol header.",
-                  "group": "Connection",
-                  "title": "PROXY protocol received",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_rcvd_proxy.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_rcvd_proxy.title"
+                  },
                   "value": "fc_rcvd_proxy"
                 },
                 {
-                  "description": "The round-trip time the kernel measured for the client connection, in milliseconds by default.",
-                  "group": "Connection",
-                  "title": "Round-trip time",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_rtt.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_rtt.title"
+                  },
                   "value": "fc_rtt"
                 },
                 {
-                  "description": "The variance of the round-trip time the kernel measured for the client connection, in milliseconds by default.",
-                  "group": "Connection",
-                  "title": "Round-trip time variance",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_rttvar.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_rttvar.title"
+                  },
                   "value": "fc_rttvar"
                 },
                 {
-                  "description": "The source address of the TCP connection itself, before any PROXY protocol header is applied.",
-                  "group": "Connection",
-                  "title": "Connection source address",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_src.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_src.title"
+                  },
                   "value": "fc_src"
                 },
                 {
-                  "description": "True when the source address of the TCP connection itself is one of this host's own addresses.",
-                  "group": "Connection",
-                  "title": "Connection source is on this host",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_src_is_local.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_src_is_local.title"
+                  },
                   "value": "fc_src_is_local"
                 },
                 {
-                  "description": "The source port of the TCP connection itself, before any PROXY protocol header is applied.",
-                  "group": "Connection",
-                  "title": "Connection source port",
+                  "description": {
+                    "i18n": "conditions.fetch.fc_src_port.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.fc_src_port.title"
+                  },
                   "value": "fc_src_port"
                 },
                 {
-                  "description": "The client's IP address. When the client connects through a proxy that sends the PROXY protocol, this is the address the proxy reports.",
-                  "group": "Connection",
-                  "title": "Client address",
+                  "description": {
+                    "i18n": "conditions.fetch.src.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.src.title"
+                  },
                   "value": "src"
                 },
                 {
-                  "description": "True when the client's address is one of this host's own addresses.",
-                  "group": "Connection",
-                  "title": "Client is on this host",
+                  "description": {
+                    "i18n": "conditions.fetch.src_is_local.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.src_is_local.title"
+                  },
                   "value": "src_is_local"
                 },
                 {
-                  "description": "The client's TCP port. When the client connects through a proxy that sends the PROXY protocol, this is the port the proxy reports.",
-                  "group": "Connection",
-                  "title": "Client port",
+                  "description": {
+                    "i18n": "conditions.fetch.src_port.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.connection"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.src_port.title"
+                  },
                   "value": "src_port"
                 },
                 {
-                  "description": "True when the client connection uses TLS terminated here. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc.title"
+                  },
                   "value": "ssl_fc"
                 },
                 {
-                  "description": "The symmetric cipher key size supported, in bits. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS cipher key size",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_alg_keysize.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_alg_keysize.title"
+                  },
                   "value": "ssl_fc_alg_keysize"
                 },
                 {
-                  "description": "The protocol negotiated with ALPN in the TLS handshake terminated here, such as h2. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS ALPN",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_alpn.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_alpn.title"
+                  },
                   "value": "ssl_fc_alpn"
                 },
                 {
-                  "description": "The name of the cipher negotiated with the client. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS cipher",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_cipher.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_cipher.title"
+                  },
                   "value": "ssl_fc_cipher"
                 },
                 {
-                  "description": "The name of the curve used in the key agreement, such as X25519. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS key exchange group",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_curve.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_curve.title"
+                  },
                   "value": "ssl_fc_curve"
                 },
                 {
-                  "description": "True when the connection carried early data (0-RTT), whether or not the handshake has completed since. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS early data received",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_early_rcvd.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_early_rcvd.title"
+                  },
                   "value": "ssl_fc_early_rcvd"
                 },
                 {
-                  "description": "True when the client sent early data (0-RTT) and the handshake is not complete yet. Early data can be replayed. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS early data pending",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_has_early.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_has_early.title"
+                  },
                   "value": "ssl_fc_has_early"
                 },
                 {
-                  "description": "True when the client sent a server name (SNI) in the TLS handshake terminated here. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS server name sent",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_has_sni.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_has_sni.title"
+                  },
                   "value": "ssl_fc_has_sni"
                 },
                 {
-                  "description": "True when the TLS session was resumed from a previous one. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS session resumed",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_is_resumed.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_is_resumed.title"
+                  },
                   "value": "ssl_fc_is_resumed"
                 },
                 {
-                  "description": "The protocol negotiated with NPN, the predecessor of ALPN, in the TLS handshake terminated here. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS NPN",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_npn.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_npn.title"
+                  },
                   "value": "ssl_fc_npn"
                 },
                 {
-                  "description": "The TLS version negotiated with the client, such as TLSv1.3. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS version",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_protocol.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_protocol.title"
+                  },
                   "value": "ssl_fc_protocol"
                 },
                 {
-                  "description": "The server name (SNI) the client asked for in the TLS handshake terminated here. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS server name",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_sni.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_sni.title"
+                  },
                   "value": "ssl_fc_sni"
                 },
                 {
-                  "description": "The symmetric cipher key size in use, in bits. Only on https and tcp-tls frontends, which terminate TLS.",
-                  "group": "TLS terminated here",
-                  "title": "TLS cipher key size in use",
+                  "description": {
+                    "i18n": "conditions.fetch.ssl_fc_use_keysize.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.ssl_fc_use_keysize.title"
+                  },
                   "value": "ssl_fc_use_keysize"
                 },
                 {
-                  "description": "The protocols (ALPN) the client offers in its TLS ClientHello, such as h2, read without terminating TLS. Only on tcp frontends, which pass TLS through.",
-                  "group": "TLS passed through",
-                  "title": "TLS ALPN (passthrough)",
+                  "description": {
+                    "i18n": "conditions.fetch.req.ssl_alpn.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls-hello"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.ssl_alpn.title"
+                  },
                   "value": "req.ssl_alpn"
                 },
                 {
-                  "description": "True when the client's TLS ClientHello carries the supported elliptic curves extension. Only on tcp frontends, which pass TLS through.",
-                  "group": "TLS passed through",
-                  "title": "TLS elliptic curves offered (passthrough)",
+                  "description": {
+                    "i18n": "conditions.fetch.req.ssl_ec_ext.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls-hello"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.ssl_ec_ext.title"
+                  },
                   "value": "req.ssl_ec_ext"
                 },
                 {
-                  "description": "The type of a complete TLS hello in the request buffer: 1 for a ClientHello. Only on tcp frontends, which pass TLS through.",
-                  "group": "TLS passed through",
-                  "title": "TLS hello type (passthrough)",
+                  "description": {
+                    "i18n": "conditions.fetch.req.ssl_hello_type.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls-hello"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.ssl_hello_type.title"
+                  },
                   "value": "req.ssl_hello_type"
                 },
                 {
-                  "description": "The server name (SNI) in the client's TLS ClientHello, read without terminating TLS. Only on tcp frontends, which pass TLS through.",
-                  "group": "TLS passed through",
-                  "title": "TLS server name (passthrough)",
+                  "description": {
+                    "i18n": "conditions.fetch.req.ssl_sni.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls-hello"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.ssl_sni.title"
+                  },
                   "value": "req.ssl_sni"
                 },
                 {
-                  "description": "0 when the client's TLS ClientHello carries no session ticket extension, 1 when it carries an empty one, 2 when it carries a ticket. Only on tcp frontends, which pass TLS through.",
-                  "group": "TLS passed through",
-                  "title": "TLS session ticket (passthrough)",
+                  "description": {
+                    "i18n": "conditions.fetch.req.ssl_st_ext.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls-hello"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.ssl_st_ext.title"
+                  },
                   "value": "req.ssl_st_ext"
                 },
                 {
-                  "description": "The TLS version of the client's hello, read without terminating TLS: the major version times 65536 plus the minor version, so TLS 1.2 is 196611. Only on tcp frontends, which pass TLS through.",
-                  "group": "TLS passed through",
-                  "title": "TLS record version (passthrough)",
+                  "description": {
+                    "i18n": "conditions.fetch.req.ssl_ver.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls-hello"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req.ssl_ver.title"
+                  },
                   "value": "req.ssl_ver"
                 },
                 {
-                  "description": "A backend's queued connections divided by its usable servers.",
-                  "group": "Backends",
-                  "title": "Backend queue per server",
+                  "description": {
+                    "i18n": "conditions.fetch.avg_queue.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.avg_queue.title"
+                  },
                   "value": "avg_queue"
                 },
                 {
-                  "description": "How many connections a backend has open now.",
-                  "group": "Backends",
-                  "title": "Backend connections",
+                  "description": {
+                    "i18n": "conditions.fetch.be_conn.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.be_conn.title"
+                  },
                   "value": "be_conn"
                 },
                 {
-                  "description": "How many more connections the servers of a backend accept before they reach their limits.",
-                  "group": "Backends",
-                  "title": "Backend free connection slots",
+                  "description": {
+                    "i18n": "conditions.fetch.be_conn_free.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.be_conn_free.title"
+                  },
                   "value": "be_conn_free"
                 },
                 {
-                  "description": "How many new sessions per second a backend receives.",
-                  "group": "Backends",
-                  "title": "Backend session rate",
+                  "description": {
+                    "i18n": "conditions.fetch.be_sess_rate.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.be_sess_rate.title"
+                  },
                   "value": "be_sess_rate"
                 },
                 {
-                  "description": "The connection and queue slots still free in a backend.",
-                  "group": "Backends",
-                  "title": "Backend connection slots",
+                  "description": {
+                    "i18n": "conditions.fetch.connslots.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.connslots.title"
+                  },
                   "value": "connslots"
                 },
                 {
-                  "description": "How many servers of a backend are up. Use it to send traffic elsewhere when a backend has too few.",
-                  "group": "Backends",
-                  "title": "Usable servers",
+                  "description": {
+                    "i18n": "conditions.fetch.nbsrv.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.nbsrv.title"
+                  },
                   "value": "nbsrv"
                 },
                 {
-                  "description": "How many connections wait in a backend's queue for a server.",
-                  "group": "Backends",
-                  "title": "Backend queue",
+                  "description": {
+                    "i18n": "conditions.fetch.queue.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.state"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.queue.title"
+                  },
                   "value": "queue"
                 },
                 {
-                  "description": "The value of a variable, such as txn.country, set by a custom rule or an SPOE agent. It is matched as text.",
-                  "group": "Variables",
-                  "title": "Variable",
+                  "description": {
+                    "i18n": "conditions.fetch.var.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.variables"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.var.title"
+                  },
                   "value": "var"
                 },
                 {
-                  "description": "The current time, in seconds since 1970-01-01 UTC.",
-                  "group": "Time",
-                  "title": "Current time",
+                  "description": {
+                    "i18n": "conditions.fetch.date.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.time"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.date.title"
+                  },
                   "value": "date"
                 },
                 {
-                  "description": "Always false. Use it to switch a rule off for now.",
-                  "group": "Other",
-                  "title": "Never",
+                  "description": {
+                    "i18n": "conditions.fetch.always_false.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.other"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.always_false.title"
+                  },
                   "value": "always_false"
                 },
                 {
-                  "description": "Always true. Use it to make a rule apply to every request for now.",
-                  "group": "Other",
-                  "title": "Always",
+                  "description": {
+                    "i18n": "conditions.fetch.always_true.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.other"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.always_true.title"
+                  },
                   "value": "always_true"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates req_ssl_hello_type.",
-                    "replacement": "req.ssl_hello_type"
+                    "note": {
+                      "i18n": "conditions.fetch.req_ssl_hello_type.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.req_ssl_hello_type.replacement"
+                    }
                   },
-                  "description": "The type of a complete TLS hello in the request buffer: 1 for a ClientHello. Only on tcp frontends, which pass TLS through.",
-                  "group": "TLS passed through",
-                  "title": "TLS hello type (passthrough)",
+                  "description": {
+                    "i18n": "conditions.fetch.req_ssl_hello_type.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls-hello"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req_ssl_hello_type.title"
+                  },
                   "value": "req_ssl_hello_type"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates req_ssl_sni.",
-                    "replacement": "req.ssl_sni"
+                    "note": {
+                      "i18n": "conditions.fetch.req_ssl_sni.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.req_ssl_sni.replacement"
+                    }
                   },
-                  "description": "The server name (SNI) in the client's TLS ClientHello, read without terminating TLS. Only on tcp frontends, which pass TLS through.",
-                  "group": "TLS passed through",
-                  "title": "TLS server name (passthrough)",
+                  "description": {
+                    "i18n": "conditions.fetch.req_ssl_sni.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls-hello"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req_ssl_sni.title"
+                  },
                   "value": "req_ssl_sni"
                 },
                 {
                   "deprecated": {
-                    "note": "HAProxy deprecates req_ssl_ver.",
-                    "replacement": "req.ssl_ver"
+                    "note": {
+                      "i18n": "conditions.fetch.req_ssl_ver.deprecated"
+                    },
+                    "replacement": {
+                      "i18n": "conditions.fetch.req_ssl_ver.replacement"
+                    }
                   },
-                  "description": "The TLS version of the client's hello, read without terminating TLS: the major version times 65536 plus the minor version, so TLS 1.2 is 196611. Only on tcp frontends, which pass TLS through.",
-                  "group": "TLS passed through",
-                  "title": "TLS record version (passthrough)",
+                  "description": {
+                    "i18n": "conditions.fetch.req_ssl_ver.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.tls-hello"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.req_ssl_ver.title"
+                  },
                   "value": "req_ssl_ver"
                 },
                 {
-                  "description": "An ACL criterion written as given, such as req.hdr(host) -m end .example.com.",
-                  "group": "Custom",
-                  "title": "Custom criterion",
+                  "description": {
+                    "i18n": "conditions.fetch.custom.description"
+                  },
+                  "group": {
+                    "i18n": "conditions.group.custom"
+                  },
+                  "title": {
+                    "i18n": "conditions.fetch.custom.title"
+                  },
                   "value": "custom"
                 }
               ],
               "required": true,
-              "title": "Condition",
+              "title": {
+                "i18n": "conditions.fetch"
+              },
               "type": "enum"
             },
             {
               "default": false,
               "name": "negate",
-              "title": "Negate",
+              "title": {
+                "i18n": "conditions.negate"
+              },
               "type": "boolean"
             },
             {
               "name": "variable",
               "pattern": "^(proc|sess|txn|req|res)\\.[A-Za-z0-9_.]{1,64}$",
-              "title": "Variable name",
+              "title": {
+                "i18n": "conditions.variable"
+              },
               "type": "string",
               "visibleWhen": {
                 "in": [
@@ -2164,15 +3306,21 @@
               "name": "unit",
               "options": [
                 {
-                  "title": "ms",
+                  "title": {
+                    "i18n": "conditions.unit.0"
+                  },
                   "value": "ms"
                 },
                 {
-                  "title": "us",
+                  "title": {
+                    "i18n": "conditions.unit.1"
+                  },
                   "value": "us"
                 }
               ],
-              "title": "Unit",
+              "title": {
+                "i18n": "conditions.unit"
+              },
               "type": "enum",
               "visibleWhen": {
                 "in": [
@@ -2185,7 +3333,9 @@
             {
               "list": "/backends",
               "name": "backend",
-              "title": "Backend",
+              "title": {
+                "i18n": "conditions.backend"
+              },
               "type": "reference",
               "visibleWhen": {
                 "in": [
@@ -2209,7 +3359,9 @@
             {
               "name": "tlv",
               "pattern": "^([0-9]{1,3}|0x[0-9A-Fa-f]{1,2}|[A-Z_]{1,32})$",
-              "title": "TLV",
+              "title": {
+                "i18n": "conditions.tlv"
+              },
               "type": "string",
               "visibleWhen": {
                 "in": [
@@ -2223,39 +3375,57 @@
               "name": "stringMatch",
               "options": [
                 {
-                  "title": "str",
+                  "title": {
+                    "i18n": "conditions.stringMatch.0"
+                  },
                   "value": "str"
                 },
                 {
-                  "title": "beg",
+                  "title": {
+                    "i18n": "conditions.stringMatch.1"
+                  },
                   "value": "beg"
                 },
                 {
-                  "title": "end",
+                  "title": {
+                    "i18n": "conditions.stringMatch.2"
+                  },
                   "value": "end"
                 },
                 {
-                  "title": "sub",
+                  "title": {
+                    "i18n": "conditions.stringMatch.3"
+                  },
                   "value": "sub"
                 },
                 {
-                  "title": "dir",
+                  "title": {
+                    "i18n": "conditions.stringMatch.4"
+                  },
                   "value": "dir"
                 },
                 {
-                  "title": "dom",
+                  "title": {
+                    "i18n": "conditions.stringMatch.5"
+                  },
                   "value": "dom"
                 },
                 {
-                  "title": "reg",
+                  "title": {
+                    "i18n": "conditions.stringMatch.6"
+                  },
                   "value": "reg"
                 },
                 {
-                  "title": "len",
+                  "title": {
+                    "i18n": "conditions.stringMatch.7"
+                  },
                   "value": "len"
                 }
               ],
-              "title": "Match",
+              "title": {
+                "i18n": "conditions.stringMatch"
+              },
               "type": "enum",
               "visibleWhen": {
                 "in": [
@@ -2279,7 +3449,9 @@
             {
               "default": false,
               "name": "ignoreCase",
-              "title": "Ignore case",
+              "title": {
+                "i18n": "conditions.ignoreCase"
+              },
               "type": "boolean",
               "visibleWhen": {
                 "in": [
@@ -2304,7 +3476,9 @@
               "minItems": 1,
               "name": "strings",
               "required": true,
-              "title": "Values",
+              "title": {
+                "i18n": "conditions.values"
+              },
               "type": "string-list",
               "visibleWhen": {
                 "in": [
@@ -2330,27 +3504,39 @@
               "name": "integerMatch",
               "options": [
                 {
-                  "title": "eq",
+                  "title": {
+                    "i18n": "conditions.integerMatch.0"
+                  },
                   "value": "eq"
                 },
                 {
-                  "title": "ge",
+                  "title": {
+                    "i18n": "conditions.integerMatch.1"
+                  },
                   "value": "ge"
                 },
                 {
-                  "title": "gt",
+                  "title": {
+                    "i18n": "conditions.integerMatch.2"
+                  },
                   "value": "gt"
                 },
                 {
-                  "title": "le",
+                  "title": {
+                    "i18n": "conditions.integerMatch.3"
+                  },
                   "value": "le"
                 },
                 {
-                  "title": "lt",
+                  "title": {
+                    "i18n": "conditions.integerMatch.4"
+                  },
                   "value": "lt"
                 }
               ],
-              "title": "Comparison",
+              "title": {
+                "i18n": "conditions.integerMatch"
+              },
               "type": "enum",
               "visibleWhen": {
                 "in": [
@@ -2385,7 +3571,9 @@
               "name": "integers",
               "pattern": "^[0-9]{1,18}(:[0-9]{1,18})?$",
               "required": true,
-              "title": "Values",
+              "title": {
+                "i18n": "conditions.values"
+              },
               "type": "string-list",
               "visibleWhen": {
                 "in": [
@@ -2419,7 +3607,9 @@
               "minItems": 1,
               "name": "networks",
               "required": true,
-              "title": "Networks",
+              "title": {
+                "i18n": "conditions.networks"
+              },
               "type": "string-list",
               "visibleWhen": {
                 "in": [
@@ -2436,7 +3626,9 @@
               "minLength": 1,
               "name": "custom",
               "required": true,
-              "title": "Criterion",
+              "title": {
+                "i18n": "conditions.custom"
+              },
               "type": "string",
               "visibleWhen": {
                 "in": [
@@ -2450,25 +3642,35 @@
         {
           "name": "action",
           "type": "enum",
-          "title": "Action",
+          "title": {
+            "i18n": "properties.tcpRules.items.action.title"
+          },
           "minItems": 1,
           "maxItems": 1,
           "options": [
             {
               "value": "useBackend",
-              "title": "Use a backend"
+              "title": {
+                "i18n": "properties.tcpRules.items.action.options.useBackend.title"
+              }
             },
             {
               "value": "deny",
-              "title": "Deny"
+              "title": {
+                "i18n": "properties.tcpRules.items.action.options.deny.title"
+              }
             },
             {
               "value": "allow",
-              "title": "Allow"
+              "title": {
+                "i18n": "properties.tcpRules.items.action.options.allow.title"
+              }
             },
             {
               "value": "custom",
-              "title": "Custom rule"
+              "title": {
+                "i18n": "properties.tcpRules.items.action.options.custom.title"
+              }
             }
           ],
           "default": [
@@ -2479,7 +3681,9 @@
           "name": "backend",
           "type": "reference",
           "list": "/backends",
-          "title": "Backend",
+          "title": {
+            "i18n": "properties.tcpRules.items.backend.title"
+          },
           "required": true,
           "where": {
             "property": "mode",
@@ -2497,7 +3701,9 @@
         {
           "name": "custom",
           "type": "string",
-          "title": "Rule",
+          "title": {
+            "i18n": "properties.tcpRules.items.custom.title"
+          },
           "required": true,
           "advanced": true,
           "maxLength": 4096,
@@ -2507,7 +3713,9 @@
               "custom"
             ]
           },
-          "description": "A rule line written as given, such as tcp-request content set-var(sess.x) str(y). The conditions become its if.",
+          "description": {
+            "i18n": "properties.tcpRules.items.custom.description"
+          },
           "minLength": 1
         }
       ]
@@ -2515,7 +3723,9 @@
     {
       "name": "backends",
       "type": "object-list",
-      "title": "Backends",
+      "title": {
+        "i18n": "properties.backends.title"
+      },
       "key": "name",
       "columns": [
         "name",
@@ -2526,24 +3736,32 @@
         {
           "name": "name",
           "type": "string",
-          "title": "Name",
+          "title": {
+            "i18n": "properties.backends.items.name.title"
+          },
           "required": true,
           "pattern": "^[a-z][a-z0-9-]{0,31}$"
         },
         {
           "name": "mode",
           "type": "enum",
-          "title": "Mode",
+          "title": {
+            "i18n": "properties.backends.items.mode.title"
+          },
           "minItems": 1,
           "maxItems": 1,
           "options": [
             {
               "value": "http",
-              "title": "HTTP"
+              "title": {
+                "i18n": "properties.backends.items.mode.options.http.title"
+              }
             },
             {
               "value": "tcp",
-              "title": "TCP"
+              "title": {
+                "i18n": "properties.backends.items.mode.options.tcp.title"
+              }
             }
           ],
           "default": [
@@ -2553,21 +3771,29 @@
         {
           "name": "balance",
           "type": "enum",
-          "title": "Balance",
+          "title": {
+            "i18n": "properties.backends.items.balance.title"
+          },
           "minItems": 1,
           "maxItems": 1,
           "options": [
             {
               "value": "roundrobin",
-              "title": "Round robin"
+              "title": {
+                "i18n": "properties.backends.items.balance.options.roundrobin.title"
+              }
             },
             {
               "value": "leastconn",
-              "title": "Fewest connections"
+              "title": {
+                "i18n": "properties.backends.items.balance.options.leastconn.title"
+              }
             },
             {
               "value": "source",
-              "title": "Source address"
+              "title": {
+                "i18n": "properties.backends.items.balance.options.source.title"
+              }
             }
           ],
           "default": [
@@ -2577,7 +3803,9 @@
         {
           "name": "servers",
           "type": "object-list",
-          "title": "Servers",
+          "title": {
+            "i18n": "properties.backends.items.servers.title"
+          },
           "key": "name",
           "columns": [
             "name",
@@ -2589,22 +3817,30 @@
             {
               "name": "name",
               "type": "string",
-              "title": "Name",
+              "title": {
+                "i18n": "properties.backends.items.servers.items.name.title"
+              },
               "required": true,
               "pattern": "^[a-z][a-z0-9-]{0,31}$"
             },
             {
               "name": "address",
               "type": "string",
-              "title": "Address",
+              "title": {
+                "i18n": "properties.backends.items.servers.items.address.title"
+              },
               "required": true,
               "maxLength": 253,
-              "description": "An IP address or a host name, which HAProxy resolves again while it runs."
+              "description": {
+                "i18n": "properties.backends.items.servers.items.address.description"
+              }
             },
             {
               "name": "port",
               "type": "integer",
-              "title": "Port",
+              "title": {
+                "i18n": "properties.backends.items.servers.items.port.title"
+              },
               "required": true,
               "minimum": 1,
               "maximum": 65535
@@ -2612,68 +3848,96 @@
             {
               "name": "weight",
               "type": "integer",
-              "title": "Weight",
+              "title": {
+                "i18n": "properties.backends.items.servers.items.weight.title"
+              },
               "minimum": 0,
               "maximum": 256
             },
             {
               "name": "backup",
               "type": "boolean",
-              "title": "Backup",
+              "title": {
+                "i18n": "properties.backends.items.servers.items.backup.title"
+              },
               "default": false,
-              "description": "Used only when no other server is up."
+              "description": {
+                "i18n": "properties.backends.items.servers.items.backup.description"
+              }
             },
             {
               "name": "tls",
               "type": "enum",
-              "title": "TLS",
+              "title": {
+                "i18n": "properties.backends.items.servers.items.tls.title"
+              },
               "minItems": 0,
               "maxItems": 1,
               "options": [
                 {
                   "value": "verify",
-                  "title": "Verify against the system's trusted CAs"
+                  "title": {
+                    "i18n": "properties.backends.items.servers.items.tls.options.verify.title"
+                  }
                 },
                 {
                   "value": "no-verify",
-                  "title": "Do not verify"
+                  "title": {
+                    "i18n": "properties.backends.items.servers.items.tls.options.no-verify.title"
+                  }
                 }
               ],
-              "description": "Connect with TLS. Verifying needs a host name."
+              "description": {
+                "i18n": "properties.backends.items.servers.items.tls.description"
+              }
             },
             {
               "name": "sendProxy",
               "type": "boolean",
-              "title": "Send PROXY protocol v2",
+              "title": {
+                "i18n": "properties.backends.items.servers.items.sendProxy.title"
+              },
               "default": false
             },
             {
               "name": "custom",
               "type": "string",
-              "title": "Server options",
+              "title": {
+                "i18n": "properties.backends.items.servers.items.custom.title"
+              },
               "advanced": true,
-              "description": "Options written at the end of this server's line."
+              "description": {
+                "i18n": "properties.backends.items.servers.items.custom.description"
+              }
             }
           ]
         },
         {
           "name": "healthCheck",
           "type": "enum",
-          "title": "Health check",
+          "title": {
+            "i18n": "properties.backends.items.healthCheck.title"
+          },
           "minItems": 1,
           "maxItems": 1,
           "options": [
             {
               "value": "none",
-              "title": "None"
+              "title": {
+                "i18n": "properties.backends.items.healthCheck.options.none.title"
+              }
             },
             {
               "value": "tcp",
-              "title": "TCP connect"
+              "title": {
+                "i18n": "properties.backends.items.healthCheck.options.tcp.title"
+              }
             },
             {
               "value": "http",
-              "title": "HTTP request"
+              "title": {
+                "i18n": "properties.backends.items.healthCheck.options.http.title"
+              }
             }
           ],
           "default": [
@@ -2683,7 +3947,9 @@
         {
           "name": "checkPath",
           "type": "string",
-          "title": "Check path",
+          "title": {
+            "i18n": "properties.backends.items.checkPath.title"
+          },
           "default": "/",
           "maxLength": 1024,
           "visibleWhen": {
@@ -2697,7 +3963,9 @@
         {
           "name": "expectStatus",
           "type": "integer",
-          "title": "Expected status",
+          "title": {
+            "i18n": "properties.backends.items.expectStatus.title"
+          },
           "minimum": 100,
           "maximum": 599,
           "default": 200,
@@ -2711,21 +3979,29 @@
         {
           "name": "stickiness",
           "type": "enum",
-          "title": "Stickiness",
+          "title": {
+            "i18n": "properties.backends.items.stickiness.title"
+          },
           "minItems": 1,
           "maxItems": 1,
           "options": [
             {
               "value": "none",
-              "title": "None"
+              "title": {
+                "i18n": "properties.backends.items.stickiness.options.none.title"
+              }
             },
             {
               "value": "cookie",
-              "title": "Cookie (HTTP)"
+              "title": {
+                "i18n": "properties.backends.items.stickiness.options.cookie.title"
+              }
             },
             {
               "value": "source",
-              "title": "Source address"
+              "title": {
+                "i18n": "properties.backends.items.stickiness.options.source.title"
+              }
             }
           ],
           "default": [
@@ -2735,23 +4011,31 @@
         {
           "name": "serverOptions",
           "type": "string",
-          "title": "Options for every server line",
+          "title": {
+            "i18n": "properties.backends.items.serverOptions.title"
+          },
           "advanced": true
         },
         {
           "name": "custom",
           "type": "text",
-          "title": "Custom backend lines",
+          "title": {
+            "i18n": "properties.backends.items.custom.title"
+          },
           "advanced": true,
           "maxLength": 65536,
-          "description": "Written as given at the end of the backend's section."
+          "description": {
+            "i18n": "properties.backends.items.custom.description"
+          }
         }
       ]
     },
     {
       "name": "timeoutConnect",
       "type": "integer",
-      "title": "Connect timeout (seconds)",
+      "title": {
+        "i18n": "properties.timeoutConnect.title"
+      },
       "minimum": 1,
       "maximum": 86400,
       "default": 5
@@ -2759,7 +4043,9 @@
     {
       "name": "timeoutClient",
       "type": "integer",
-      "title": "Client timeout (seconds)",
+      "title": {
+        "i18n": "properties.timeoutClient.title"
+      },
       "minimum": 1,
       "maximum": 86400,
       "default": 30
@@ -2767,7 +4053,9 @@
     {
       "name": "timeoutServer",
       "type": "integer",
-      "title": "Server timeout (seconds)",
+      "title": {
+        "i18n": "properties.timeoutServer.title"
+      },
       "minimum": 1,
       "maximum": 86400,
       "default": 30
@@ -2775,49 +4063,71 @@
     {
       "name": "maxConnections",
       "type": "integer",
-      "title": "Maximum connections",
+      "title": {
+        "i18n": "properties.maxConnections.title"
+      },
       "minimum": 0,
       "maximum": 10000000,
-      "description": "0 lets HAProxy choose."
+      "description": {
+        "i18n": "properties.maxConnections.description"
+      }
     },
     {
       "name": "logLevel",
       "type": "enum",
-      "title": "Log level",
+      "title": {
+        "i18n": "properties.logLevel.title"
+      },
       "minItems": 1,
       "maxItems": 1,
       "options": [
         {
           "value": "emerg",
-          "title": "emerg"
+          "title": {
+            "i18n": "properties.logLevel.options.emerg.title"
+          }
         },
         {
           "value": "alert",
-          "title": "alert"
+          "title": {
+            "i18n": "properties.logLevel.options.alert.title"
+          }
         },
         {
           "value": "crit",
-          "title": "crit"
+          "title": {
+            "i18n": "properties.logLevel.options.crit.title"
+          }
         },
         {
           "value": "err",
-          "title": "err"
+          "title": {
+            "i18n": "properties.logLevel.options.err.title"
+          }
         },
         {
           "value": "warning",
-          "title": "warning"
+          "title": {
+            "i18n": "properties.logLevel.options.warning.title"
+          }
         },
         {
           "value": "notice",
-          "title": "notice"
+          "title": {
+            "i18n": "properties.logLevel.options.notice.title"
+          }
         },
         {
           "value": "info",
-          "title": "info"
+          "title": {
+            "i18n": "properties.logLevel.options.info.title"
+          }
         },
         {
           "value": "debug",
-          "title": "debug"
+          "title": {
+            "i18n": "properties.logLevel.options.debug.title"
+          }
         }
       ],
       "default": [
@@ -2827,17 +4137,23 @@
     {
       "name": "tlsProfile",
       "type": "enum",
-      "title": "TLS profile",
+      "title": {
+        "i18n": "properties.tlsProfile.title"
+      },
       "minItems": 1,
       "maxItems": 1,
       "options": [
         {
           "value": "intermediate",
-          "title": "Intermediate: TLS 1.2 and 1.3"
+          "title": {
+            "i18n": "properties.tlsProfile.options.intermediate.title"
+          }
         },
         {
           "value": "modern",
-          "title": "Modern: TLS 1.3 only"
+          "title": {
+            "i18n": "properties.tlsProfile.options.modern.title"
+          }
         }
       ],
       "default": [
@@ -2847,14 +4163,18 @@
     {
       "name": "customGlobal",
       "type": "text",
-      "title": "Custom global lines",
+      "title": {
+        "i18n": "properties.customGlobal.title"
+      },
       "advanced": true,
       "maxLength": 65536
     },
     {
       "name": "customDefaults",
       "type": "text",
-      "title": "Custom defaults lines",
+      "title": {
+        "i18n": "properties.customDefaults.title"
+      },
       "advanced": true,
       "maxLength": 65536
     }
@@ -2882,8 +4202,12 @@
     "subscribe": [
       {
         "topic": "certificate/renewed",
-        "title": "Certificate renewals",
-        "description": "Reload HAProxy when a certificate it serves is renewed, so new connections get the new certificate at once. Without it, a renewed certificate takes effect at the next settings change or restart."
+        "title": {
+          "i18n": "bus.subscribe.0.title"
+        },
+        "description": {
+          "i18n": "bus.subscribe.0.description"
+        }
       }
     ]
   },
@@ -2908,7 +4232,9 @@
   "logs": [
     {
       "name": "haproxy",
-      "title": "HAProxy",
+      "title": {
+        "i18n": "logs.haproxy.title"
+      },
       "permission": "logs",
       "source": {
         "type": "runtime"

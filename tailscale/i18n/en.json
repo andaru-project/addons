@@ -18,5 +18,8 @@
   "properties.routingMode.options.exitNode.description": "Offer this appliance as a Tailscale exit node for other devices on your tailnet.",
   "properties.routingMode.options.acceptRoutesExitNode.title": "Accept peer routes & advertise exit node",
   "properties.routingMode.options.acceptRoutesExitNode.description": "Both accept advertised peer subnet routes and offer this appliance as an exit node.",
-  "logs.application.title": "Tailscale logs"
+  "logs.application.title": "Tailscale logs",
+  "systemAccess.reasons.0": "Create the tailscale0 network interface",
+  "systemAccess.reasons.1": "Route your tailnet through tailscale0",
+  "systemAccess.reasons.2": "Create routes to exposed subnets (if enabled)"
 }

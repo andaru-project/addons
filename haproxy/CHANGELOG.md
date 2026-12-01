@@ -1,3 +1,10 @@
+# 0.1.2
+
+HAProxy 3.2.28 (`docker.io/library/haproxy`, tag `3.2.28`).
+
+- An icon for the add-on list.
+- HAProxy 3.2.28 pinned again: Docker rebuilt the tag on a new base image.
+
 # 0.1.1
 
 HAProxy 3.2.28 (`docker.io/library/haproxy`, tag `3.2.28`).

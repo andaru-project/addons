@@ -10,7 +10,7 @@
   "slug": "haproxy",
   "name": "HAProxy",
   "description": "Load balancer and reverse proxy for HTTP, HTTPS, HTTP/3 and TCP.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "application": {
     "name": "HAProxy",
     "version": "3.2.28"
@@ -2860,7 +2860,7 @@
     }
   ],
   "runtime": {
-    "image": "docker.io/library/haproxy@sha256:a11019bafa66adb969a132d1c025f6bcabc2d0f73f375312264a0c347adc327e",
+    "image": "docker.io/library/haproxy@sha256:1d04c2a7c178edc0b053535efcc383c981e71d995261a3e911fcae244f58a792",
     "imageTag": "3.2.28",
     "network": "host",
     "command": [

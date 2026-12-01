@@ -10,10 +10,10 @@
   "slug": "haproxy",
   "name": "HAProxy",
   "description": "Load balancer and reverse proxy for HTTP, HTTPS, HTTP/3 and TCP.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "application": {
     "name": "HAProxy",
-    "version": "3.2.27"
+    "version": "3.2.28"
   },
   "permissions": [
     {
@@ -165,7 +165,8 @@
               "advanced": true,
               "description": "Options written at the end of this port's bind line."
             }
-          ]
+          ],
+          "required": true
         },
         {
           "name": "certificates",
@@ -1266,7 +1267,9 @@
               }
             },
             {
+              "minItems": 1,
               "name": "strings",
+              "required": true,
               "title": "Values",
               "type": "string-list",
               "visibleWhen": {
@@ -1366,8 +1369,10 @@
               }
             },
             {
+              "minItems": 1,
               "name": "integers",
               "pattern": "^[0-9]{1,18}(:[0-9]{1,18})?$",
+              "required": true,
               "title": "Values",
               "type": "string-list",
               "visibleWhen": {
@@ -1406,7 +1411,9 @@
               }
             },
             {
+              "minItems": 1,
               "name": "networks",
+              "required": true,
               "title": "Networks",
               "type": "string-list",
               "visibleWhen": {
@@ -1423,6 +1430,7 @@
               }
             },
             {
+              "minItems": 1,
               "name": "methods",
               "options": [
                 {
@@ -1462,6 +1470,7 @@
                   "value": "PATCH"
                 }
               ],
+              "required": true,
               "title": "Methods",
               "type": "enum",
               "visibleWhen": {
@@ -1473,7 +1482,9 @@
             },
             {
               "advanced": true,
+              "minLength": 1,
               "name": "custom",
+              "required": true,
               "title": "Criterion",
               "type": "string",
               "visibleWhen": {
@@ -1654,7 +1665,8 @@
             "in": [
               "redirect"
             ]
-          }
+          },
+          "minLength": 1
         },
         {
           "name": "code",
@@ -1732,7 +1744,8 @@
               "custom"
             ]
           },
-          "description": "A rule line written as given, such as http-request set-var(txn.x) str(y). The conditions become its if."
+          "description": "A rule line written as given, such as http-request set-var(txn.x) str(y). The conditions become its if.",
+          "minLength": 1
         }
       ]
     },
@@ -2288,7 +2301,9 @@
               }
             },
             {
+              "minItems": 1,
               "name": "strings",
+              "required": true,
               "title": "Values",
               "type": "string-list",
               "visibleWhen": {
@@ -2366,8 +2381,10 @@
               }
             },
             {
+              "minItems": 1,
               "name": "integers",
               "pattern": "^[0-9]{1,18}(:[0-9]{1,18})?$",
+              "required": true,
               "title": "Values",
               "type": "string-list",
               "visibleWhen": {
@@ -2399,7 +2416,9 @@
               }
             },
             {
+              "minItems": 1,
               "name": "networks",
+              "required": true,
               "title": "Networks",
               "type": "string-list",
               "visibleWhen": {
@@ -2414,7 +2433,9 @@
             },
             {
               "advanced": true,
+              "minLength": 1,
               "name": "custom",
+              "required": true,
               "title": "Criterion",
               "type": "string",
               "visibleWhen": {
@@ -2486,7 +2507,8 @@
               "custom"
             ]
           },
-          "description": "A rule line written as given, such as tcp-request content set-var(sess.x) str(y). The conditions become its if."
+          "description": "A rule line written as given, such as tcp-request content set-var(sess.x) str(y). The conditions become its if.",
+          "minLength": 1
         }
       ]
     },
@@ -2669,7 +2691,8 @@
             "in": [
               "http"
             ]
-          }
+          },
+          "pattern": "^(/|$)"
         },
         {
           "name": "expectStatus",
@@ -2837,8 +2860,8 @@
     }
   ],
   "runtime": {
-    "image": "docker.io/library/haproxy@sha256:59df2c5336782f5ae47161487794896a396ecbe7f2a9a60ec099cda7a07f1a76",
-    "imageTag": "3.2",
+    "image": "docker.io/library/haproxy@sha256:a11019bafa66adb969a132d1c025f6bcabc2d0f73f375312264a0c347adc327e",
+    "imageTag": "3.2.28",
     "network": "host",
     "command": [
       "/usr/local/sbin/haproxy",

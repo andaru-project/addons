@@ -23,7 +23,7 @@ Scripts are reviewed with the manifest, in the same pull request; their contract
 ## Adding or updating an add-on
 
 1. Pin `runtime.image` to the multi-arch index digest (`<registry>/<repo>@sha256:…`). It must cover `linux/amd64` and `linux/arm64`.
-2. Set `runtime.imageTag` to the upstream tag that resolves to that digest today. If the image has no release tag, repeat the digest.
+2. Set `runtime.imageTag` to the upstream tag that resolves to that digest today: an exact release tag (`3.2.28`), not a floating one (`3.2`) that moves with every upstream patch. If the image has no release tag, repeat the digest. Docker's official images still rebuild an exact tag in place when its base image changes. The registry check then fails for an add-on a pull request changes: pin the digest the tag names now, and rerun the add-on's checks (`haproxy/check.sh` for HAProxy).
 3. Bump `version`, update `application.version` and add a `CHANGELOG.md` entry.
    An add-on runs rootless, with no capabilities or devices, unless it declares `systemAccess` with the reason it needs
    more; Andaru marks such an add-on and shows the reason on its details page.

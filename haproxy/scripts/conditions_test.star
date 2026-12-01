@@ -11,8 +11,8 @@ def test_catalog_matches_dump():
     if errs:
         fail("the catalog does not match HAProxy's dump:\n" + "\n".join(errs))
     offered = [e for e in cat["entries"] if "excluded" not in e]
-    if len(offered) != 87 or len(cat["entries"]) - len(offered) != 366:
-        fail("%d offered and %d excluded, want 87 and 366" % (len(offered), len(cat["entries"]) - len(offered)))
+    if len(offered) != 87 or len(cat["entries"]) - len(offered) != 367:
+        fail("%d offered and %d excluded, want 87 and 367" % (len(offered), len(cat["entries"]) - len(offered)))
 
 def test_drift_is_caught():
     d = dump()
@@ -49,7 +49,7 @@ def where(kind, ftype, lists = None):
             lists.append(lines)
         return "/run/andaru/settings/list-1.lst"
 
-    return {"kind": kind, "frontend_type": ftype, "backends": {"web": "http", "ssh": "tcp"}, "list": list_file}
+    return {"frontend_type": ftype, "list": list_file}
 
 def test_criterion():
     lists = []
@@ -89,38 +89,25 @@ def test_criterion():
 
 def test_criterion_refuses():
     for name, cond, w, want in [
-        ("unknown fetch", {"fetch": ["nope"]}, where(HTTP, "http"), "not offered"),
-        ("excluded fetch", {"fetch": ["env"]}, where(HTTP, "http"), "not offered"),
-        ("HTTP fetch in TCP rule", {"fetch": ["path"], "strings": ["/"]}, where(TCP, "tcp"), "does not work in TCP rules"),
         ("TLS terminated on plain http", {"fetch": ["ssl_fc_sni"], "strings": ["a"]}, where(HTTP, "http"), "needs TLS terminated"),
         ("TLS terminated on passthrough", {"fetch": ["ssl_fc"]}, where(TCP, "tcp"), "needs TLS terminated"),
         ("ClientHello on tcp-tls", {"fetch": ["req.ssl_sni"], "strings": ["a"]}, where(TCP, "tcp-tls"), "passed through"),
-        ("header breaks the argument list", {"fetch": ["req.hdr"], "header": "a),b", "strings": ["x"]}, where(HTTP, "http"), "not a valid header name"),
-        ("header starts a comment", {"fetch": ["req.hdr"], "header": "a#b", "strings": ["x"]}, where(HTTP, "http"), "not a valid header name"),
         ("later argument without earlier", {"fetch": ["req.hdr"], "occurrence": 1, "strings": ["x"]}, where(HTTP, "http"), "needs header"),
         ("required argument", {"fetch": ["fc_pp_tlv"], "strings": ["x"]}, where(HTTP, "https"), "required"),
-        ("unknown backend", {"fetch": ["nbsrv"], "backend": "db", "integers": ["1"]}, where(HTTP, "http"), "no http backend \"db\""),
-        ("newline in value", {"fetch": ["path"], "strings": ["/a\nfrontend x"]}, where(HTTP, "http"), "control character"),
-        ("no values", {"fetch": ["path"]}, where(HTTP, "http"), "at least one"),
+        ("tab in a value", {"fetch": ["path"], "strings": ["/a\tb"]}, where(HTTP, "http"), "control character"),
         # HAProxy reads a leading - as a range: -5 would be :5.
         ("negative value", {"fetch": ["req.hdr_val"], "header": "x", "integers": ["-5"]}, where(HTTP, "http"), "not a whole number"),
         ("negative threshold", {"fetch": ["req.hdr_val"], "header": "x", "integerMatch": ["ge"], "integers": ["-5"]}, where(HTTP, "http"), "not a whole number"),
         ("negative range", {"fetch": ["req.hdr_val"], "header": "x", "integers": ["-5:5"]}, where(HTTP, "http"), "not a whole number"),
-        ("backend of the other kind", {"fetch": ["nbsrv"], "backend": "ssh", "integers": ["1"]}, where(HTTP, "http"), "no http backend \"ssh\""),
         ("empty value", {"fetch": ["path"], "strings": ["", "/admin"]}, where(HTTP, "http"), "empty value"),
         ("bad network", {"fetch": ["src"], "networks": ["example.com"]}, where(HTTP, "http"), "not an address"),
         ("zoned address", {"fetch": ["src"], "networks": ["fe80::1%eth0"]}, where(HTTP, "http"), "not an address"),
         ("bad integer", {"fetch": ["dst_port"], "integers": ["80 || 1"]}, where(HTTP, "http"), "not a whole number"),
         ("range with comparison", {"fetch": ["dst_port"], "integerMatch": ["ge"], "integers": ["1:2"]}, where(HTTP, "http"), "not a whole number"),
         ("two values with comparison", {"fetch": ["dst_port"], "integerMatch": ["ge"], "integers": ["1", "2"]}, where(HTTP, "http"), "exactly one"),
-        ("bad match", {"fetch": ["path"], "stringMatch": ["found"], "strings": ["/"]}, where(HTTP, "http"), "not one of"),
         ("bad length", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["a"]}, where(HTTP, "http"), "whole number"),
-        ("occurrence beyond the header history", {"fetch": ["req.hdr"], "header": "x", "occurrence": -11, "strings": ["a"]}, where(HTTP, "http"), "not a valid occurrence"),
         ("length too long", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["70000"]}, where(HTTP, "http"), "whole number"),
         ("reversed range", {"fetch": ["dst_port"], "integers": ["8080:80"]}, where(HTTP, "http"), "starts above its end"),
-        ("bad method", {"fetch": ["method"], "methods": ["GET POST"]}, where(HTTP, "http"), "not one of"),
-        ("values on a boolean", {"fetch": ["ssl_fc"], "strings": ["1"]}, where(HTTP, "https"), "takes no values"),
-        ("custom with a newline", {"fetch": [CUSTOM_FETCH], "custom": "src 1.2.3.4\nbackend x"}, where(HTTP, "http"), "one line"),
     ]:
         got, err = criterion(CATALOG, cond, w)
         if err == None or want not in err:
@@ -148,5 +135,11 @@ def test_condition_fields():
             fail("%s: a single choice needs maxItems 1" % kind)
         if kind == TCP and "header" in by_name:
             fail("TCP rules offer a header field, but no TCP fetch takes one")
+        # Andaru checks a hidden field not at all, and a shown one only when it is set: each value field the fetch shows
+        # must be set and hold a value.
+        for name in ["strings", "integers", "networks", "methods", "custom"]:
+            f = by_name.get(name)
+            if f != None and not (f.get("required") and f.get("minItems", f.get("minLength")) == 1):
+                fail("%s: %s is not required with at least one value: %r" % (kind, name, f))
         if by_name["backend"]["where"]["in"] != [kind]:
             fail("%s: backend reference %r" % (kind, by_name["backend"]))

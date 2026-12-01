@@ -131,6 +131,7 @@
 [ . Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y . . . ] fs.debug_str([integer]): str
 [ . Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y . . . ] fs.id: str
 [ . Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y . . . ] fs.rst_code: sint
+[ Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y ] h2_enabled: bool
 [ . . Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y Y . Y . . ] hdr([string,integer]): str
 [ . . Y Y Y Y Y Y Y Y Y . . . . . . . . . . . ] hdr_cnt([string]): sint
 [ . . Y Y Y Y Y Y Y Y Y . . . . . . . . . . . ] hdr_ip([string,integer]): addr

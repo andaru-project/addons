@@ -87,10 +87,11 @@ def render(ctx):
         # writes the value as stored, so it is read as it is: trailing whitespace may be part of a password.
         out.append("secret:\n  andaru:\n    type: directory\n    path: %s\n" % SECRETS_DIR)
 
-    # Before Vector's first start, the manifest's command writes the journal's last cursor as the checkpoint, so Vector
-    # starts at the journal's end, as the syslog forwarding does, and resumes from there until a destination has taken
-    # an entry. With an empty journal, since_now does the same. After that it resumes from its checkpoint, in an earlier
-    # boot too, so entries a reboot cut off are sent after it.
+    # Before Vector's first start, the manifest's command writes the journal's last cursor as the checkpoint of this
+    # source, journal, which it names in the checkpoint's path. So Vector starts at the journal's end, as the syslog
+    # forwarding does, and resumes from there until it checkpoints an entry (read, or with acknowledgements, taken by
+    # the destinations); with an empty journal, since_now does the same. After that it resumes from its checkpoint, in
+    # an earlier boot too, so entries a reboot cut off are sent after it.
     # Vector 0.63 refuses current_boot_only: false with the image's journalctl (systemd 257), whose --follow reads the
     # current boot only unless --merge is given (systemd#27696); --merge also reads the journals of other machine IDs
     # an old installation may have left, but only from the checkpoint, or the first start, on. With systemd 258 or later

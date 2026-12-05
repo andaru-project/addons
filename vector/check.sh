@@ -138,8 +138,11 @@ append A2 a 2
 append B1 b 3
 shipper
 wait_for "B1 sent" received B1
-if [ "$(cat "$dir/out/out.log")" != "$(printf 'andaru %s\n' A1 A2 B1)" ]; then
-	echo "restart check: want A1, A2 and B1 sent once each, got:" >&2
+# B2 is written while Vector runs, and read as it follows the journal.
+append B2 b 4
+wait_for "B2 sent" received B2
+if [ "$(cat "$dir/out/out.log")" != "$(printf 'andaru %s\n' A1 A2 B1 B2)" ]; then
+	echo "restart check: want A1, A2, B1 and B2 sent once each, got:" >&2
 	cat "$dir/out/out.log" >&2
 	status=1
 else

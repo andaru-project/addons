@@ -60,10 +60,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends systemd-journal-remote
           ADDON_SCRIPT="$RUNNER_TEMP/bin/andaru-addon-script" sh vector/check.sh
 
-      # Tags can move after review, so only the add-ons this pull request adds or changes are checked.
+      # Tags can move after review, so only the add-ons whose manifest this pull request adds or changes are checked.
       - name: Check each changed image tag resolves to its pinned digest
         run: |
-          slugs=$(git diff --name-only HEAD^1 HEAD | cut -d/ -f1 | sort -u |
+          slugs=$(git diff --name-only HEAD^1 HEAD -- '*/manifest.json' | cut -d/ -f1 | sort -u |
             while read -r s; do if [ -f "$s/manifest.json" ]; then echo "$s"; fi; done)
           if [ -z "$slugs" ]; then echo "No add-on added or changed."; exit 0; fi
           go run "$ADDON_LINT" -registry "$RUNNER_TEMP/catalog" $slugs

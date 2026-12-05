@@ -179,7 +179,7 @@ def test_refuses_bad_addresses():
             refused(base(type = [kind], address = address), "/destinations/0/address", "addressUrl", address = address)
 
 def test_accepts_good_addresses():
-    for kind, address in [("vector", "192.0.2.1:6000"), ("vector", "[2001:db8::1]:6000"), ("http", "http://[2001:db8::1]:8080/x?a=b"), ("loki", "https://loki.example.com/a@b?c=@#@")]:
+    for kind, address in [("vector", "192.0.2.1:6000"), ("vector", "[2001:db8::1]:6000"), ("http", "http://[2001:db8::1]:8080/x?a=b"), ("loki", "https://loki.example.com/a@b?c=@#@"), ("http", "https://h.example.com?u=a@b")]:
         files_of(base(type = [kind], address = address))
 
 def test_refuses_ca_without_tls_or_pem():

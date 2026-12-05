@@ -3,8 +3,8 @@
 #
 #   - Vector accepts what the render script writes for each fixture, data/test-*.json: vector validate builds every
 #     component, the journald source with the image's journalctl among them, with the credentials read from
-#     placeholder files and the CA files replaced by real certificates. Health checks are skipped: CI has no
-#     destinations to reach;
+#     placeholder files and the CA files replaced by real certificates. Health checks are skipped, and warnings
+#     allowed: CI has no destinations to reach, and the Elasticsearch sink warns when it cannot ask for its version;
 #   - the andaru_logs transform keeps each source's entries and drops the others, and andaru_otlp writes an OTLP log
 #     record: sources.test.yaml's unit tests, on data/test-all.json, which selects every source and has an OTLP
 #     destination.

@@ -72,9 +72,9 @@ done
 
 # The restart check runs the render of test-minimal with the manifest's command, its one HTTP destination a receiver:
 # another Vector, which writes each entry's message to a file. The two share a network namespace, held by a third
-# container while the shipper stops and starts. Each entry is a firewall (kernel) message of boot a or b, neither of them
-# the host's, so only --merge lets Vector read them. The first start reads from now on, so the entries are dated in 2100.
-# Each step waits for an event, never for a time: a wait gives up only when what it waits for never happens.
+# container while the shipper stops and starts. Each entry is a firewall (kernel) message of boot a or b, neither of
+# them the host's, so only --merge lets Vector read them. The first start reads from now on, so the entries are dated
+# in 2100. Each step waits for an event, never for a time: a wait gives up only when what it waits for never happens.
 dir="$work/restart"
 machine=0123456789abcdef0123456789abcdef
 mkdir -p "$dir/settings" "$dir/receiver" "$dir/data" "$dir/out" "$dir/journal/$machine"

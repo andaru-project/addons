@@ -6,6 +6,7 @@ sources:
   journal:
     type: journald
     since_now: true
+    extra_args: [--merge]
   vector_metrics:
     type: internal_metrics
 transforms:
@@ -36,3 +37,5 @@ sinks:
       type: memory
       max_events: 500
       when_full: block
+    acknowledgements:
+      enabled: true

@@ -63,8 +63,14 @@ def render(ctx):
     # them. With one destination that loses nothing, as the journal keeps the entries; with more, a full buffer drops
     # its destination's newest entries, so the others keep receiving.
     when_full = "block" if len(destinations) == 1 else "drop_newest"
+    # With acknowledgements, the journal's checkpoint moves only past entries every destination has taken: sent, or
+    # written to its disk buffer, which a reboot keeps. Without them it moves as entries are read, and a reboot loses
+    # those still in a memory buffer. But a destination that is down holds its memory buffer's entries, and with them
+    # the checkpoint, while the journal is still read for the others; so with several destinations, a memory buffer
+    # leaves them off.
+    acks = len(destinations) == 1 or all([d.get("bufferSize") for d in destinations])
     for i, d in enumerate(destinations):
-        sink, errs = destination(settings, d, "/destinations/%d" % i, files, when_full)
+        sink, errs = destination(settings, d, "/destinations/%d" % i, files, when_full, acks)
         errors.extend(errs)
         if sink != None:
             sinks.append(sink)
@@ -80,9 +86,11 @@ def render(ctx):
         out.append("secret:\n  andaru:\n    type: directory\n    path: %s\n" % SECRETS_DIR)
 
     # Without a checkpoint (the first start) Vector starts at the journal's end, as the syslog forwarding does; after
-    # that it resumes from its checkpoint. It reads the current boot only: Vector 0.63 refuses more with the image's
-    # journalctl (systemd 257), so entries a reboot cut off before they were sent stay unsent.
-    out.append("sources:\n  journal:\n    type: journald\n    since_now: true\n")
+    # that it resumes from its checkpoint, in an earlier boot too, so entries a reboot cut off are sent after it.
+    # Vector 0.63 refuses current_boot_only: false with the image's journalctl (systemd 257), whose --follow reads the
+    # current boot only unless --merge is given (systemd#27696); --merge also reads journals of other machine IDs, which
+    # an Andaru box does not keep. With systemd 258 or later in the image, current_boot_only: false replaces it.
+    out.append("sources:\n  journal:\n    type: journald\n    since_now: true\n    extra_args: [--merge]\n")
     out.append("  vector_metrics:\n    type: internal_metrics\n")
     out.append("transforms:\n  andaru_logs:\n    type: remap\n    inputs: [journal]\n    source: |\n")
     out.extend(["      %s\n" % l for l in select(settings["sources"])])
@@ -164,9 +172,9 @@ def is_url(v):
             return host not in ["", "[]"] and "@" not in authority and not bad_char(v)
     return False
 
-def destination(settings, d, p, files, when_full):
+def destination(settings, d, p, files, when_full, acks):
     """destination is the sink of destination d, at settings path p, and its errors. It adds the CA file it names to
-    files. when_full is what its buffer does when it is full."""
+    files. when_full is what its buffer does when it is full, and acks whether it acknowledges what it takes."""
     errors = []
 
     def bad(field, key, **args):
@@ -244,4 +252,6 @@ def destination(settings, d, p, files, when_full):
         out.append("    buffer:\n      type: disk\n      max_size: %d\n      when_full: %s\n" % (d["bufferSize"] * MIB, when_full))
     else:
         out.append("    buffer:\n      type: memory\n      max_events: 500\n      when_full: %s\n" % when_full)
+    if acks:
+        out.append("    acknowledgements:\n      enabled: true\n")
     return "".join(out), []

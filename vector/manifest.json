@@ -12,7 +12,7 @@
   "description": {
     "i18n": "description"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "application": {
     "name": "Vector",
     "version": "0.63.0"

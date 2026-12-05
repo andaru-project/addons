@@ -130,6 +130,21 @@ def test_several_destinations_drop_when_full():
     has(cfg, "      type: memory\n      max_events: 500\n      when_full: drop_newest\n")
     lacks(cfg, "block")
 
+def test_acknowledgements_when_no_memory_buffer_is_shared():
+    acks = "    acknowledgements:\n      enabled: true\n"
+    has(sink(base()), acks)
+    has(sink(base(bufferSize = 512)), acks)
+    ctx = base(bufferSize = 512)
+    ctx["settings"]["destinations"].append({"name": "other", "type": ["http"], "address": "https://o.example.com", "bufferSize": 512})
+    cfg = files_of(ctx)["vector.yaml"]
+    if cfg.count(acks) != 2:
+        fail("want acknowledgements on both destinations:\n" + cfg)
+    ctx["settings"]["destinations"][1].pop("bufferSize")
+    lacks(files_of(ctx)["vector.yaml"], "acknowledgements")
+
+def test_journal_read_across_boots():
+    has(files_of(base())["vector.yaml"], "    type: journald\n    since_now: true\n    extra_args: [--merge]\n")
+
 def test_sources_select_their_entries():
     for sources, want, unwanted in [
         (["firewall"], ['{ "firewall" } else { abort }'], ["dhcp", "addons ="]),

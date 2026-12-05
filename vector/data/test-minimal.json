@@ -1,0 +1,11 @@
+{
+ "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.0"},
+ "certificates": [],
+ "ports": [],
+ "settings": {
+  "destinations": [
+   {"name": "plain", "type": ["http"], "address": "http://192.0.2.20:8080/ingest"}
+  ],
+  "sources": ["firewall"]
+ }
+}

@@ -9,9 +9,9 @@ permissions:
 
 env:
   # Same reviewed Andaru commit as publish.yml, so pull requests are checked by the rules that publish.
-  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@e592341a86872592682170f923c95a39af54477f
+  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@d860502cde313050fdb4e526c08a9fb0fa18a7d5
   # The helper Andaru runs scripts with, from the same commit.
-  ADDON_SCRIPT: github.com/andaru-project/andaru/cmd/andaru-addon-script@e592341a86872592682170f923c95a39af54477f
+  ADDON_SCRIPT: github.com/andaru-project/andaru/cmd/andaru-addon-script@d860502cde313050fdb4e526c08a9fb0fa18a7d5
 
 jobs:
   lint:
@@ -44,6 +44,10 @@ jobs:
       # HAProxy's keyword dumps, the manifest's generated condition fields, and haproxy -c on the rendered fixtures.
       - name: Check the HAProxy add-on with its image
         run: ADDON_SCRIPT="go run $ADDON_SCRIPT" sh haproxy/check.sh
+
+      # vector validate on the rendered fixtures, and Vector's unit tests of the log sources' selection.
+      - name: Check the Vector add-on with its image
+        run: ADDON_SCRIPT="go run $ADDON_SCRIPT" sh vector/check.sh
 
       # Tags can move after review, so only the add-ons this pull request adds or changes are checked.
       - name: Check each changed image tag resolves to its pinned digest

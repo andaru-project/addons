@@ -1,22 +1,29 @@
 {
- "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.0"},
- "certificates": [],
+ "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.2"},
+ "certificates": [
+  {"id": "ca_6c1f5d0e-2b3a-4c5d-8e9f-0a1b2c3d4e5f",
+   "files": {"cert-ca_6c1f5d0e-2b3a-4c5d-8e9f-0a1b2c3d4e5f.crt": "/run/andaru/certs/cert-ca_6c1f5d0e-2b3a-4c5d-8e9f-0a1b2c3d4e5f.crt"}}
+ ],
  "ports": [],
+ "secrets": [
+  {"secret": "credential_0123456789ab", "file": "/run/andaru/secrets/andaru-addon-vector-item-credential_0123456789ab.secret"},
+  {"secret": "credential_123456789abc", "file": "/run/andaru/secrets/andaru-addon-vector-item-credential_123456789abc.secret"},
+  {"secret": "credential_23456789abcd", "file": "/run/andaru/secrets/andaru-addon-vector-item-credential_23456789abcd.secret"},
+  {"secret": "credential_3456789abcde", "file": "/run/andaru/secrets/andaru-addon-vector-item-credential_3456789abcde.secret"}
+ ],
  "settings": {
-  "credential1": {"secret": "loki-password"},
-  "credential2": {"secret": "collector-token"},
   "customConfig": "sinks:\n  everything:\n    type: blackhole\n    inputs: [andaru_logs]\n",
   "destinations": [
    {"name": "aggregator", "type": ["vector"], "address": "logs.example.com:6000", "tls": true,
-    "ca": "-----BEGIN CERTIFICATE-----\nMIIBszCCAVmgAwIBAgIUQ2V4YW1wbGU=\n-----END CERTIFICATE-----\n", "bufferSize": 512},
+    "ca": "ca_6c1f5d0e-2b3a-4c5d-8e9f-0a1b2c3d4e5f", "bufferSize": 512},
    {"name": "loki", "type": ["loki"], "address": "https://loki.example.com:3100", "authentication": ["basic"],
-    "user": "andaru", "credential": ["credential1"]},
+    "user": "andaru", "credential": {"secret": "credential_0123456789ab"}},
    {"name": "search", "type": ["elasticsearch"], "address": "http://192.0.2.10:9200", "authentication": ["basic"],
-    "user": "elastic", "credential": ["credential1"], "bufferSize": 1024},
+    "user": "elastic", "credential": {"secret": "credential_123456789abc"}, "bufferSize": 1024},
    {"name": "hook", "type": ["http"], "address": "https://hooks.example.com/logs", "authentication": ["bearer"],
-    "credential": ["credential2"]},
+    "credential": {"secret": "credential_23456789abcd"}},
    {"name": "collector", "type": ["otlp"], "address": "https://otel.example.com:4318/v1/logs",
-    "authentication": ["bearer"], "credential": ["credential2"]},
+    "authentication": ["bearer"], "credential": {"secret": "credential_3456789abcde"}},
    {"name": "relay", "type": ["vector"], "address": "[2001:db8::1]:6000", "tls": false}
   ],
   "sources": ["firewall", "dhcp", "dns", "andaru", "addons"]

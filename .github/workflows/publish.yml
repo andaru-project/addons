@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # Pin to a reviewed Andaru commit: this tool writes the index that the next job signs.
-  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@d860502cde313050fdb4e526c08a9fb0fa18a7d5 # andaru#453
+  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@ed1435eb24bdf7b1b01f2619dcec7cc5e666c7b0 # andaru#464, andaru#467
   CATALOG_URL: https://addons.andaru.io/catalog.json
 
 jobs:

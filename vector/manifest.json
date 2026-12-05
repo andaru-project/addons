@@ -12,7 +12,7 @@
   "description": {
     "i18n": "description"
   },
-  "version": "0.1.1",
+  "version": "0.1.2",
   "application": {
     "name": "Vector",
     "version": "0.63.0"
@@ -48,18 +48,6 @@
       },
       "properties": [
         "sources"
-      ]
-    },
-    {
-      "name": "credentials",
-      "title": {
-        "i18n": "pages.credentials.title"
-      },
-      "properties": [
-        "credential1",
-        "credential2",
-        "credential3",
-        "credential4"
       ]
     },
     {
@@ -242,8 +230,8 @@
         },
         {
           "name": "ca",
-          "type": "text",
-          "maxLength": 65536,
+          "type": "certificate-reference",
+          "format": "trust",
           "advanced": true,
           "title": {
             "i18n": "properties.destinations.items.ca.title"
@@ -294,9 +282,7 @@
         },
         {
           "name": "credential",
-          "type": "enum",
-          "minItems": 0,
-          "maxItems": 1,
+          "type": "secret-reference",
           "visibleWhen": {
             "property": "authentication",
             "in": [
@@ -309,33 +295,7 @@
           },
           "description": {
             "i18n": "properties.destinations.items.credential.description"
-          },
-          "options": [
-            {
-              "value": "credential1",
-              "title": {
-                "i18n": "properties.destinations.items.credential.options.credential1.title"
-              }
-            },
-            {
-              "value": "credential2",
-              "title": {
-                "i18n": "properties.destinations.items.credential.options.credential2.title"
-              }
-            },
-            {
-              "value": "credential3",
-              "title": {
-                "i18n": "properties.destinations.items.credential.options.credential3.title"
-              }
-            },
-            {
-              "value": "credential4",
-              "title": {
-                "i18n": "properties.destinations.items.credential.options.credential4.title"
-              }
-            }
-          ]
+          }
         },
         {
           "name": "bufferSize",
@@ -350,70 +310,6 @@
           }
         }
       ]
-    },
-    {
-      "name": "credential1",
-      "type": "secret-reference",
-      "sync": "shared",
-      "title": {
-        "i18n": "properties.credential1.title"
-      },
-      "description": {
-        "i18n": "properties.credential1.description"
-      },
-      "binding": {
-        "type": "file",
-        "name": "credential1",
-        "format": "raw"
-      }
-    },
-    {
-      "name": "credential2",
-      "type": "secret-reference",
-      "sync": "shared",
-      "title": {
-        "i18n": "properties.credential2.title"
-      },
-      "description": {
-        "i18n": "properties.credential2.description"
-      },
-      "binding": {
-        "type": "file",
-        "name": "credential2",
-        "format": "raw"
-      }
-    },
-    {
-      "name": "credential3",
-      "type": "secret-reference",
-      "sync": "shared",
-      "title": {
-        "i18n": "properties.credential3.title"
-      },
-      "description": {
-        "i18n": "properties.credential3.description"
-      },
-      "binding": {
-        "type": "file",
-        "name": "credential3",
-        "format": "raw"
-      }
-    },
-    {
-      "name": "credential4",
-      "type": "secret-reference",
-      "sync": "shared",
-      "title": {
-        "i18n": "properties.credential4.title"
-      },
-      "description": {
-        "i18n": "properties.credential4.description"
-      },
-      "binding": {
-        "type": "file",
-        "name": "credential4",
-        "format": "raw"
-      }
     },
     {
       "name": "customConfig",

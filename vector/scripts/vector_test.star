@@ -20,13 +20,21 @@ def test_golden_all():
 def test_golden_minimal():
     golden("minimal")
 
+# CA is a trusted CA's ID, and TOKEN a row secret's stored name, which base places as Andaru would.
+CA = "ca_6c1f5d0e-2b3a-4c5d-8e9f-0a1b2c3d4e5f"
+CA_FILE = "/run/andaru/certs/cert-%s.crt" % CA
+TOKEN = {"secret": "credential_0123456789ab"}
+TOKEN_SECRET = "SECRET[andaru.andaru-addon-vector-item-credential_0123456789ab.secret]"
+
 def base(**destination):
     """base is the context of one destination, which each test changes."""
     d = {"name": "dest", "type": ["http"], "address": "https://logs.example.com/in"}
     d.update(destination)
     return {
-        "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.0"},
-        "settings": {"sources": ["dns"], "destinations": [d], "credential1": {"secret": "token"}},
+        "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.2"},
+        "certificates": [{"id": CA, "files": {"cert-%s.crt" % CA: CA_FILE}}],
+        "secrets": [{"secret": TOKEN["secret"], "file": "/run/andaru/secrets/andaru-addon-vector-item-%s.secret" % TOKEN["secret"]}],
+        "settings": {"sources": ["dns"], "destinations": [d]},
     }
 
 def files_of(ctx):
@@ -84,27 +92,23 @@ def test_vector_tls_on_and_off():
     # Without tls in its settings, a Vector destination uses TLS, as the manifest's default does.
     has(sink(base(type = ["vector"], address = "a.example.com:6000")), "enabled: true")
 
-def test_ca_is_written_and_named():
-    ca = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----"
+def test_ca_is_the_placed_certificate():
     for kind, address, indent in [("http", "https://h.example.com", "    "), ("otlp", "https://o.example.com/v1/logs", "      "), ("vector", "v.example.com:6000", "    ")]:
-        files = files_of(base(type = [kind], address = address, ca = ca + "\n\n"))
-        if files["ca-dest.pem"] != ca + "\n":
-            fail("ca-dest.pem: %r" % files["ca-dest.pem"])
-        has(sink(base(type = [kind], address = address, ca = ca)), indent + "tls:\n" + indent + ("  enabled: true\n" + indent if kind == "vector" else "") + '  ca_file: "/run/andaru/settings/ca-dest.pem"\n')
+        has(sink(base(type = [kind], address = address, ca = CA)), indent + "tls:\n" + indent + ("  enabled: true\n" + indent if kind == "vector" else "") + '  ca_file: "%s"\n' % CA_FILE)
 
 def test_https_without_ca_writes_no_tls_section():
     lacks(sink(base()), "tls:")
-    if [f for f in files_of(base()) if f.startswith("ca-")]:
-        fail("a CA file without a CA")
+    if sorted(files_of(base())) != ["custom.yaml", "vector.yaml"]:
+        fail("files besides vector.yaml and custom.yaml")
 
 def test_auth_basic_and_bearer():
-    basic = sink(base(authentication = ["basic"], user = "u$er", credential = ["credential1"]))
-    has(basic, '    auth:\n      strategy: basic\n      user: "u$er"\n      password: "SECRET[andaru.andaru-addon-vector-credential1.secret]"\n')
-    bearer = sink(base(type = ["loki"], authentication = ["bearer"], credential = ["credential1"]))
-    has(bearer, '    auth:\n      strategy: bearer\n      token: "SECRET[andaru.andaru-addon-vector-credential1.secret]"\n')
-    otlp = sink(base(type = ["otlp"], address = "https://o.example.com/v1/logs", authentication = ["bearer"], credential = ["credential1"]))
+    basic = sink(base(authentication = ["basic"], user = "u$er", credential = TOKEN))
+    has(basic, '    auth:\n      strategy: basic\n      user: "u$er"\n      password: "%s"\n' % TOKEN_SECRET)
+    bearer = sink(base(type = ["loki"], authentication = ["bearer"], credential = TOKEN))
+    has(bearer, '    auth:\n      strategy: bearer\n      token: "%s"\n' % TOKEN_SECRET)
+    otlp = sink(base(type = ["otlp"], address = "https://o.example.com/v1/logs", authentication = ["bearer"], credential = TOKEN))
     has(otlp, '      auth:\n        strategy: bearer\n')
-    cfg = files_of(base(authentication = ["bearer"], credential = ["credential1"]))["vector.yaml"]
+    cfg = files_of(base(authentication = ["bearer"], credential = TOKEN))["vector.yaml"]
     has(cfg, "secret:\n  andaru:\n    type: directory\n    path: /run/andaru/secrets\nsources:")
 
     # Andaru writes a secret as stored: Vector reads it unchanged, trailing whitespace included.
@@ -116,7 +120,7 @@ def test_no_auth_no_secret_backend():
     lacks(cfg, "secret:")
 
     # A credential chosen while authentication is off is not used.
-    lacks(files_of(base(credential = ["credential1"]))["vector.yaml"], "SECRET[")
+    lacks(files_of(base(credential = TOKEN))["vector.yaml"], "SECRET[")
 
 def test_buffer_on_and_off():
     has(sink(base(bufferSize = 512)), "    buffer:\n      type: disk\n      max_size: 536870912\n      when_full: block\n")
@@ -166,7 +170,7 @@ def test_no_destinations():
         fail("a sink besides the metrics:\n" + cfg)
 
 def test_strings_are_quoted():
-    has(sink(base(authentication = ["basic"], user = 'a"b\\c: #d', credential = ["credential1"])), 'user: "a\\"b\\\\c: #d"')
+    has(sink(base(authentication = ["basic"], user = 'a"b\\c: #d', credential = TOKEN)), 'user: "a\\"b\\\\c: #d"')
 
 def test_refuses_bad_addresses():
     for kind, address in [
@@ -193,20 +197,20 @@ def test_accepts_good_addresses():
     for kind, address in [("vector", "192.0.2.1:6000"), ("vector", "[2001:db8::1]:6000"), ("http", "http://[2001:db8::1]:8080/x?a=b"), ("loki", "https://loki.example.com/a@b?c=@#@"), ("http", "https://h.example.com?u=a@b"), ("otlp", "https://[::1]:4318/v1/logs"), ("http", "http://h.example.com:8080")]:
         files_of(base(type = [kind], address = address))
 
-def test_refuses_ca_without_tls_or_pem():
-    ca = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"
-    refused(base(address = "http://h.example.com", ca = ca), "/destinations/0/ca", "caNeedsTls")
-    refused(base(type = ["vector"], address = "v.example.com:6000", tls = False, ca = ca), "/destinations/0/ca", "caNeedsTls")
-    refused(base(ca = "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n"), "/destinations/0/ca", "caNotPem")
-    refused(base(ca = "-----BEGIN CERTIFICATE-----\nAAAA\n"), "/destinations/0/ca", "caNotPem")
+def test_refuses_ca_without_tls_or_placed():
+    refused(base(address = "http://h.example.com", ca = CA), "/destinations/0/ca", "caNeedsTls")
+    refused(base(type = ["vector"], address = "v.example.com:6000", tls = False, ca = CA), "/destinations/0/ca", "caNeedsTls")
+    ctx = base(ca = CA)
+    ctx["certificates"] = []
+    refused(ctx, "/destinations/0/ca", "caUnavailable")
 
 def test_refuses_bad_authentication():
-    refused(base(type = ["vector"], address = "v.example.com:6000", authentication = ["basic"], user = "u", credential = ["credential1"]), "/destinations/0/authentication", "authNotSupported")
-    refused(base(type = ["elasticsearch"], authentication = ["bearer"], credential = ["credential1"]), "/destinations/0/authentication", "bearerNotSupported")
+    refused(base(type = ["vector"], address = "v.example.com:6000", authentication = ["basic"], user = "u", credential = TOKEN), "/destinations/0/authentication", "authNotSupported")
+    refused(base(type = ["elasticsearch"], authentication = ["bearer"], credential = TOKEN), "/destinations/0/authentication", "bearerNotSupported")
     refused(base(authentication = ["bearer"]), "/destinations/0/credential", "credentialRequired")
-    refused(base(authentication = ["bearer"], credential = ["credential2"]), "/destinations/0/credential", "credentialUnset", number = 2)
-    refused(base(authentication = ["basic"], credential = ["credential1"]), "/destinations/0/user", "userRequired")
-    refused(base(authentication = ["basic"], user = "", credential = ["credential1"]), "/destinations/0/user", "userRequired")
+    refused(base(authentication = ["bearer"], credential = {"secret": "credential_ba9876543210"}), "/destinations/0/credential", "credentialUnset")
+    refused(base(authentication = ["basic"], credential = TOKEN), "/destinations/0/user", "userRequired")
+    refused(base(authentication = ["basic"], user = "", credential = TOKEN), "/destinations/0/user", "userRequired")
 
 def test_errors_of_every_destination():
     ctx = base(address = "nope")

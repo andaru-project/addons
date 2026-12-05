@@ -8,13 +8,14 @@
 #   - HAProxy accepts what the render script writes for each fixture, data/test-*.json, with plain listeners in place
 #     of the descriptors Andaru passes.
 #
-# It needs jq, openssl, podman and andaru-addon-script: ADDON_SCRIPT is the command that runs it.
+# It needs jq, openssl, podman, unshare and andaru-addon-script: ADDON_SCRIPT is the helper program's path (see
+# .github/addon-script.sh).
 #
-#   ADDON_SCRIPT="go run github.com/andaru-project/andaru/cmd/andaru-addon-script@<commit>" sh haproxy/check.sh
+#   GOBIN=/var/tmp/bin go install github.com/andaru-project/andaru/cmd/andaru-addon-script@<commit>
+#   ADDON_SCRIPT=/var/tmp/bin/andaru-addon-script sh haproxy/check.sh
 #   sh haproxy/check.sh update   # also rewrites the dumps, the manifest's condition properties and their English
 set -eu
 cd "$(dirname "$0")"
-: "${ADDON_SCRIPT:=andaru-addon-script}"
 image=$(jq -er .runtime.image manifest.json)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -28,7 +29,7 @@ script() {
 		jq --arg p "$f" --rawfile c "$f" '.files[$p] = $c' "$work/request.json" >"$work/next.json"
 		mv "$work/next.json" "$work/request.json"
 	done
-	$ADDON_SCRIPT <"$work/request.json" | jq -e 'if .errors then error(.errors | tostring) else .files end'
+	sh ../.github/addon-script.sh "$work/request.json" | jq -e 'if .errors then error(.errors | tostring) else .files end'
 }
 
 # Both dumps are collected and checked before either replaces the committed one.

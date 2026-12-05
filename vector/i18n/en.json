@@ -28,7 +28,7 @@
   "properties.destinations.items.authentication.title": "Authentication",
   "properties.destinations.items.bufferSize.description": "Holds logs on disk while the destination is down or slow, up to this size, also while Vector is stopped. Leave empty to hold 500 entries in memory, which stopping Vector loses: a reboot, a settings change or an update. When the buffer is full, the only destination makes reading the journal wait; with several, the full one drops its newest logs, so the others keep receiving.",
   "properties.destinations.items.bufferSize.title": "Disk buffer (MiB)",
-  "properties.destinations.items.ca.description": "The CA, or the certificate, to check the destination's certificate against, instead of the system's trusted CAs.",
+  "properties.destinations.items.ca.description": "The CA to check the destination's certificate against, instead of the system's trusted CAs. A certificate serves only when it is self-signed or its chain ends at its root CA.",
   "properties.destinations.items.ca.title": "CA certificate",
   "properties.destinations.items.credential.description": "Kept in the secret store with this destination.",
   "properties.destinations.items.credential.title": "Password or token",

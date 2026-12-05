@@ -53,10 +53,11 @@ def s(v):
 def render(ctx):
     """render turns the settings into vector.yaml and custom.yaml."""
     settings = ctx["settings"]
-    # The files Andaru places for the settings: each certificate's by its ID, each secret's by its stored name.
+    # The files Andaru places for the settings. A trust reference places the CA, or a certificate and its chain, as
+    # cert-<id>.crt alone; Vector names a file of the secrets directory by its base name.
     placed = {
-        "certificates": {c["id"]: c["files"] for c in ctx.get("certificates", [])},
-        "secrets": {x["secret"]: x["file"] for x in ctx.get("secrets", [])},
+        "ca_files": {c["id"]: c["files"].get("cert-%s.crt" % c["id"]) for c in ctx["certificates"]},
+        "secret_files": {x["secret"]: x["file"].rpartition("/")[2] for x in ctx["secrets"]},
     }
     errors = []
     files = {"custom.yaml": settings.get("customConfig", "")}
@@ -176,8 +177,8 @@ def is_url(v):
     return False
 
 def destination(placed, d, p, when_full):
-    """destination is the sink of destination d, at settings path p, and its errors. placed holds the container paths
-    of the certificates and secrets Andaru places. when_full is what its buffer does when it is full."""
+    """destination is the sink of destination d, at settings path p, and its errors. placed holds the CA files and
+    secret file names Andaru places. when_full is what its buffer does when it is full."""
     errors = []
 
     def bad(field, key, **args):
@@ -198,8 +199,7 @@ def destination(placed, d, p, when_full):
     tls_lines = ["enabled: true"] if kind == "vector" and tls else []
     ca = d.get("ca")
     if ca:
-        # A trust reference places the CA, or the certificate and its chain, as cert-<id>.crt alone.
-        ca_file = placed["certificates"].get(ca, {}).get("cert-%s.crt" % ca)
+        ca_file = placed["ca_files"].get(ca)
         if not tls:
             bad("/ca", "caNeedsTls")
         elif not ca_file:
@@ -218,12 +218,12 @@ def destination(placed, d, p, when_full):
             bad("/authentication", "bearerNotSupported")
         elif not credential:
             bad("/credential", "credentialRequired")
-        elif credential not in placed["secrets"]:
+        elif credential not in placed["secret_files"]:
             bad("/credential", "credentialUnset")
         elif auth == "basic" and not d.get("user"):
             bad("/user", "userRequired")
         else:
-            secret = s(SECRET % placed["secrets"][credential].rpartition("/")[2])
+            secret = s(SECRET % placed["secret_files"][credential])
             if auth == "basic":
                 auth_lines = ["strategy: basic", "user: %s" % s(d["user"]), "password: %s" % secret]
             else:

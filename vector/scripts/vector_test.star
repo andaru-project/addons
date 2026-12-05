@@ -130,6 +130,9 @@ def test_several_destinations_drop_when_full():
     has(cfg, "      type: memory\n      max_events: 500\n      when_full: drop_newest\n")
     lacks(cfg, "block")
 
+def test_journal_read_across_boots():
+    has(files_of(base())["vector.yaml"], "    type: journald\n    since_now: true\n    extra_args: [--merge]\n")
+
 def test_sources_select_their_entries():
     for sources, want, unwanted in [
         (["firewall"], ['{ "firewall" } else { abort }'], ["dhcp", "addons ="]),

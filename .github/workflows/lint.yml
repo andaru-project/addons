@@ -45,9 +45,13 @@ jobs:
       - name: Check the HAProxy add-on with its image
         run: ADDON_SCRIPT="go run $ADDON_SCRIPT" sh haproxy/check.sh
 
-      # vector validate on the rendered fixtures, and Vector's unit tests of the log sources' selection.
+      # vector validate on the rendered fixtures, Vector's unit tests of the log sources' selection, and its restart
+      # across boots on a journal that systemd-journal-remote writes.
       - name: Check the Vector add-on with its image
-        run: ADDON_SCRIPT="go run $ADDON_SCRIPT" sh vector/check.sh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends systemd-journal-remote
+          ADDON_SCRIPT="go run $ADDON_SCRIPT" sh vector/check.sh
 
       # Tags can move after review, so only the add-ons this pull request adds or changes are checked.
       - name: Check each changed image tag resolves to its pinned digest

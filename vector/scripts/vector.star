@@ -60,8 +60,8 @@ def render(ctx):
     destinations = settings.get("destinations", [])
 
     # Vector sends each entry to every sink: a sink whose buffer is full and blocks holds the journal back for all of
-    # them. With one destination that loses nothing, as the journal keeps the entries; with more, a full buffer drops
-    # its destination's newest entries, so the others keep receiving.
+    # them. With one destination that loses nothing while Vector runs, as the journal keeps the entries; with more, a
+    # full buffer drops its destination's newest entries, so the others keep receiving.
     when_full = "block" if len(destinations) == 1 else "drop_newest"
     for i, d in enumerate(destinations):
         sink, errs = destination(settings, d, "/destinations/%d" % i, files, when_full)
@@ -79,10 +79,17 @@ def render(ctx):
         # writes the value as stored, so it is read as it is: trailing whitespace may be part of a password.
         out.append("secret:\n  andaru:\n    type: directory\n    path: %s\n" % SECRETS_DIR)
 
-    # Without a checkpoint (the first start) Vector starts at the journal's end, as the syslog forwarding does; after
-    # that it resumes from its checkpoint. It reads the current boot only: Vector 0.63 refuses more with the image's
-    # journalctl (systemd 257), so entries a reboot cut off before they were sent stay unsent.
-    out.append("sources:\n  journal:\n    type: journald\n    since_now: true\n")
+    # Without a checkpoint (the first start) Vector reads from now on, as the syslog forwarding does; after
+    # that it resumes from its checkpoint, in an earlier boot too, so entries written while it was stopped are sent.
+    # Vector 0.63 refuses current_boot_only: false with the image's journalctl (systemd 257), whose --follow reads the
+    # current boot only unless --merge is given (systemd#27696); --merge also reads the journals of other machine IDs
+    # an old installation may have left, but only from the checkpoint, or the first start, on. With systemd 258 or later
+    # in the image, current_boot_only: false replaces it.
+    # The checkpoint moves as entries are read: a disk buffer keeps those not yet sent when Vector stops, a memory
+    # buffer loses them. Acknowledgements would hold the checkpoint until the destinations have the entries, but while
+    # a destination with a memory buffer is down, Vector's ordered finalizer keeps every later batch pending, even
+    # batches select drops entirely, with no bound on memory; with disk buffers they would gain little.
+    out.append("sources:\n  journal:\n    type: journald\n    since_now: true\n    extra_args: [--merge]\n")
     out.append("  vector_metrics:\n    type: internal_metrics\n")
     out.append("transforms:\n  andaru_logs:\n    type: remap\n    inputs: [journal]\n    source: |\n")
     out.extend(["      %s\n" % l for l in select(settings["sources"])])

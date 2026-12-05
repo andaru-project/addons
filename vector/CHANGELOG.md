@@ -1,3 +1,12 @@
+# 0.1.1
+
+Vector 0.63.0 (`docker.io/timberio/vector`, tag `0.63.0-debian`).
+
+- Vector resumes reading the journal where it stopped, in the previous boot too, rather than at the start of the
+  current one: logs written while it was stopped, such as during a reboot, are sent after it.
+- Logs Vector has read but not yet sent survive Vector stopping (a reboot, a settings change, an update) only in a disk
+  buffer; a memory buffer loses them. A full disk buffer with several destinations still drops its newest logs.
+
 # 0.1.0
 
 Vector 0.63.0 (`docker.io/timberio/vector`, tag `0.63.0-debian`).

@@ -2,13 +2,10 @@
 
 Vector 0.63.0 (`docker.io/timberio/vector`, tag `0.63.0-debian`).
 
-- Logs written before a reboot and not yet sent are sent after it: Vector resumes from where it stopped, in the
-  previous boot too, rather than at the start of the current one. It starts at the end of the journal only when first
-  installed, and keeps that place until a log has been read, or, with the acknowledgements below, sent.
-- With one destination, or a disk buffer on every destination, Vector marks a log as done only once the destination
-  has it, or its disk buffer: logs still waiting in memory when the box reboots are sent after it, and one sent just
-  before may be sent again. With several destinations, one of them with a memory buffer, logs waiting in memory when
-  the box reboots are lost, as before.
+- Vector resumes reading the journal where it stopped, in the previous boot too, rather than at the start of the
+  current one: logs written while it was stopped, such as during a reboot, are sent after it.
+- Logs read but not yet sent when the box reboots are sent after it only from a disk buffer; a memory buffer loses
+  them, and a full disk buffer with several destinations drops its newest logs, as before.
 
 # 0.1.0
 

@@ -63,16 +63,8 @@ def render(ctx):
     # them. With one destination that loses nothing, as the journal keeps the entries; with more, a full buffer drops
     # its destination's newest entries, so the others keep receiving.
     when_full = "block" if len(destinations) == 1 else "drop_newest"
-    # With acknowledgements, the journal's checkpoint moves only past entries every destination has taken: sent, or
-    # written to its disk buffer, which a reboot keeps. Without them it moves as entries are read, and a reboot loses
-    # those still in a memory buffer. But a destination that is down holds its memory buffer's entries, and with them
-    # the checkpoint, while the journal is still read for the others: after a restart, all of it would be sent to them
-    # again, and the entries waiting for acknowledgement would pile up meanwhile. So with several destinations and a
-    # memory buffer, acknowledgements stay off. Sinks in custom.yaml are the administrator's: one with a memory buffer
-    # can hold the checkpoint in the same way.
-    acks = len(destinations) == 1 or all([d.get("bufferSize") for d in destinations])
     for i, d in enumerate(destinations):
-        sink, errs = destination(settings, d, "/destinations/%d" % i, files, when_full, acks)
+        sink, errs = destination(settings, d, "/destinations/%d" % i, files, when_full)
         errors.extend(errs)
         if sink != None:
             sinks.append(sink)
@@ -87,15 +79,15 @@ def render(ctx):
         # writes the value as stored, so it is read as it is: trailing whitespace may be part of a password.
         out.append("secret:\n  andaru:\n    type: directory\n    path: %s\n" % SECRETS_DIR)
 
-    # Before Vector's first start, the manifest's command writes the journal's last cursor as the checkpoint of this
-    # source, journal, which it names in the checkpoint's path. So Vector starts at the journal's end, as the syslog
-    # forwarding does, and resumes from there until it checkpoints an entry (read, or with acknowledgements, taken by
-    # the destinations); with an empty journal, since_now does the same. After that it resumes from its checkpoint, in
-    # an earlier boot too, so entries a reboot cut off are sent after it.
+    # Without a checkpoint (the first start) Vector starts at the journal's end, as the syslog forwarding does; after
+    # that it resumes from its checkpoint, in an earlier boot too, so entries written while it was stopped are sent.
     # Vector 0.63 refuses current_boot_only: false with the image's journalctl (systemd 257), whose --follow reads the
     # current boot only unless --merge is given (systemd#27696); --merge also reads the journals of other machine IDs
     # an old installation may have left, but only from the checkpoint, or the first start, on. With systemd 258 or later
     # in the image, current_boot_only: false replaces it.
+    # The checkpoint moves as entries are read: a disk buffer keeps those not yet sent across a reboot, a memory buffer
+    # loses them. Acknowledgements would hold it until the destinations have them, but Vector keeps every batch read
+    # after one waiting for a destination that is down, the ones whose entries select drops too, without a bound.
     out.append("sources:\n  journal:\n    type: journald\n    since_now: true\n    extra_args: [--merge]\n")
     out.append("  vector_metrics:\n    type: internal_metrics\n")
     out.append("transforms:\n  andaru_logs:\n    type: remap\n    inputs: [journal]\n    source: |\n")
@@ -178,9 +170,9 @@ def is_url(v):
             return host not in ["", "[]"] and "@" not in authority and not bad_char(v)
     return False
 
-def destination(settings, d, p, files, when_full, acks):
+def destination(settings, d, p, files, when_full):
     """destination is the sink of destination d, at settings path p, and its errors. It adds the CA file it names to
-    files. when_full is what its buffer does when it is full, and acks whether it acknowledges what it takes."""
+    files. when_full is what its buffer does when it is full."""
     errors = []
 
     def bad(field, key, **args):
@@ -254,9 +246,6 @@ def destination(settings, d, p, files, when_full, acks):
         if lines:
             out.append(indent + section + ":\n")
             out.extend([indent + "  " + l + "\n" for l in lines])
-    if acks:
-        # The OpenTelemetry sink ignores acknowledgements outside protocol, which ends here.
-        out.append(indent + "acknowledgements:\n" + indent + "  enabled: true\n")
     if d.get("bufferSize"):
         out.append("    buffer:\n      type: disk\n      max_size: %d\n      when_full: %s\n" % (d["bufferSize"] * MIB, when_full))
     else:

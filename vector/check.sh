@@ -1,17 +1,16 @@
 #!/bin/sh
 # check.sh: checks what the add-on's script tests cannot, with Vector from the image the manifest pins.
 #
-#   - Vector accepts what the render script writes for each fixture, data/test-*.json, and for test-all with a disk
-#     buffer on every destination, and ignores none of it: vector validate builds every component, the journald source
-#     with the image's journalctl among them, with the credentials read from placeholder files and the CA files
-#     replaced by real certificates. Health checks are skipped, and other warnings allowed: CI has no destinations to
-#     reach, and the Elasticsearch sink warns when it cannot ask for its version;
+#   - Vector accepts what the render script writes for each fixture, data/test-*.json: vector validate builds every
+#     component, the journald source with the image's journalctl among them, with the credentials read from
+#     placeholder files and the CA files replaced by real certificates. Health checks are skipped, and warnings
+#     allowed: CI has no destinations to reach, and the Elasticsearch sink warns when it cannot ask for its version;
 #   - the andaru_logs transform keeps each source's entries and drops the others, and andaru_otlp writes an OTLP log
 #     record: sources.test.yaml's unit tests, on data/test-all.json, which selects every source and has an OTLP
 #     destination;
 #   - the journald source resumes from its checkpoint across reboots: Vector, started with the manifest's command and
-#     restarted on a journal of two earlier boots, sends each entry once from its first start on, the one read but not
-#     yet sent when it stopped included.
+#     restarted on a journal of two earlier boots, sends each entry once, the one in its disk buffer but not yet sent
+#     when it stopped included.
 #
 # It needs jq, openssl, podman, systemd-journal-remote and andaru-addon-script: ADDON_SCRIPT is the command that runs
 # it, and JOURNAL_REMOTE the systemd-journal-remote program.
@@ -37,9 +36,7 @@ render() {
 	$ADDON_SCRIPT <"$work/request.json" | jq -e 'if .errors then error(.errors | tostring) else .files end'
 }
 
-# test-disk is test-all with a disk buffer on every destination, so that every sink has acknowledgements.
-jq '.settings.destinations[].bufferSize = 512' data/test-all.json >"$work/test-disk.json"
-for fixture in data/test-*.json "$work/test-disk.json"; do
+for fixture in data/test-*.json; do
 	name=$(basename "$fixture" .json)
 	dir="$work/$name"
 	mkdir -p "$dir/settings" "$dir/secrets" "$dir/data"
@@ -58,12 +55,9 @@ for fixture in data/test-*.json "$work/test-disk.json"; do
 	done
 	chmod -R a+rwX "$dir"
 	run="podman run --rm -v $dir/settings:/run/andaru/settings:ro,z -v $dir/secrets:/run/andaru/secrets:ro,z -v $dir/data:/var/lib/vector:z"
-	# Vector only warns about a field it ignores, such as acknowledgements in the wrong place.
-	if ! $run "$image" validate --skip-healthchecks --config-yaml /run/andaru/settings/vector.yaml \
-		--config-yaml /run/andaru/settings/custom.yaml >"$dir/validate.log" 2>&1 ||
-		grep -q 'is ignored' "$dir/validate.log"; then
-		cat "$dir/validate.log" >&2
-		echo "Vector refused or ignored what the render script writes for $fixture" >&2
+	if ! $run "$image" validate --skip-healthchecks \
+		--config-yaml /run/andaru/settings/vector.yaml --config-yaml /run/andaru/settings/custom.yaml; then
+		echo "Vector refused what the render script writes for $fixture" >&2
 		status=1
 	else
 		echo "ok $fixture"
@@ -77,27 +71,29 @@ for fixture in data/test-*.json "$work/test-disk.json"; do
 	fi
 done
 
-# The restart check runs test-minimal's render with the manifest's command, its one HTTP destination moved to a
-# receiver: another Vector, which writes each entry's message to a file. The two share a network namespace, held by a
-# third container while they stop and start. Each entry is a firewall (kernel) message of boot a or b, neither of them
-# the host's. Each step waits for an event, never for a time: a wait gives up only when what it waits for never
-# happens.
+# The restart check runs the render of test-minimal with a disk buffer, with the manifest's command, its one HTTP
+# destination moved to a receiver: another Vector, which writes each entry's message to a file. The two share a network
+# namespace, held by a third container while they stop and start. Each entry is a firewall (kernel) message of boot a
+# or b, neither of them the host's. The first start reads from now on, so the entries are dated in 2100. Each step waits
+# for an event, never for a time: a wait gives up only when what it waits for never happens.
 dir="$work/restart"
 machine=0123456789abcdef0123456789abcdef
 mkdir -p "$dir/settings" "$dir/receiver" "$dir/data" "$dir/out" "$dir/journal/$machine"
 echo "$machine" >"$dir/machine-id"
-sed 's|http://192.0.2.20:8080/ingest|http://127.0.0.1:8080/|' "$work/test-minimal/settings/vector.yaml" \
+jq '.settings.destinations[0].bufferSize = 512' data/test-minimal.json >"$work/restart.json"
+render "$work/restart.json" >"$dir/files.json"
+jq -jr '."vector.yaml"' "$dir/files.json" | sed 's|http://192.0.2.20:8080/ingest|http://127.0.0.1:8080/|' \
 	>"$dir/settings/vector.yaml"
-cp "$work/test-minimal/settings/custom.yaml" "$dir/settings/"
+jq -jr '."custom.yaml"' "$dir/files.json" >"$dir/settings/custom.yaml"
 printf '%s\n' 'data_dir: /tmp' 'sources:' \
 	'  in: {type: http_server, address: "127.0.0.1:8080", decoding: {codec: json}}' 'sinks:' \
 	'  out: {type: file, inputs: [in], path: /out/out.log, encoding: {codec: text}}' >"$dir/receiver/receiver.yaml"
 command=$(jq -r '.runtime.command | @sh' manifest.json)
 
-# append NAME BOOT SECOND: adds the firewall entry "andaru NAME" of boot BOOT (one hex digit), SECOND seconds into 2026.
+# append NAME BOOT SECOND: adds the firewall entry "andaru NAME" of boot BOOT (one hex digit), SECOND seconds into 2100.
 append() {
 	printf '__REALTIME_TIMESTAMP=%d000000\n__MONOTONIC_TIMESTAMP=%d000000\n_BOOT_ID=%s\n_TRANSPORT=kernel\nMESSAGE=andaru %s\n\n' \
-		$((1767225600 + $3)) "$3" "$(printf "%032d" 0 | tr 0 "$2")" "$1" |
+		$((4102444800 + $3)) "$3" "$(printf "%032d" 0 | tr 0 "$2")" "$1" |
 		"$JOURNAL_REMOTE" -o "$dir/journal/$machine/system.journal" - >/dev/null
 	chmod -R a+rwX "$dir"
 }
@@ -132,8 +128,7 @@ stop() { podman rm -f -t 2 "$1-$$" >/dev/null; }
 received() { grep -qx "andaru $1" "$dir/out/out.log"; }
 # checkpointed N: the checkpoint is the journal's Nth entry.
 checkpointed() { grep -q ";i=$1;" "$dir/data/journal/checkpoint.txt"; }
-# sending: an entry has reached the destination's sink since the shipper started, so the journald source has handed
-# it on, past where a checkpoint without acknowledgements moves.
+# sending: an entry has reached the destination's sink, through its disk buffer, since the shipper started.
 sending() {
 	podman exec "shipper-$$" bash -c \
 		'exec 3<>/dev/tcp/127.0.0.1/9598; printf "GET /metrics HTTP/1.0\r\n\r\n" >&3; cat <&3' |
@@ -142,21 +137,21 @@ sending() {
 trap 'podman rm -f -t 0 shipper-$$ receiver-$$ >/dev/null 2>&1; podman rm -f -t 0 net-$$ >/dev/null 2>&1; rm -rf "$work"' EXIT
 podman run -d --name "net-$$" --entrypoint sleep "$image" infinity >/dev/null
 
-# A0 is in the journal before the first start: the command's checkpoint makes Vector start after it.
-append A0 a 1
+# A1 is read while the destination is down, and the box reboots before it is sent: the checkpoint is past it, and
+# only the disk buffer holds it.
+append A1 a 1
 shipper
-wait_for "the first checkpoint" checkpointed 1
-# A1 is read while the destination is down, and the box reboots before it is sent: nothing was ever sent.
-append A1 a 2
 wait_for "A1 sending" sending
+wait_for "A1 checkpointed" checkpointed 1
 stop shipper
-append A2 a 3
+# A2 is written while Vector is stopped.
+append A2 a 2
 receiver
 shipper
 wait_for "A2 sent" received A2
-wait_for "A2 checkpointed" checkpointed 3
+wait_for "A2 checkpointed" checkpointed 2
 stop shipper
-append B1 b 4
+append B1 b 3
 shipper
 wait_for "B1 sent" received B1
 if [ "$(cat "$dir/out/out.log")" != "$(printf 'andaru %s\n' A1 A2 B1)" ]; then

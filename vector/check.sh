@@ -1,10 +1,13 @@
 #!/bin/sh
 # check.sh: checks what the add-on's script tests cannot, with Vector from the image the manifest pins.
 #
-#   - Vector accepts what the render script writes for each fixture, data/test-*.json (vector validate, with its
-#     credentials resolved from placeholder files and its CA files replaced by real certificates);
-#   - the andaru_logs transform keeps each source's entries and drops the others: sources.test.yaml's unit tests, on
-#     the fixture that selects every source.
+#   - Vector accepts what the render script writes for each fixture, data/test-*.json: vector validate builds every
+#     component, the journald source with the image's journalctl among them, with the credentials read from
+#     placeholder files and the CA files replaced by real certificates. Health checks are skipped: CI has no
+#     destinations to reach;
+#   - the andaru_logs transform keeps each source's entries and drops the others, and andaru_otlp writes an OTLP log
+#     record: sources.test.yaml's unit tests, on data/test-all.json, which selects every source and has an OTLP
+#     destination.
 #
 # It needs jq, openssl, podman and andaru-addon-script: ADDON_SCRIPT is the command that runs it.
 #
@@ -45,17 +48,17 @@ for fixture in data/test-*.json; do
 	for credential in $(jq -r '.settings | keys[] | select(startswith("credential"))' "$fixture"); do
 		echo placeholder >"$dir/secrets/andaru-addon-vector-$credential.secret"
 	done
-	cp sources.test.yaml "$dir/tests.yaml"
 	chmod -R a+rwX "$dir"
 	run="podman run --rm -v $dir/settings:/run/andaru/settings:ro,z -v $dir/secrets:/run/andaru/secrets:ro,z -v $dir/data:/var/lib/vector:z"
-	if ! $run "$image" validate --no-environment --resolve-secrets --deny-warnings \
+	if ! $run "$image" validate --skip-healthchecks \
 		--config-yaml /run/andaru/settings/vector.yaml --config-yaml /run/andaru/settings/custom.yaml; then
 		echo "Vector refused what the render script writes for $fixture" >&2
 		status=1
 	else
 		echo "ok $fixture"
 	fi
-	if [ "$(jq -c '.settings.sources | sort' "$fixture")" = '["addons","andaru","dhcp","dns","firewall"]' ]; then
+	if [ "$name" = test-all ]; then
+		cp sources.test.yaml "$dir/tests.yaml"
 		if ! $run -v "$dir/tests.yaml:/tests.yaml:ro,z" "$image" test /run/andaru/settings/vector.yaml /tests.yaml; then
 			echo "the andaru_logs transform failed sources.test.yaml for $fixture" >&2
 			status=1

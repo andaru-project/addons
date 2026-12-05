@@ -6,7 +6,6 @@ sources:
   journal:
     type: journald
     since_now: true
-    current_boot_only: false
   vector_metrics:
     type: internal_metrics
 transforms:
@@ -33,3 +32,7 @@ sinks:
     uri: "http://192.0.2.20:8080/ingest"
     encoding:
       codec: json
+    buffer:
+      type: memory
+      max_events: 500
+      when_full: block

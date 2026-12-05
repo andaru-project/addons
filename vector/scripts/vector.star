@@ -57,17 +57,19 @@ def render(ctx):
     errors = []
     files = {"custom.yaml": settings.get("customConfig", "")}
     sinks = []
-    otlp = False
-    secrets = False
-    for i, d in enumerate(settings.get("destinations", [])):
-        p = "/destinations/%d" % i
-        sink, errs = destination(settings, d, p, files)
+    destinations = settings.get("destinations", [])
+
+    # Vector sends each entry to every sink: a sink whose buffer is full and blocks holds the journal back for all of
+    # them. With one destination that loses nothing, as the journal keeps the entries; with more, a full buffer drops
+    # its destination's newest entries, so the others keep receiving.
+    when_full = "block" if len(destinations) == 1 else "drop_newest"
+    for i, d in enumerate(destinations):
+        sink, errs = destination(settings, d, "/destinations/%d" % i, files, when_full)
         errors.extend(errs)
-        if sink == None:
-            continue
-        sinks.append(sink)
-        otlp = otlp or choice(d["type"]) == "otlp"
-        secrets = secrets or "SECRET[" in sink
+        if sink != None:
+            sinks.append(sink)
+    otlp = any([choice(d["type"]) == "otlp" for d in destinations])
+    secrets = any([choice(d.get("authentication")) for d in destinations])
     if errors:
         return {"files": {}, "errors": errors}
 
@@ -77,8 +79,9 @@ def render(ctx):
         out.append("secret:\n  andaru:\n    type: directory\n    path: %s\n    remove_trailing_whitespace: true\n" % SECRETS_DIR)
 
     # Without a checkpoint (the first start) Vector starts at the journal's end, as the syslog forwarding does; after
-    # that it resumes from its checkpoint, across reboots too.
-    out.append("sources:\n  journal:\n    type: journald\n    since_now: true\n    current_boot_only: false\n")
+    # that it resumes from its checkpoint. It reads the current boot only: Vector 0.63 refuses more with the image's
+    # journalctl (systemd 257), so entries a reboot cut off before they were sent stay unsent.
+    out.append("sources:\n  journal:\n    type: journald\n    since_now: true\n")
     out.append("  vector_metrics:\n    type: internal_metrics\n")
     out.append("transforms:\n  andaru_logs:\n    type: remap\n    inputs: [journal]\n    source: |\n")
     out.extend(["      %s\n" % l for l in select(settings["sources"])])
@@ -131,10 +134,10 @@ def is_port(v):
     return v.isdigit() and len(v) <= 5 and 1 <= int(v) and int(v) <= 65535
 
 def bad_char(v):
-    """bad_char reports a character no address holds: a space or control character, a quote, or a brace, which Vector
-    would read as a template."""
+    """bad_char reports a character no address holds: anything but printable ASCII (a host name is written in its
+    ASCII form), a quote or backslash, or a brace, which Vector would read as a template."""
     for c in v.elems():
-        if ord(c) <= 32 or ord(c) == 127 or c in "\"'{}\\":
+        if ord(c) <= 32 or ord(c) >= 127 or c in "\"'{}\\":
             return True
     return False
 
@@ -148,56 +151,59 @@ def host_port(v):
     return ":" not in host and "[" not in host and "]" not in host
 
 def is_url(v):
-    """is_url reports whether v is an http or https URL with a host."""
+    """is_url reports whether v is an http or https URL with a host and no user in it: credentials belong in the
+    secret store, not in plain settings."""
     for scheme in ["http://", "https://"]:
         if v.startswith(scheme):
-            rest = v[len(scheme):]
-            return rest != "" and not rest.startswith("/") and not bad_char(v)
+            authority = v[len(scheme):].split("/")[0].split("?")[0].split("#")[0]
+            return authority != "" and "@" not in authority and not bad_char(v)
     return False
 
-def destination(settings, d, p, files):
+def destination(settings, d, p, files, when_full):
     """destination is the sink of destination d, at settings path p, and its errors. It adds the CA file it names to
-    files."""
+    files. when_full is what its buffer does when it is full."""
     errors = []
+
+    def bad(field, key, **args):
+        errors.append({"path": p + field, "message": msg(key, **args)})
+
     kind = choice(d["type"])
     name = d["name"]
     address = d["address"]
     if kind == "vector":
         if not host_port(address):
-            errors.append({"path": p + "/address", "message": msg("addressHostPort", address = address)})
+            bad("/address", "addressHostPort", address = address)
         tls = d.get("tls", True)
     else:
         if not is_url(address):
-            errors.append({"path": p + "/address", "message": msg("addressUrl", address = address)})
+            bad("/address", "addressUrl", address = address)
         tls = address.startswith("https://")
 
-    tls_lines = []
+    tls_lines = ["enabled: true"] if kind == "vector" and tls else []
     ca = d.get("ca", "").strip()
     if ca:
         if not tls:
-            errors.append({"path": p + "/ca", "message": msg("caNeedsTls")})
-        elif not ca.startswith("-----BEGIN CERTIFICATE-----"):
-            errors.append({"path": p + "/ca", "message": msg("caNotPem")})
+            bad("/ca", "caNeedsTls")
+        elif not ca.startswith("-----BEGIN CERTIFICATE-----") or not ca.endswith("-----END CERTIFICATE-----"):
+            bad("/ca", "caNotPem")
         else:
             files["ca-%s.pem" % name] = ca + "\n"
             tls_lines.append("ca_file: %s" % s(SETTINGS_DIR + "ca-%s.pem" % name))
-    if kind == "vector" and tls:
-        tls_lines = ["enabled: true"] + tls_lines
 
     auth_lines = []
     auth = choice(d.get("authentication"))
     if auth:
         credential = choice(d.get("credential"))
         if kind == "vector":
-            errors.append({"path": p + "/authentication", "message": msg("authNotSupported")})
+            bad("/authentication", "authNotSupported")
         elif auth == "bearer" and kind == "elasticsearch":
-            errors.append({"path": p + "/authentication", "message": msg("bearerNotSupported")})
+            bad("/authentication", "bearerNotSupported")
         elif not credential:
-            errors.append({"path": p + "/credential", "message": msg("credentialRequired")})
+            bad("/credential", "credentialRequired")
         elif type(settings.get(credential)) != "dict":
-            errors.append({"path": p + "/credential", "message": msg("credentialUnset", credential = credential)})
+            bad("/credential", "credentialUnset", number = int(credential[len("credential"):]))
         elif auth == "basic" and not d.get("user"):
-            errors.append({"path": p + "/user", "message": msg("userRequired")})
+            bad("/user", "userRequired")
         else:
             secret = s(SECRET % credential)
             if auth == "basic":
@@ -207,7 +213,7 @@ def destination(settings, d, p, files):
     if errors:
         return None, errors
 
-    out = ["  to_%s:\n" % name, "    type: %s\n" % SINK_TYPES[kind]]
+    out = ["  to_%s:\n" % name, "    type: %s\n" % ("opentelemetry" if kind == "otlp" else kind)]
     out.append("    inputs: [%s]\n" % ("andaru_otlp" if kind == "otlp" else "andaru_logs"))
 
     # The OpenTelemetry sink takes its address, authentication and TLS under protocol.
@@ -229,7 +235,7 @@ def destination(settings, d, p, files):
             out.append(indent + section + ":\n")
             out.extend([indent + "  " + l + "\n" for l in lines])
     if d.get("bufferSize"):
-        out.append("    buffer:\n      type: disk\n      max_size: %d\n      when_full: block\n" % (d["bufferSize"] * MIB))
+        out.append("    buffer:\n      type: disk\n      max_size: %d\n      when_full: %s\n" % (d["bufferSize"] * MIB, when_full))
+    else:
+        out.append("    buffer:\n      type: memory\n      max_events: 500\n      when_full: %s\n" % when_full)
     return "".join(out), []
-
-SINK_TYPES = {"vector": "vector", "loki": "loki", "elasticsearch": "elasticsearch", "http": "http", "otlp": "opentelemetry"}

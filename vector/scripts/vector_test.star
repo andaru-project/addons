@@ -13,7 +13,6 @@ def golden(name):
         # Printed whole, so a deliberate change can be copied into the golden file.
         print(got)
         fail("the rendered files differ from data/test-%s.golden; they are printed above" % name)
-    return answer["files"]
 
 def test_golden_all():
     golden("all")
@@ -114,7 +113,15 @@ def test_no_auth_no_secret_backend():
 
 def test_buffer_on_and_off():
     has(sink(base(bufferSize = 512)), "    buffer:\n      type: disk\n      max_size: 536870912\n      when_full: block\n")
-    lacks(sink(base()), "buffer:")
+    has(sink(base()), "    buffer:\n      type: memory\n      max_events: 500\n      when_full: block\n")
+
+def test_several_destinations_drop_when_full():
+    ctx = base(bufferSize = 512)
+    ctx["settings"]["destinations"].append({"name": "other", "type": ["http"], "address": "https://o.example.com"})
+    cfg = files_of(ctx)["vector.yaml"]
+    has(cfg, "      type: disk\n      max_size: 536870912\n      when_full: drop_newest\n")
+    has(cfg, "      type: memory\n      max_events: 500\n      when_full: drop_newest\n")
+    lacks(cfg, "block")
 
 def test_sources_select_their_entries():
     for sources, want, unwanted in [
@@ -166,11 +173,13 @@ def test_refuses_bad_addresses():
     ]:
         refused(base(type = [kind], address = address), "/destinations/0/address", "addressHostPort", address = address)
     for kind in ["loki", "elasticsearch", "http", "otlp"]:
-        for address in ["loki.example.com:3100", "ftp://x.example.com", "https://", "https:///path", "https://x.example.com/{{ host }}", "https://x.example.com/a b", 'https://x.example.com/"']:
+        for address in ["loki.example.com:3100", "ftp://x.example.com", "https://", "https:///path", "https://x.example.com/{{ host }}",
+                        "https://x.example.com/a b", 'https://x.example.com/"', "https://x.example.com/a\\b", "https://x.example.com/\u2028",
+                        "https://h\u00e9.example.com", "https://user@loki.example.com", "https://u:p@loki.example.com/x", "https://@x.example.com"]:
             refused(base(type = [kind], address = address), "/destinations/0/address", "addressUrl", address = address)
 
 def test_accepts_good_addresses():
-    for kind, address in [("vector", "192.0.2.1:6000"), ("vector", "[2001:db8::1]:6000"), ("http", "http://[2001:db8::1]:8080/x?a=b"), ("loki", "https://user@loki.example.com")]:
+    for kind, address in [("vector", "192.0.2.1:6000"), ("vector", "[2001:db8::1]:6000"), ("http", "http://[2001:db8::1]:8080/x?a=b"), ("loki", "https://loki.example.com/a@b?c=@#@")]:
         files_of(base(type = [kind], address = address))
 
 def test_refuses_ca_without_tls_or_pem():
@@ -178,12 +187,13 @@ def test_refuses_ca_without_tls_or_pem():
     refused(base(address = "http://h.example.com", ca = ca), "/destinations/0/ca", "caNeedsTls")
     refused(base(type = ["vector"], address = "v.example.com:6000", tls = False, ca = ca), "/destinations/0/ca", "caNeedsTls")
     refused(base(ca = "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n"), "/destinations/0/ca", "caNotPem")
+    refused(base(ca = "-----BEGIN CERTIFICATE-----\nAAAA\n"), "/destinations/0/ca", "caNotPem")
 
 def test_refuses_bad_authentication():
     refused(base(type = ["vector"], address = "v.example.com:6000", authentication = ["basic"], user = "u", credential = ["credential1"]), "/destinations/0/authentication", "authNotSupported")
     refused(base(type = ["elasticsearch"], authentication = ["bearer"], credential = ["credential1"]), "/destinations/0/authentication", "bearerNotSupported")
     refused(base(authentication = ["bearer"]), "/destinations/0/credential", "credentialRequired")
-    refused(base(authentication = ["bearer"], credential = ["credential2"]), "/destinations/0/credential", "credentialUnset", credential = "credential2")
+    refused(base(authentication = ["bearer"], credential = ["credential2"]), "/destinations/0/credential", "credentialUnset", number = 2)
     refused(base(authentication = ["basic"], credential = ["credential1"]), "/destinations/0/user", "userRequired")
     refused(base(authentication = ["basic"], user = "", credential = ["credential1"]), "/destinations/0/user", "userRequired")
 

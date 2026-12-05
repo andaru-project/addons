@@ -53,3 +53,21 @@ tests:
       - {insert_at: andaru_logs, type: log, log_fields: {_SYSTEMD_UNIT: andaru-addon-haproxy@addresses.socket, message: "listening"}}
       - {insert_at: andaru_logs, type: log, log_fields: {_SYSTEMD_UNIT: sshd.service, SYSLOG_IDENTIFIER: sshd, message: "Accepted"}}
     no_outputs_from: [andaru_logs]
+  - name: an entry as an OpenTelemetry log record
+    inputs:
+      - insert_at: andaru_logs
+        type: log
+        log_fields: {SYSLOG_IDENTIFIER: andaru-web, _SYSTEMD_UNIT: andaru-web.service, PRIORITY: "4", host: box, message: "slow request"}
+    outputs:
+      - extract_from: andaru_otlp
+        conditions:
+          - type: vrl
+            source: |
+              r = .resourceLogs[0]
+              l = r.scopeLogs[0].logRecords[0]
+              r.resource.attributes == [{"key": "host.name", "value": {"stringValue": "box"}}] &&
+                r.scopeLogs[0].scope.name == "andaru" && l.severityNumber == 13 && l.body.stringValue == "slow request" &&
+                (int(l.timeUnixNano) ?? 0) > 0 &&
+                l.attributes == [{"key": "andaru.source", "value": {"stringValue": "andaru"}},
+                  {"key": "syslog.identifier", "value": {"stringValue": "andaru-web"}},
+                  {"key": "systemd.unit", "value": {"stringValue": "andaru-web.service"}}]

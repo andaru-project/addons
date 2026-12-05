@@ -19,7 +19,6 @@ sources:
   journal:
     type: journald
     since_now: true
-    current_boot_only: false
   vector_metrics:
     type: internal_metrics
 transforms:
@@ -68,7 +67,7 @@ sinks:
     buffer:
       type: disk
       max_size: 536870912
-      when_full: block
+      when_full: drop_newest
   to_loki:
     type: loki
     inputs: [andaru_logs]
@@ -82,6 +81,10 @@ sinks:
       strategy: basic
       user: "andaru"
       password: "SECRET[andaru.andaru-addon-vector-credential1.secret]"
+    buffer:
+      type: memory
+      max_events: 500
+      when_full: drop_newest
   to_search:
     type: elasticsearch
     inputs: [andaru_logs]
@@ -94,7 +97,7 @@ sinks:
     buffer:
       type: disk
       max_size: 1073741824
-      when_full: block
+      when_full: drop_newest
   to_hook:
     type: http
     inputs: [andaru_logs]
@@ -104,6 +107,10 @@ sinks:
     auth:
       strategy: bearer
       token: "SECRET[andaru.andaru-addon-vector-credential2.secret]"
+    buffer:
+      type: memory
+      max_events: 500
+      when_full: drop_newest
   to_collector:
     type: opentelemetry
     inputs: [andaru_otlp]
@@ -115,7 +122,15 @@ sinks:
       auth:
         strategy: bearer
         token: "SECRET[andaru.andaru-addon-vector-credential2.secret]"
+    buffer:
+      type: memory
+      max_events: 500
+      when_full: drop_newest
   to_relay:
     type: vector
     inputs: [andaru_logs]
     address: "[2001:db8::1]:6000"
+    buffer:
+      type: memory
+      max_events: 500
+      when_full: drop_newest

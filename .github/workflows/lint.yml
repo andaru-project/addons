@@ -44,6 +44,10 @@ jobs:
       - name: Install the script helper
         run: GOBIN="$RUNNER_TEMP/bin" go install "$ADDON_SCRIPT"
 
+      # Ubuntu 24.04 stops unprivileged user namespaces from mapping ids, which .github/addon-script.sh needs.
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       # HAProxy's keyword dumps, the manifest's generated condition fields, and haproxy -c on the rendered fixtures.
       - name: Check the HAProxy add-on with its image
         run: ADDON_SCRIPT="$RUNNER_TEMP/bin/andaru-addon-script" sh haproxy/check.sh

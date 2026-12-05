@@ -20,7 +20,7 @@ unshare --mount --map-root-user sh -c '
 	mount --bind -o ro "$1" /run/in
 	mount --bind "$2/out" /run/out
 	mount --bind "$2/err" /run/err
-	exec $ADDON_SCRIPT' sh "$request" "$dir" || status=$?
+	exec "$3"' sh "$request" "$dir" "$ADDON_SCRIPT" || status=$?
 cat "$dir/err" >&2
 cat "$dir/out"
 exit "$status"

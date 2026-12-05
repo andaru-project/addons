@@ -11,13 +11,13 @@
 #   - the journald source resumes from its checkpoint across reboots: Vector, started with the manifest's command and
 #     restarted on a journal of two earlier boots, sends each entry once, those written while it was stopped included.
 #
-# It needs jq, openssl, podman, systemd-journal-remote and andaru-addon-script: ADDON_SCRIPT is the command that runs
-# it, and JOURNAL_REMOTE the systemd-journal-remote program.
+# It needs jq, openssl, podman, systemd-journal-remote, unshare and andaru-addon-script: ADDON_SCRIPT is the helper
+# program's path (see .github/addon-script.sh), and JOURNAL_REMOTE the systemd-journal-remote program.
 #
-#   ADDON_SCRIPT="go run github.com/andaru-project/andaru/cmd/andaru-addon-script@<commit>" sh vector/check.sh
+#   GOBIN=/var/tmp/bin go install github.com/andaru-project/andaru/cmd/andaru-addon-script@<commit>
+#   ADDON_SCRIPT=/var/tmp/bin/andaru-addon-script sh vector/check.sh
 set -eu
 cd "$(dirname "$0")"
-: "${ADDON_SCRIPT:=andaru-addon-script}"
 : "${JOURNAL_REMOTE:=/usr/lib/systemd/systemd-journal-remote}"
 image=$(jq -er .runtime.image manifest.json)
 work=$(mktemp -d)
@@ -32,7 +32,7 @@ render() {
 		jq --arg p "$f" --rawfile c "$f" '.files[$p] = $c' "$work/request.json" >"$work/next.json"
 		mv "$work/next.json" "$work/request.json"
 	done
-	$ADDON_SCRIPT <"$work/request.json" | jq -e 'if .errors then error(.errors | tostring) else .files end'
+	sh ../.github/addon-script.sh "$work/request.json" | jq -e 'if .errors then error(.errors | tostring) else .files end'
 }
 
 for fixture in data/test-*.json; do

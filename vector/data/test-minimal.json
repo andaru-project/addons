@@ -1,7 +1,8 @@
 {
- "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.0"},
+ "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.2"},
  "certificates": [],
  "ports": [],
+ "secrets": [],
  "settings": {
   "destinations": [
    {"name": "plain", "type": ["http"], "address": "http://192.0.2.20:8080/ingest"}

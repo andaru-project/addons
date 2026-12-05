@@ -3,7 +3,7 @@
 #
 #   - Vector accepts what the render script writes for each fixture, data/test-*.json: vector validate builds every
 #     component, the journald source with the image's journalctl among them, with the credentials read from
-#     placeholder files and the CA files replaced by real certificates. Health checks are skipped, and warnings
+#     placeholder files and each certificate the fixture places a real one. Health checks are skipped, and warnings
 #     allowed: CI has no destinations to reach, and the Elasticsearch sink warns when it cannot ask for its version;
 #   - the andaru_logs transform keeps each source's entries and drops the others, and andaru_otlp writes an OTLP log
 #     record: sources.test.yaml's unit tests, on data/test-all.json, which selects every source and has an OTLP
@@ -38,22 +38,21 @@ render() {
 for fixture in data/test-*.json; do
 	name=$(basename "$fixture" .json)
 	dir="$work/$name"
-	mkdir -p "$dir/settings" "$dir/secrets" "$dir/data"
+	mkdir -p "$dir/settings" "$dir/secrets" "$dir/certs" "$dir/data"
 	render "$fixture" >"$dir/files.json"
 	for f in $(jq -r 'keys[]' "$dir/files.json"); do
 		jq -jr --arg f "$f" '.[$f]' "$dir/files.json" >"$dir/settings/$f"
 	done
-	for ca in "$dir"/settings/ca-*.pem; do
-		if [ -e "$ca" ]; then
-			openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=ca \
-				-keyout /dev/null -out "$ca" 2>/dev/null
-		fi
+	for cert in $(jq -r '.certificates[].files | keys[]' "$fixture"); do
+		openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=ca \
+			-keyout /dev/null -out "$dir/certs/$cert" 2>/dev/null
 	done
-	for credential in $(jq -r '.settings | keys[] | select(startswith("credential"))' "$fixture"); do
-		echo placeholder >"$dir/secrets/andaru-addon-vector-$credential.secret"
+	for secret in $(jq -r '.secrets[].file' "$fixture"); do
+		echo placeholder >"$dir/secrets/$(basename "$secret")"
 	done
 	chmod -R a+rwX "$dir"
-	run="podman run --rm -v $dir/settings:/run/andaru/settings:ro,z -v $dir/secrets:/run/andaru/secrets:ro,z -v $dir/data:/var/lib/vector:z"
+	run="podman run --rm -v $dir/settings:/run/andaru/settings:ro,z -v $dir/secrets:/run/andaru/secrets:ro,z"
+	run="$run -v $dir/certs:/run/andaru/certs:ro,z -v $dir/data:/var/lib/vector:z"
 	if ! $run "$image" validate --skip-healthchecks \
 		--config-yaml /run/andaru/settings/vector.yaml --config-yaml /run/andaru/settings/custom.yaml; then
 		echo "Vector refused what the render script writes for $fixture" >&2

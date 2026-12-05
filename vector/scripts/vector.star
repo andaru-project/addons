@@ -3,11 +3,9 @@
 
 # Andaru validates the settings against the manifest before render runs: names, enums, ranges and required fields are
 # as the manifest declares them, and a string holds no line break. Render checks only what the manifest cannot say:
-# addresses, rules across fields, and the credentials a destination names.
+# addresses and rules across fields.
 
-# Paths inside the container. Render's files land in the settings directory, a secret bound to a file in the secrets
-# directory, and the storage at its mount path.
-SETTINGS_DIR = "/run/andaru/settings/"
+# Paths inside the container. A destination's secret lands in the secrets directory, and the storage at its mount path.
 SECRETS_DIR = "/run/andaru/secrets"
 DATA_DIR = "/var/lib/vector"
 
@@ -29,9 +27,10 @@ SOURCES = [
 # COREDUMP is systemd-coredump's message ID: its entry is about the unit that crashed.
 COREDUMP = "fc2e22bc6ee647b6b90729ab34a250b1"
 
-# OWN_UNIT is the add-on's service, and SECRET the name of a credential's file, as Andaru names them for this slug.
+# OWN_UNIT is the add-on's service, as Andaru names it for this slug, and SECRET how Vector reads a file of the secrets
+# directory.
 OWN_UNIT = "andaru-addon-vector.service"
-SECRET = "SECRET[andaru.andaru-addon-vector-%s.secret]"
+SECRET = "SECRET[andaru.%s]"
 
 # MIB is a disk buffer's size unit in the settings.
 MIB = 1048576
@@ -52,8 +51,13 @@ def s(v):
     return json.encode(v)
 
 def render(ctx):
-    """render turns the settings into vector.yaml, custom.yaml and the CA files the destinations name."""
+    """render turns the settings into vector.yaml and custom.yaml."""
     settings = ctx["settings"]
+    # The files Andaru places for the settings: each certificate's by its ID, each secret's by its stored name.
+    placed = {
+        "certificates": {c["id"]: c["files"] for c in ctx.get("certificates", [])},
+        "secrets": {x["secret"]: x["file"] for x in ctx.get("secrets", [])},
+    }
     errors = []
     files = {"custom.yaml": settings.get("customConfig", "")}
     sinks = []
@@ -64,7 +68,7 @@ def render(ctx):
     # full buffer drops its destination's newest entries, so the others keep receiving.
     when_full = "block" if len(destinations) == 1 else "drop_newest"
     for i, d in enumerate(destinations):
-        sink, errs = destination(settings, d, "/destinations/%d" % i, files, when_full)
+        sink, errs = destination(placed, d, "/destinations/%d" % i, when_full)
         errors.extend(errs)
         if sink != None:
             sinks.append(sink)
@@ -75,8 +79,8 @@ def render(ctx):
 
     out = ["# Written by the Vector add-on's render script from its settings.\n", "data_dir: %s\n" % DATA_DIR]
     if secrets:
-        # Each credential is a file named for its binding; Vector reads the ones the sinks name when it loads. Andaru
-        # writes the value as stored, so it is read as it is: trailing whitespace may be part of a password.
+        # Each credential is a file named after its stored name: Vector reads the ones the sinks name when it loads.
+        # Andaru writes the value as stored, so it is read as it is: trailing whitespace may be part of a password.
         out.append("secret:\n  andaru:\n    type: directory\n    path: %s\n" % SECRETS_DIR)
 
     # Without a checkpoint (the first start) Vector reads from now on, as the syslog forwarding does; after
@@ -171,9 +175,9 @@ def is_url(v):
             return host not in ["", "[]"] and "@" not in authority and not bad_char(v)
     return False
 
-def destination(settings, d, p, files, when_full):
-    """destination is the sink of destination d, at settings path p, and its errors. It adds the CA file it names to
-    files. when_full is what its buffer does when it is full."""
+def destination(placed, d, p, when_full):
+    """destination is the sink of destination d, at settings path p, and its errors. placed holds the container paths
+    of the certificates and secrets Andaru places. when_full is what its buffer does when it is full."""
     errors = []
 
     def bad(field, key, **args):
@@ -192,32 +196,34 @@ def destination(settings, d, p, files, when_full):
         tls = address.startswith("https://")
 
     tls_lines = ["enabled: true"] if kind == "vector" and tls else []
-    ca = d.get("ca", "").strip()
+    ca = d.get("ca")
     if ca:
+        # A trust reference places the CA, or the certificate and its chain, as cert-<id>.crt alone.
+        ca_file = placed["certificates"].get(ca, {}).get("cert-%s.crt" % ca)
         if not tls:
             bad("/ca", "caNeedsTls")
-        elif not ca.startswith("-----BEGIN CERTIFICATE-----") or not ca.endswith("-----END CERTIFICATE-----"):
-            bad("/ca", "caNotPem")
+        elif not ca_file:
+            bad("/ca", "caUnavailable")
         else:
-            files["ca-%s.pem" % name] = ca + "\n"
-            tls_lines.append("ca_file: %s" % s(SETTINGS_DIR + "ca-%s.pem" % name))
+            tls_lines.append("ca_file: %s" % s(ca_file))
 
     auth_lines = []
     auth = choice(d.get("authentication"))
     if auth:
-        credential = choice(d.get("credential"))
+        # The row's own secret, by the stored name it holds: Andaru places none for one unset or unresolved.
+        credential = (d.get("credential") or {}).get("secret", "")
         if kind == "vector":
             bad("/authentication", "authNotSupported")
         elif auth == "bearer" and kind == "elasticsearch":
             bad("/authentication", "bearerNotSupported")
         elif not credential:
             bad("/credential", "credentialRequired")
-        elif type(settings.get(credential)) != "dict":
-            bad("/credential", "credentialUnset", number = int(credential[len("credential"):]))
+        elif credential not in placed["secrets"]:
+            bad("/credential", "credentialUnset")
         elif auth == "basic" and not d.get("user"):
             bad("/user", "userRequired")
         else:
-            secret = s(SECRET % credential)
+            secret = s(SECRET % placed["secrets"][credential].rpartition("/")[2])
             if auth == "basic":
                 auth_lines = ["strategy: basic", "user: %s" % s(d["user"]), "password: %s" % secret]
             else:

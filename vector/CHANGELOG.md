@@ -1,3 +1,13 @@
+# 0.1.2
+
+Vector 0.63.0 (`docker.io/timberio/vector`, tag `0.63.0-debian`).
+
+- Each destination keeps its own password or token in the secret store, entered with the destination, instead of
+  naming one of four shared credentials on a Credentials page, which is gone.
+- A destination's CA certificate is chosen from Andaru's certificates and CAs instead of pasted as PEM: Andaru places
+  the CA, or the certificate and its chain, without its private key.
+- Destinations set up with an earlier version need their password or token entered, and their CA chosen, again.
+
 # 0.1.1
 
 Vector 0.63.0 (`docker.io/timberio/vector`, tag `0.63.0-debian`).

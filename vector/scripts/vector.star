@@ -87,8 +87,10 @@ def render(ctx):
         # writes the value as stored, so it is read as it is: trailing whitespace may be part of a password.
         out.append("secret:\n  andaru:\n    type: directory\n    path: %s\n" % SECRETS_DIR)
 
-    # Without a checkpoint (the first start) Vector starts at the journal's end, as the syslog forwarding does; after
-    # that it resumes from its checkpoint, in an earlier boot too, so entries a reboot cut off are sent after it.
+    # Before Vector's first start, the manifest's command writes the journal's last cursor as the checkpoint, so Vector
+    # starts at the journal's end, as the syslog forwarding does, and resumes from there until a destination has taken
+    # an entry. With an empty journal, since_now does the same. After that it resumes from its checkpoint, in an earlier
+    # boot too, so entries a reboot cut off are sent after it.
     # Vector 0.63 refuses current_boot_only: false with the image's journalctl (systemd 257), whose --follow reads the
     # current boot only unless --merge is given (systemd#27696); --merge also reads the journals of other machine IDs
     # an old installation may have left, but only from the checkpoint, or the first start, on. With systemd 258 or later
@@ -251,10 +253,11 @@ def destination(settings, d, p, files, when_full, acks):
         if lines:
             out.append(indent + section + ":\n")
             out.extend([indent + "  " + l + "\n" for l in lines])
+    if acks:
+        # The OpenTelemetry sink ignores acknowledgements outside protocol, which ends here.
+        out.append(indent + "acknowledgements:\n" + indent + "  enabled: true\n")
     if d.get("bufferSize"):
         out.append("    buffer:\n      type: disk\n      max_size: %d\n      when_full: %s\n" % (d["bufferSize"] * MIB, when_full))
     else:
         out.append("    buffer:\n      type: memory\n      max_events: 500\n      when_full: %s\n" % when_full)
-    if acks:
-        out.append("    acknowledgements:\n      enabled: true\n")
     return "".join(out), []

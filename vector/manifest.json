@@ -434,7 +434,10 @@
     "imageTag": "0.63.0-debian",
     "network": "host",
     "command": [
-      "/usr/bin/vector",
+      "/bin/sh",
+      "-c",
+      "c=/var/lib/vector/journal/checkpoint.txt; [ -s \"$c\" ] || { mkdir -p \"${c%/*}\" && journalctl --merge -n 1 -o export | sed -n \"s/^__CURSOR=//p\" >\"$c\"; }; exec /usr/bin/vector \"$@\"",
+      "vector",
       "--config-yaml",
       "/run/andaru/settings/vector.yaml",
       "--config-yaml",

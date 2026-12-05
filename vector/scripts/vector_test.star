@@ -141,6 +141,10 @@ def test_acknowledgements_when_no_memory_buffer_is_shared():
         fail("want acknowledgements on both destinations:\n" + cfg)
     ctx["settings"]["destinations"][1].pop("bufferSize")
     lacks(files_of(ctx)["vector.yaml"], "acknowledgements")
+    ctx["settings"]["destinations"] = ctx["settings"]["destinations"][::-1]
+    lacks(files_of(ctx)["vector.yaml"], "acknowledgements")
+    # The OpenTelemetry sink takes them under protocol, before the buffer.
+    has(sink(base(type = ["otlp"])), "        codec: otlp\n      acknowledgements:\n        enabled: true\n    buffer:\n")
 
 def test_journal_read_across_boots():
     has(files_of(base())["vector.yaml"], "    type: journald\n    since_now: true\n    extra_args: [--merge]\n")

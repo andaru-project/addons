@@ -33,9 +33,9 @@ sinks:
     uri: "http://192.0.2.20:8080/ingest"
     encoding:
       codec: json
+    acknowledgements:
+      enabled: true
     buffer:
       type: memory
       max_events: 500
       when_full: block
-    acknowledgements:
-      enabled: true

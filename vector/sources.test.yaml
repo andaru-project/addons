@@ -1,0 +1,73 @@
+# Vector unit tests of the andaru_logs transform, which check.sh runs on the fixture that selects every source: each
+# entry reaches the source the Logs screen shows it under, or none.
+tests:
+  - name: a firewall rule's packet
+    inputs:
+      - insert_at: andaru_logs
+        type: log
+        log_fields: {_TRANSPORT: kernel, message: "andaru 7 IN=lan0 OUT=wan0"}
+    outputs:
+      - extract_from: andaru_logs
+        conditions: [{type: vrl, source: '.andaru_source == "firewall"'}]
+  - name: a kernel message without the prefix, in another case, or not from the kernel
+    inputs:
+      - {insert_at: andaru_logs, type: log, log_fields: {_TRANSPORT: kernel, message: "Andaru 7 IN=lan0"}}
+      - {insert_at: andaru_logs, type: log, log_fields: {_TRANSPORT: kernel, message: "eth0: link up"}}
+      - {insert_at: andaru_logs, type: log, log_fields: {_TRANSPORT: syslog, SYSLOG_IDENTIFIER: logger, message: "andaru 7"}}
+    no_outputs_from: [andaru_logs]
+  - name: DHCP by its units
+    inputs:
+      - {insert_at: andaru_logs, type: log, log_fields: {_SYSTEMD_UNIT: kea-dhcp6.service, message: "lease"}}
+      - {insert_at: andaru_logs, type: log, log_fields: {_UID: "0", OBJECT_SYSTEMD_UNIT: kea-dhcp4.service, message: "about"}}
+    outputs:
+      - extract_from: andaru_logs
+        conditions: [{type: vrl, source: '.andaru_source == "dhcp"'}]
+  - name: DNS by systemd's and systemd-coredump's entries about its unit
+    inputs:
+      - {insert_at: andaru_logs, type: log, log_fields: {_PID: "1", UNIT: unbound.service, message: "Started"}}
+      - {insert_at: andaru_logs, type: log, log_fields: {_UID: "0", COREDUMP_UNIT: unbound.service, MESSAGE_ID: fc2e22bc6ee647b6b90729ab34a250b1, message: "dumped core"}}
+    outputs:
+      - extract_from: andaru_logs
+        conditions: [{type: vrl, source: '.andaru_source == "dns"'}]
+  - name: entries naming a unit that are not about it
+    inputs:
+      - {insert_at: andaru_logs, type: log, log_fields: {_PID: "42", UNIT: unbound.service, message: "not systemd"}}
+      - {insert_at: andaru_logs, type: log, log_fields: {_UID: "1000", OBJECT_SYSTEMD_UNIT: unbound.service, message: "not root"}}
+      - {insert_at: andaru_logs, type: log, log_fields: {_UID: "0", COREDUMP_UNIT: unbound.service, message: "no coredump ID"}}
+    no_outputs_from: [andaru_logs]
+  - name: Andaru by its programs' names
+    inputs:
+      - {insert_at: andaru_logs, type: log, log_fields: {SYSLOG_IDENTIFIER: andaru-web, message: "listening"}}
+    outputs:
+      - extract_from: andaru_logs
+        conditions: [{type: vrl, source: '.andaru_source == "andaru"'}]
+  - name: another add-on's log
+    inputs:
+      - {insert_at: andaru_logs, type: log, log_fields: {_SYSTEMD_UNIT: andaru-addon-haproxy.service, message: "started"}}
+    outputs:
+      - extract_from: andaru_logs
+        conditions: [{type: vrl, source: '.andaru_source == "addons"'}]
+  - name: Vector's own log, an add-on's socket, and the rest of the box
+    inputs:
+      - {insert_at: andaru_logs, type: log, log_fields: {_SYSTEMD_UNIT: andaru-addon-vector.service, message: "sink failed"}}
+      - {insert_at: andaru_logs, type: log, log_fields: {_SYSTEMD_UNIT: andaru-addon-haproxy@addresses.socket, message: "listening"}}
+      - {insert_at: andaru_logs, type: log, log_fields: {_SYSTEMD_UNIT: sshd.service, SYSLOG_IDENTIFIER: sshd, message: "Accepted"}}
+    no_outputs_from: [andaru_logs]
+  - name: an entry as an OpenTelemetry log record
+    inputs:
+      - insert_at: andaru_logs
+        type: log
+        log_fields: {SYSLOG_IDENTIFIER: andaru-web, _SYSTEMD_UNIT: andaru-web.service, PRIORITY: "4", host: box, message: "slow request"}
+    outputs:
+      - extract_from: andaru_otlp
+        conditions:
+          - type: vrl
+            source: |
+              r = .resourceLogs[0]
+              l = r.scopeLogs[0].logRecords[0]
+              r.resource.attributes == [{"key": "host.name", "value": {"stringValue": "box"}}] &&
+                r.scopeLogs[0].scope.name == "andaru" && l.severityNumber == 13 && l.body.stringValue == "slow request" &&
+                (int(l.timeUnixNano) ?? 0) > 0 &&
+                l.attributes == [{"key": "andaru.source", "value": {"stringValue": "andaru"}},
+                  {"key": "syslog.identifier", "value": {"stringValue": "andaru-web"}},
+                  {"key": "systemd.unit", "value": {"stringValue": "andaru-web.service"}}]

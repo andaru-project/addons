@@ -1,0 +1,38 @@
+==> custom.yaml <==
+==> vector.yaml <==
+# Written by the Vector add-on's render script from its settings.
+data_dir: /var/lib/vector
+sources:
+  journal:
+    type: journald
+    since_now: true
+  vector_metrics:
+    type: internal_metrics
+transforms:
+  andaru_logs:
+    type: remap
+    inputs: [journal]
+    source: |
+      units = [._SYSTEMD_UNIT]
+      if ._PID == "1" { units = push(units, .UNIT) }
+      if ._UID == "0" {
+        units = push(units, .OBJECT_SYSTEMD_UNIT)
+        if .MESSAGE_ID == "fc2e22bc6ee647b6b90729ab34a250b1" { units = push(units, .COREDUMP_UNIT) }
+      }
+      units = compact(units)
+      .andaru_source = if ._TRANSPORT == "kernel" && starts_with(string(.message) ?? "", "andaru ") { "firewall" } else { abort }
+sinks:
+  metrics:
+    type: prometheus_exporter
+    inputs: [vector_metrics]
+    address: 127.0.0.1:9598
+  to_plain:
+    type: http
+    inputs: [andaru_logs]
+    uri: "http://192.0.2.20:8080/ingest"
+    encoding:
+      codec: json
+    buffer:
+      type: memory
+      max_events: 500
+      when_full: block

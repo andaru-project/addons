@@ -1,0 +1,135 @@
+==> ca-aggregator.pem <==
+-----BEGIN CERTIFICATE-----
+MIIBszCCAVmgAwIBAgIUQ2V4YW1wbGU=
+-----END CERTIFICATE-----
+==> custom.yaml <==
+sinks:
+  everything:
+    type: blackhole
+    inputs: [andaru_logs]
+==> vector.yaml <==
+# Written by the Vector add-on's render script from its settings.
+data_dir: /var/lib/vector
+secret:
+  andaru:
+    type: directory
+    path: /run/andaru/secrets
+sources:
+  journal:
+    type: journald
+    since_now: true
+  vector_metrics:
+    type: internal_metrics
+transforms:
+  andaru_logs:
+    type: remap
+    inputs: [journal]
+    source: |
+      units = [._SYSTEMD_UNIT]
+      if ._PID == "1" { units = push(units, .UNIT) }
+      if ._UID == "0" {
+        units = push(units, .OBJECT_SYSTEMD_UNIT)
+        if .MESSAGE_ID == "fc2e22bc6ee647b6b90729ab34a250b1" { units = push(units, .COREDUMP_UNIT) }
+      }
+      units = compact(units)
+      addons = filter(units) -> |_i, u| { n = string(u) ?? ""; starts_with(n, "andaru-addon-") && ends_with(n, ".service") && n != "andaru-addon-vector.service" }
+      .andaru_source = if ._TRANSPORT == "kernel" && starts_with(string(.message) ?? "", "andaru ") { "firewall" } else if includes(units, "kea-dhcp4.service") || includes(units, "kea-dhcp6.service") { "dhcp" } else if includes(units, "unbound.service") { "dns" } else if includes(["andaru","andaru-engine","andaru-web","andaru-outbound","andaru-metrics","andaru-update-check"], .SYSLOG_IDENTIFIER) { "andaru" } else if length(addons) > 0 { "addons" } else { abort }
+  andaru_otlp:
+    type: remap
+    inputs: [andaru_logs]
+    source: |
+      time = to_unix_timestamp(timestamp(.timestamp) ?? now(), unit: "nanoseconds") ?? 0
+      priority = to_int(.PRIORITY) ?? 6
+      severity = 9
+      if priority <= 2 { severity = 21 } else if priority == 3 { severity = 17 } else if priority == 4 { severity = 13 } else if priority == 7 { severity = 5 }
+      attributes = [{"key": "andaru.source", "value": {"stringValue": .andaru_source}}]
+      if is_string(.SYSLOG_IDENTIFIER) { attributes = push(attributes, {"key": "syslog.identifier", "value": {"stringValue": .SYSLOG_IDENTIFIER}}) }
+      if is_string(._SYSTEMD_UNIT) { attributes = push(attributes, {"key": "systemd.unit", "value": {"stringValue": ._SYSTEMD_UNIT}}) }
+      . = {"resourceLogs": [{
+        "resource": {"attributes": [{"key": "host.name", "value": {"stringValue": string(.host) ?? ""}}]},
+        "scopeLogs": [{"scope": {"name": "andaru"}, "logRecords": [{
+          "timeUnixNano": time, "severityNumber": severity, "body": {"stringValue": string(.message) ?? ""}, "attributes": attributes
+        }]}]
+      }]}
+sinks:
+  metrics:
+    type: prometheus_exporter
+    inputs: [vector_metrics]
+    address: 127.0.0.1:9598
+  to_aggregator:
+    type: vector
+    inputs: [andaru_logs]
+    address: "logs.example.com:6000"
+    tls:
+      enabled: true
+      ca_file: "/run/andaru/settings/ca-aggregator.pem"
+    buffer:
+      type: disk
+      max_size: 536870912
+      when_full: drop_newest
+  to_loki:
+    type: loki
+    inputs: [andaru_logs]
+    endpoint: "https://loki.example.com:3100"
+    encoding:
+      codec: json
+    labels:
+      source: "{{ andaru_source }}"
+      host: "{{ host }}"
+    auth:
+      strategy: basic
+      user: "andaru"
+      password: "SECRET[andaru.andaru-addon-vector-credential1.secret]"
+    buffer:
+      type: memory
+      max_events: 500
+      when_full: drop_newest
+  to_search:
+    type: elasticsearch
+    inputs: [andaru_logs]
+    endpoints: ["http://192.0.2.10:9200"]
+    api_version: auto
+    auth:
+      strategy: basic
+      user: "elastic"
+      password: "SECRET[andaru.andaru-addon-vector-credential1.secret]"
+    buffer:
+      type: disk
+      max_size: 1073741824
+      when_full: drop_newest
+  to_hook:
+    type: http
+    inputs: [andaru_logs]
+    uri: "https://hooks.example.com/logs"
+    encoding:
+      codec: json
+    auth:
+      strategy: bearer
+      token: "SECRET[andaru.andaru-addon-vector-credential2.secret]"
+    buffer:
+      type: memory
+      max_events: 500
+      when_full: drop_newest
+  to_collector:
+    type: opentelemetry
+    inputs: [andaru_otlp]
+    protocol:
+      type: http
+      uri: "https://otel.example.com:4318/v1/logs"
+      encoding:
+        codec: otlp
+      auth:
+        strategy: bearer
+        token: "SECRET[andaru.andaru-addon-vector-credential2.secret]"
+    buffer:
+      type: memory
+      max_events: 500
+      when_full: drop_newest
+  to_relay:
+    type: vector
+    inputs: [andaru_logs]
+    address: "http://[2001:db8::1]:6000"
+    buffer:
+      type: memory
+      max_events: 500
+      when_full: drop_newest

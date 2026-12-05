@@ -1,0 +1,503 @@
+{
+  "manifestVersion": 1,
+  "requires": [
+    {
+      "name": "andaru.extension-api",
+      "version": ">=1.0.0 <2.0.0"
+    }
+  ],
+  "id": "org.andaru.vector",
+  "slug": "vector",
+  "name": "Vector",
+  "description": {
+    "i18n": "description"
+  },
+  "version": "0.1.0",
+  "application": {
+    "name": "Vector",
+    "version": "0.63.0"
+  },
+  "permissions": [
+    {
+      "name": "logs",
+      "title": {
+        "i18n": "permissions.logs.title"
+      }
+    },
+    {
+      "name": "metrics",
+      "title": {
+        "i18n": "permissions.metrics.title"
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "destinations",
+      "title": {
+        "i18n": "pages.destinations.title"
+      },
+      "properties": [
+        "destinations"
+      ]
+    },
+    {
+      "name": "sources",
+      "title": {
+        "i18n": "pages.sources.title"
+      },
+      "properties": [
+        "sources"
+      ]
+    },
+    {
+      "name": "credentials",
+      "title": {
+        "i18n": "pages.credentials.title"
+      },
+      "properties": [
+        "credential1",
+        "credential2",
+        "credential3",
+        "credential4"
+      ]
+    },
+    {
+      "name": "advanced",
+      "title": {
+        "i18n": "pages.advanced.title"
+      },
+      "properties": [
+        "customConfig"
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "name": "sources",
+      "type": "enum",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 5,
+      "default": [
+        "firewall",
+        "dhcp",
+        "dns",
+        "andaru"
+      ],
+      "sync": "shared",
+      "title": {
+        "i18n": "properties.sources.title"
+      },
+      "description": {
+        "i18n": "properties.sources.description"
+      },
+      "options": [
+        {
+          "value": "firewall",
+          "title": {
+            "i18n": "properties.sources.options.firewall.title"
+          }
+        },
+        {
+          "value": "dhcp",
+          "title": {
+            "i18n": "properties.sources.options.dhcp.title"
+          }
+        },
+        {
+          "value": "dns",
+          "title": {
+            "i18n": "properties.sources.options.dns.title"
+          }
+        },
+        {
+          "value": "andaru",
+          "title": {
+            "i18n": "properties.sources.options.andaru.title"
+          }
+        },
+        {
+          "value": "addons",
+          "title": {
+            "i18n": "properties.sources.options.addons.title"
+          }
+        }
+      ]
+    },
+    {
+      "name": "destinations",
+      "type": "object-list",
+      "key": "name",
+      "columns": [
+        "name",
+        "type",
+        "address"
+      ],
+      "sync": "shared",
+      "title": {
+        "i18n": "properties.destinations.title"
+      },
+      "description": {
+        "i18n": "properties.destinations.description"
+      },
+      "items": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "title": {
+            "i18n": "properties.destinations.items.name.title"
+          },
+          "description": {
+            "i18n": "properties.destinations.items.name.description"
+          }
+        },
+        {
+          "name": "type",
+          "type": "enum",
+          "required": true,
+          "minItems": 1,
+          "maxItems": 1,
+          "title": {
+            "i18n": "properties.destinations.items.type.title"
+          },
+          "options": [
+            {
+              "value": "vector",
+              "title": {
+                "i18n": "properties.destinations.items.type.options.vector.title"
+              },
+              "description": {
+                "i18n": "properties.destinations.items.type.options.vector.description"
+              }
+            },
+            {
+              "value": "loki",
+              "title": {
+                "i18n": "properties.destinations.items.type.options.loki.title"
+              },
+              "description": {
+                "i18n": "properties.destinations.items.type.options.loki.description"
+              }
+            },
+            {
+              "value": "elasticsearch",
+              "title": {
+                "i18n": "properties.destinations.items.type.options.elasticsearch.title"
+              },
+              "description": {
+                "i18n": "properties.destinations.items.type.options.elasticsearch.description"
+              }
+            },
+            {
+              "value": "http",
+              "title": {
+                "i18n": "properties.destinations.items.type.options.http.title"
+              },
+              "description": {
+                "i18n": "properties.destinations.items.type.options.http.description"
+              }
+            },
+            {
+              "value": "otlp",
+              "title": {
+                "i18n": "properties.destinations.items.type.options.otlp.title"
+              },
+              "description": {
+                "i18n": "properties.destinations.items.type.options.otlp.description"
+              }
+            }
+          ]
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "required": true,
+          "maxLength": 2048,
+          "title": {
+            "i18n": "properties.destinations.items.address.title"
+          },
+          "description": {
+            "i18n": "properties.destinations.items.address.description"
+          }
+        },
+        {
+          "name": "tls",
+          "type": "boolean",
+          "default": true,
+          "visibleWhen": {
+            "property": "type",
+            "in": [
+              "vector"
+            ]
+          },
+          "title": {
+            "i18n": "properties.destinations.items.tls.title"
+          },
+          "description": {
+            "i18n": "properties.destinations.items.tls.description"
+          }
+        },
+        {
+          "name": "ca",
+          "type": "text",
+          "maxLength": 65536,
+          "advanced": true,
+          "title": {
+            "i18n": "properties.destinations.items.ca.title"
+          },
+          "description": {
+            "i18n": "properties.destinations.items.ca.description"
+          }
+        },
+        {
+          "name": "authentication",
+          "type": "enum",
+          "minItems": 0,
+          "maxItems": 1,
+          "title": {
+            "i18n": "properties.destinations.items.authentication.title"
+          },
+          "description": {
+            "i18n": "properties.destinations.items.authentication.description"
+          },
+          "options": [
+            {
+              "value": "basic",
+              "title": {
+                "i18n": "properties.destinations.items.authentication.options.basic.title"
+              }
+            },
+            {
+              "value": "bearer",
+              "title": {
+                "i18n": "properties.destinations.items.authentication.options.bearer.title"
+              }
+            }
+          ]
+        },
+        {
+          "name": "user",
+          "type": "string",
+          "maxLength": 256,
+          "visibleWhen": {
+            "property": "authentication",
+            "in": [
+              "basic"
+            ]
+          },
+          "title": {
+            "i18n": "properties.destinations.items.user.title"
+          }
+        },
+        {
+          "name": "credential",
+          "type": "enum",
+          "minItems": 0,
+          "maxItems": 1,
+          "visibleWhen": {
+            "property": "authentication",
+            "in": [
+              "basic",
+              "bearer"
+            ]
+          },
+          "title": {
+            "i18n": "properties.destinations.items.credential.title"
+          },
+          "description": {
+            "i18n": "properties.destinations.items.credential.description"
+          },
+          "options": [
+            {
+              "value": "credential1",
+              "title": {
+                "i18n": "properties.destinations.items.credential.options.credential1.title"
+              }
+            },
+            {
+              "value": "credential2",
+              "title": {
+                "i18n": "properties.destinations.items.credential.options.credential2.title"
+              }
+            },
+            {
+              "value": "credential3",
+              "title": {
+                "i18n": "properties.destinations.items.credential.options.credential3.title"
+              }
+            },
+            {
+              "value": "credential4",
+              "title": {
+                "i18n": "properties.destinations.items.credential.options.credential4.title"
+              }
+            }
+          ]
+        },
+        {
+          "name": "bufferSize",
+          "type": "integer",
+          "minimum": 512,
+          "maximum": 1048576,
+          "title": {
+            "i18n": "properties.destinations.items.bufferSize.title"
+          },
+          "description": {
+            "i18n": "properties.destinations.items.bufferSize.description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "credential1",
+      "type": "secret-reference",
+      "sync": "shared",
+      "title": {
+        "i18n": "properties.credential1.title"
+      },
+      "description": {
+        "i18n": "properties.credential1.description"
+      },
+      "binding": {
+        "type": "file",
+        "name": "credential1",
+        "format": "raw"
+      }
+    },
+    {
+      "name": "credential2",
+      "type": "secret-reference",
+      "sync": "shared",
+      "title": {
+        "i18n": "properties.credential2.title"
+      },
+      "description": {
+        "i18n": "properties.credential2.description"
+      },
+      "binding": {
+        "type": "file",
+        "name": "credential2",
+        "format": "raw"
+      }
+    },
+    {
+      "name": "credential3",
+      "type": "secret-reference",
+      "sync": "shared",
+      "title": {
+        "i18n": "properties.credential3.title"
+      },
+      "description": {
+        "i18n": "properties.credential3.description"
+      },
+      "binding": {
+        "type": "file",
+        "name": "credential3",
+        "format": "raw"
+      }
+    },
+    {
+      "name": "credential4",
+      "type": "secret-reference",
+      "sync": "shared",
+      "title": {
+        "i18n": "properties.credential4.title"
+      },
+      "description": {
+        "i18n": "properties.credential4.description"
+      },
+      "binding": {
+        "type": "file",
+        "name": "credential4",
+        "format": "raw"
+      }
+    },
+    {
+      "name": "customConfig",
+      "type": "text",
+      "maxLength": 65536,
+      "advanced": true,
+      "sync": "shared",
+      "title": {
+        "i18n": "properties.customConfig.title"
+      },
+      "description": {
+        "i18n": "properties.customConfig.description"
+      }
+    }
+  ],
+  "runtime": {
+    "image": "docker.io/timberio/vector@sha256:66a72f7c2ba5e0a8a188cf8d5ea50eb7f9802b24150190fed33e577eb60bba54",
+    "imageTag": "0.63.0-debian",
+    "network": "host",
+    "command": [
+      "/usr/bin/vector",
+      "--config-yaml",
+      "/run/andaru/settings/vector.yaml",
+      "--config-yaml",
+      "/run/andaru/settings/custom.yaml",
+      "--graceful-shutdown-limit-secs",
+      "8"
+    ],
+    "settingsActivation": "recreate",
+    "stopTimeoutSeconds": 10
+  },
+  "journalAccess": {
+    "reasons": [
+      {
+        "i18n": "journalAccess.reasons.0"
+      }
+    ]
+  },
+  "storage": [
+    {
+      "name": "data",
+      "purpose": "state",
+      "mountPath": "/var/lib/vector",
+      "backup": false
+    }
+  ],
+  "endpoints": [
+    {
+      "name": "metrics",
+      "protocol": "http",
+      "port": 9598,
+      "exposure": "internal"
+    }
+  ],
+  "scripts": {
+    "render": "scripts/vector.star"
+  },
+  "logs": [
+    {
+      "name": "vector",
+      "title": {
+        "i18n": "logs.vector.title"
+      },
+      "permission": "logs",
+      "source": {
+        "type": "runtime"
+      },
+      "format": "text"
+    }
+  ],
+  "metrics": [
+    {
+      "name": "/",
+      "title": {
+        "i18n": "metrics.default.title"
+      },
+      "permission": "metrics",
+      "endpoint": "metrics",
+      "path": "/metrics",
+      "format": "prometheus"
+    }
+  ],
+  "health": {
+    "endpoint": "metrics",
+    "path": "/metrics"
+  }
+}

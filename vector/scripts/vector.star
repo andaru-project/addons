@@ -1,0 +1,247 @@
+# The Vector add-on's render script: it writes vector.yaml, which reads the box's journal and sends the selected logs
+# to each destination, and custom.yaml, the administrator's own Vector YAML, which Vector loads beside it.
+
+# Andaru validates the settings against the manifest before render runs: names, enums, ranges and required fields are
+# as the manifest declares them, and a string holds no line break. Render checks only what the manifest cannot say:
+# addresses, rules across fields, and the credentials a destination names.
+
+# Paths inside the container. Render's files land in the settings directory, a secret bound to a file in the secrets
+# directory, and the storage at its mount path.
+SETTINGS_DIR = "/run/andaru/settings/"
+SECRETS_DIR = "/run/andaru/secrets"
+DATA_DIR = "/var/lib/vector"
+
+# METRICS is where Vector serves its own metrics, which the manifest's endpoint names.
+METRICS = "127.0.0.1:9598"
+
+# The Logs screen's sources (logSources in Andaru's internal/engine/logs_api.go), as the remote syslog forwarding
+# matches them (syslogSources in internal/render/syslog.go): each is a VRL condition on a journal entry, where units
+# holds the units the entry is about, as journalctl --unit counts them.
+ANDARU_IDENTIFIERS = ["andaru", "andaru-engine", "andaru-web", "andaru-outbound", "andaru-metrics", "andaru-update-check"]
+SOURCES = [
+    ("firewall", '._TRANSPORT == "kernel" && starts_with(string(.message) ?? "", "andaru ")'),
+    ("dhcp", 'includes(units, "kea-dhcp4.service") || includes(units, "kea-dhcp6.service")'),
+    ("dns", 'includes(units, "unbound.service")'),
+    ("andaru", "includes(%s, .SYSLOG_IDENTIFIER)" % json.encode(ANDARU_IDENTIFIERS)),
+    ("addons", "length(addons) > 0"),
+]
+
+# COREDUMP is systemd-coredump's message ID: its entry is about the unit that crashed.
+COREDUMP = "fc2e22bc6ee647b6b90729ab34a250b1"
+
+# OWN_UNIT is the add-on's service, and SECRET the name of a credential's file, as Andaru names them for this slug.
+OWN_UNIT = "andaru-addon-vector.service"
+SECRET = "SECRET[andaru.andaru-addon-vector-%s.secret]"
+
+# MIB is a disk buffer's size unit in the settings.
+MIB = 1048576
+
+def msg(key, **args):
+    """msg is a translatable message for errors: its key in i18n/en.json, below messages., and its placeholders' values."""
+    m = {"i18n": "messages." + key}
+    if args:
+        m["args"] = args
+    return m
+
+def choice(v):
+    """choice is a single-valued enum's value, or "" when it has none."""
+    return v[0] if v else ""
+
+def s(v):
+    """s writes a string as a YAML scalar: JSON's quoting, which YAML reads the same."""
+    return json.encode(v)
+
+def render(ctx):
+    """render turns the settings into vector.yaml, custom.yaml and the CA files the destinations name."""
+    settings = ctx["settings"]
+    errors = []
+    files = {"custom.yaml": settings.get("customConfig", "")}
+    sinks = []
+    destinations = settings.get("destinations", [])
+
+    # Vector sends each entry to every sink: a sink whose buffer is full and blocks holds the journal back for all of
+    # them. With one destination that loses nothing, as the journal keeps the entries; with more, a full buffer drops
+    # its destination's newest entries, so the others keep receiving.
+    when_full = "block" if len(destinations) == 1 else "drop_newest"
+    for i, d in enumerate(destinations):
+        sink, errs = destination(settings, d, "/destinations/%d" % i, files, when_full)
+        errors.extend(errs)
+        if sink != None:
+            sinks.append(sink)
+    otlp = any([choice(d["type"]) == "otlp" for d in destinations])
+    secrets = any([choice(d.get("authentication")) for d in destinations])
+    if errors:
+        return {"files": {}, "errors": errors}
+
+    out = ["# Written by the Vector add-on's render script from its settings.\n", "data_dir: %s\n" % DATA_DIR]
+    if secrets:
+        # Each credential is a file named for its binding; Vector reads the ones the sinks name when it loads. Andaru
+        # writes the value as stored, so it is read as it is: trailing whitespace may be part of a password.
+        out.append("secret:\n  andaru:\n    type: directory\n    path: %s\n" % SECRETS_DIR)
+
+    # Without a checkpoint (the first start) Vector starts at the journal's end, as the syslog forwarding does; after
+    # that it resumes from its checkpoint. It reads the current boot only: Vector 0.63 refuses more with the image's
+    # journalctl (systemd 257), so entries a reboot cut off before they were sent stay unsent.
+    out.append("sources:\n  journal:\n    type: journald\n    since_now: true\n")
+    out.append("  vector_metrics:\n    type: internal_metrics\n")
+    out.append("transforms:\n  andaru_logs:\n    type: remap\n    inputs: [journal]\n    source: |\n")
+    out.extend(["      %s\n" % l for l in select(settings["sources"])])
+    if otlp:
+        out.append("  andaru_otlp:\n    type: remap\n    inputs: [andaru_logs]\n    source: |\n")
+        out.extend(["      %s\n" % l for l in OTLP_RECORD])
+    out.append("sinks:\n  metrics:\n    type: prometheus_exporter\n    inputs: [vector_metrics]\n    address: %s\n" % METRICS)
+    out.extend(sinks)
+    files["vector.yaml"] = "".join(out)
+    return {"files": files}
+
+def select(sources):
+    """select is the VRL that keeps the entries of the selected sources, each marked with its source in
+    andaru_source, and drops the others. The add-ons source leaves out OWN_UNIT: Vector's own log, sent on, would grow
+    with each entry it fails to send."""
+    lines = [
+        "units = [._SYSTEMD_UNIT]",
+        'if ._PID == "1" { units = push(units, .UNIT) }',
+        'if ._UID == "0" {',
+        "  units = push(units, .OBJECT_SYSTEMD_UNIT)",
+        '  if .MESSAGE_ID == "%s" { units = push(units, .COREDUMP_UNIT) }' % COREDUMP,
+        "}",
+        "units = compact(units)",
+    ]
+    if "addons" in sources:
+        lines.append('addons = filter(units) -> |_i, u| { n = string(u) ?? ""; starts_with(n, "andaru-addon-") && ends_with(n, ".service") && n != %s }' % s(OWN_UNIT))
+    branches = ["if %s { %s }" % (cond, s(name)) for name, cond in SOURCES if name in sources]
+    lines.append(".andaru_source = " + " else ".join(branches) + " else { abort }")
+    return lines
+
+# OTLP_RECORD turns an entry into an OTLP log record, which the opentelemetry sink's otlp codec sends: the message as
+# its body, the journal's priority as its severity, and the source, identifier and unit as attributes.
+OTLP_RECORD = [
+    'time = to_unix_timestamp(timestamp(.timestamp) ?? now(), unit: "nanoseconds") ?? 0',
+    "priority = to_int(.PRIORITY) ?? 6",
+    "severity = 9",
+    "if priority <= 2 { severity = 21 } else if priority == 3 { severity = 17 } else if priority == 4 { severity = 13 } else if priority == 7 { severity = 5 }",
+    'attributes = [{"key": "andaru.source", "value": {"stringValue": .andaru_source}}]',
+    'if is_string(.SYSLOG_IDENTIFIER) { attributes = push(attributes, {"key": "syslog.identifier", "value": {"stringValue": .SYSLOG_IDENTIFIER}}) }',
+    'if is_string(._SYSTEMD_UNIT) { attributes = push(attributes, {"key": "systemd.unit", "value": {"stringValue": ._SYSTEMD_UNIT}}) }',
+    '. = {"resourceLogs": [{',
+    '  "resource": {"attributes": [{"key": "host.name", "value": {"stringValue": string(.host) ?? ""}}]},',
+    '  "scopeLogs": [{"scope": {"name": "andaru"}, "logRecords": [{',
+    '    "timeUnixNano": time, "severityNumber": severity, "body": {"stringValue": string(.message) ?? ""}, "attributes": attributes',
+    "  }]}]",
+    "}]}",
+]
+
+def is_port(v):
+    return v.isdigit() and len(v) <= 5 and 1 <= int(v) and int(v) <= 65535
+
+def bad_char(v):
+    """bad_char reports a character no address holds: anything but printable ASCII (a host name is written in its
+    ASCII form), a quote or backslash, or a brace, which Vector would read as a template."""
+    for c in v.elems():
+        if ord(c) <= 32 or ord(c) >= 127 or c in "\"'{}\\":
+            return True
+    return False
+
+def host_port(v):
+    """host_port reports whether v is a host and port: a name or IPv4 address, or an IPv6 address in brackets."""
+    host, sep, port = v.rpartition(":")
+    if not sep or not host or not is_port(port) or bad_char(host) or "/" in host or "@" in host:
+        return False
+    if host.startswith("["):
+        return host.endswith("]") and len(host) > 2
+    return ":" not in host and "[" not in host and "]" not in host
+
+def is_url(v):
+    """is_url reports whether v is an http or https URL with a host and no user in it: credentials belong in the
+    secret store, not in plain settings."""
+    for scheme in ["http://", "https://"]:
+        if v.startswith(scheme):
+            authority = v[len(scheme):].split("/")[0].split("?")[0].split("#")[0]
+            if authority.startswith("["):
+                host = authority[:authority.find("]") + 1]
+            else:
+                host = authority.split(":")[0]
+            return host not in ["", "[]"] and "@" not in authority and not bad_char(v)
+    return False
+
+def destination(settings, d, p, files, when_full):
+    """destination is the sink of destination d, at settings path p, and its errors. It adds the CA file it names to
+    files. when_full is what its buffer does when it is full."""
+    errors = []
+
+    def bad(field, key, **args):
+        errors.append({"path": p + field, "message": msg(key, **args)})
+
+    kind = choice(d["type"])
+    name = d["name"]
+    address = d["address"]
+    if kind == "vector":
+        if not host_port(address):
+            bad("/address", "addressHostPort", address = address)
+        tls = d.get("tls", True)
+    else:
+        if not is_url(address):
+            bad("/address", "addressUrl", address = address)
+        tls = address.startswith("https://")
+
+    tls_lines = ["enabled: true"] if kind == "vector" and tls else []
+    ca = d.get("ca", "").strip()
+    if ca:
+        if not tls:
+            bad("/ca", "caNeedsTls")
+        elif not ca.startswith("-----BEGIN CERTIFICATE-----") or not ca.endswith("-----END CERTIFICATE-----"):
+            bad("/ca", "caNotPem")
+        else:
+            files["ca-%s.pem" % name] = ca + "\n"
+            tls_lines.append("ca_file: %s" % s(SETTINGS_DIR + "ca-%s.pem" % name))
+
+    auth_lines = []
+    auth = choice(d.get("authentication"))
+    if auth:
+        credential = choice(d.get("credential"))
+        if kind == "vector":
+            bad("/authentication", "authNotSupported")
+        elif auth == "bearer" and kind == "elasticsearch":
+            bad("/authentication", "bearerNotSupported")
+        elif not credential:
+            bad("/credential", "credentialRequired")
+        elif type(settings.get(credential)) != "dict":
+            bad("/credential", "credentialUnset", number = int(credential[len("credential"):]))
+        elif auth == "basic" and not d.get("user"):
+            bad("/user", "userRequired")
+        else:
+            secret = s(SECRET % credential)
+            if auth == "basic":
+                auth_lines = ["strategy: basic", "user: %s" % s(d["user"]), "password: %s" % secret]
+            else:
+                auth_lines = ["strategy: bearer", "token: %s" % secret]
+    if errors:
+        return None, errors
+
+    out = ["  to_%s:\n" % name, "    type: %s\n" % ("opentelemetry" if kind == "otlp" else kind)]
+    out.append("    inputs: [%s]\n" % ("andaru_otlp" if kind == "otlp" else "andaru_logs"))
+
+    # The OpenTelemetry sink takes its address, authentication and TLS under protocol.
+    indent = "    "
+    if kind == "otlp":
+        out.append("    protocol:\n      type: http\n      uri: %s\n      encoding:\n        codec: otlp\n" % s(address))
+        indent = "      "
+    elif kind == "vector":
+        # Vector 0.63 reads a bare host:port as https: a plain one names its scheme.
+        out.append("    address: %s\n" % s(address if tls else "http://" + address))
+    elif kind == "elasticsearch":
+        out.append("    endpoints: [%s]\n    api_version: auto\n" % s(address))
+    elif kind == "loki":
+        out.append("    endpoint: %s\n    encoding:\n      codec: json\n" % s(address))
+        out.append('    labels:\n      source: "{{ andaru_source }}"\n      host: "{{ host }}"\n')
+    else:
+        out.append("    uri: %s\n    encoding:\n      codec: json\n" % s(address))
+    for section, lines in [("auth", auth_lines), ("tls", tls_lines)]:
+        if lines:
+            out.append(indent + section + ":\n")
+            out.extend([indent + "  " + l + "\n" for l in lines])
+    if d.get("bufferSize"):
+        out.append("    buffer:\n      type: disk\n      max_size: %d\n      when_full: %s\n" % (d["bufferSize"] * MIB, when_full))
+    else:
+        out.append("    buffer:\n      type: memory\n      max_events: 500\n      when_full: %s\n" % when_full)
+    return "".join(out), []

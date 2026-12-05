@@ -75,8 +75,9 @@ def render(ctx):
 
     out = ["# Written by the Vector add-on's render script from its settings.\n", "data_dir: %s\n" % DATA_DIR]
     if secrets:
-        # Each credential is a file named for its binding; Vector reads the ones the sinks name when it loads.
-        out.append("secret:\n  andaru:\n    type: directory\n    path: %s\n    remove_trailing_whitespace: true\n" % SECRETS_DIR)
+        # Each credential is a file named for its binding; Vector reads the ones the sinks name when it loads. Andaru
+        # writes the value as stored, so it is read as it is: trailing whitespace may be part of a password.
+        out.append("secret:\n  andaru:\n    type: directory\n    path: %s\n" % SECRETS_DIR)
 
     # Without a checkpoint (the first start) Vector starts at the journal's end, as the syslog forwarding does; after
     # that it resumes from its checkpoint. It reads the current boot only: Vector 0.63 refuses more with the image's
@@ -156,7 +157,11 @@ def is_url(v):
     for scheme in ["http://", "https://"]:
         if v.startswith(scheme):
             authority = v[len(scheme):].split("/")[0].split("?")[0].split("#")[0]
-            return authority != "" and "@" not in authority and not bad_char(v)
+            if authority.startswith("["):
+                host = authority[:authority.find("]") + 1]
+            else:
+                host = authority.split(":")[0]
+            return host not in ["", "[]"] and "@" not in authority and not bad_char(v)
     return False
 
 def destination(settings, d, p, files, when_full):
@@ -222,7 +227,8 @@ def destination(settings, d, p, files, when_full):
         out.append("    protocol:\n      type: http\n      uri: %s\n      encoding:\n        codec: otlp\n" % s(address))
         indent = "      "
     elif kind == "vector":
-        out.append("    address: %s\n" % s(address))
+        # Vector 0.63 reads a bare host:port as https: a plain one names its scheme.
+        out.append("    address: %s\n" % s(address if tls else "http://" + address))
     elif kind == "elasticsearch":
         out.append("    endpoints: [%s]\n    api_version: auto\n" % s(address))
     elif kind == "loki":

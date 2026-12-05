@@ -76,7 +76,10 @@ def test_otlp_transform_only_with_an_otlp_destination():
 
 def test_vector_tls_on_and_off():
     has(sink(base(type = ["vector"], address = "a.example.com:6000", tls = True)), "    tls:\n      enabled: true\n")
-    lacks(sink(base(type = ["vector"], address = "a.example.com:6000", tls = False)), "tls:")
+    plain = sink(base(type = ["vector"], address = "a.example.com:6000", tls = False))
+    lacks(plain, "tls:")
+    has(plain, '    address: "http://a.example.com:6000"\n')
+    has(sink(base(type = ["vector"], address = "a.example.com:6000", tls = True)), '    address: "a.example.com:6000"\n')
 
     # Without tls in its settings, a Vector destination uses TLS, as the manifest's default does.
     has(sink(base(type = ["vector"], address = "a.example.com:6000")), "enabled: true")
@@ -101,7 +104,11 @@ def test_auth_basic_and_bearer():
     has(bearer, '    auth:\n      strategy: bearer\n      token: "SECRET[andaru.andaru-addon-vector-credential1.secret]"\n')
     otlp = sink(base(type = ["otlp"], address = "https://o.example.com/v1/logs", authentication = ["bearer"], credential = ["credential1"]))
     has(otlp, '      auth:\n        strategy: bearer\n')
-    has(files_of(base(authentication = ["bearer"], credential = ["credential1"]))["vector.yaml"], "secret:\n  andaru:\n    type: directory\n    path: /run/andaru/secrets\n")
+    cfg = files_of(base(authentication = ["bearer"], credential = ["credential1"]))["vector.yaml"]
+    has(cfg, "secret:\n  andaru:\n    type: directory\n    path: /run/andaru/secrets\nsources:")
+
+    # Andaru writes a secret as stored: Vector reads it unchanged, trailing whitespace included.
+    lacks(cfg, "remove_trailing_whitespace")
 
 def test_no_auth_no_secret_backend():
     cfg = files_of(base())["vector.yaml"]
@@ -175,11 +182,12 @@ def test_refuses_bad_addresses():
     for kind in ["loki", "elasticsearch", "http", "otlp"]:
         for address in ["loki.example.com:3100", "ftp://x.example.com", "https://", "https:///path", "https://x.example.com/{{ host }}",
                         "https://x.example.com/a b", 'https://x.example.com/"', "https://x.example.com/a\\b", "https://x.example.com/\u2028",
-                        "https://h\u00e9.example.com", "https://user@loki.example.com", "https://u:p@loki.example.com/x", "https://@x.example.com"]:
+                        "https://h\u00e9.example.com", "https://user@loki.example.com", "https://u:p@loki.example.com/x", "https://@x.example.com",
+                        "https://:443", "http://:8080/x", "https://[]:443", "https://[::1", "https://?a=b"]:
             refused(base(type = [kind], address = address), "/destinations/0/address", "addressUrl", address = address)
 
 def test_accepts_good_addresses():
-    for kind, address in [("vector", "192.0.2.1:6000"), ("vector", "[2001:db8::1]:6000"), ("http", "http://[2001:db8::1]:8080/x?a=b"), ("loki", "https://loki.example.com/a@b?c=@#@"), ("http", "https://h.example.com?u=a@b")]:
+    for kind, address in [("vector", "192.0.2.1:6000"), ("vector", "[2001:db8::1]:6000"), ("http", "http://[2001:db8::1]:8080/x?a=b"), ("loki", "https://loki.example.com/a@b?c=@#@"), ("http", "https://h.example.com?u=a@b"), ("otlp", "https://[::1]:4318/v1/logs"), ("http", "http://h.example.com:8080")]:
         files_of(base(type = [kind], address = address))
 
 def test_refuses_ca_without_tls_or_pem():

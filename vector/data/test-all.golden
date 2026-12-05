@@ -14,7 +14,6 @@ secret:
   andaru:
     type: directory
     path: /run/andaru/secrets
-    remove_trailing_whitespace: true
 sources:
   journal:
     type: journald
@@ -129,7 +128,7 @@ sinks:
   to_relay:
     type: vector
     inputs: [andaru_logs]
-    address: "[2001:db8::1]:6000"
+    address: "http://[2001:db8::1]:6000"
     buffer:
       type: memory
       max_events: 500

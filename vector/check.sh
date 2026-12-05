@@ -90,13 +90,21 @@ printf '%s\n' 'data_dir: /tmp' 'sources:' \
 	'  out: {type: file, inputs: [in], path: /out/out.log, encoding: {codec: text}}' >"$dir/receiver/receiver.yaml"
 command=$(jq -r '.runtime.command | @sh' manifest.json)
 
-# append NAME BOOT SECOND: adds the firewall entry "andaru NAME" of boot BOOT (one hex digit), SECOND seconds into 2100.
+# append NAME BOOT: adds the firewall entry "andaru NAME" of boot BOOT (one hex digit) to the journal, and keeps its
+# sequence number in seq_NAME.
+entries=0
 append() {
+	entries=$((entries + 1))
+	eval "seq_$1=$entries"
 	printf '__REALTIME_TIMESTAMP=%d000000\n__MONOTONIC_TIMESTAMP=%d000000\n_BOOT_ID=%s\n_TRANSPORT=kernel\nMESSAGE=andaru %s\n\n' \
-		$((4102444800 + $3)) "$3" "$(printf "%032d" 0 | tr 0 "$2")" "$1" |
+		$((4102444800 + entries)) "$entries" "$(printf "%032d" 0 | tr 0 "$2")" "$1" |
 		"$JOURNAL_REMOTE" -o "$dir/journal/$machine/system.journal" - >/dev/null
 	chmod -R a+rwX "$dir"
 }
+# nudge: adds an entry, whose write wakes the disk buffer's reader. Vector 0.63 can wake it before a write lands, and
+# the record then waits for the next write (vectordotdev/vector#22946, fixed by vectordotdev/vector#27407): each wait
+# for an entry to leave the buffer adds one while it waits. Nudges are left out of the comparison at the end.
+nudge() { append nudge b; }
 # wait_for WHAT COMMAND...: runs COMMAND until it succeeds; if it never does, the check fails.
 wait_for() {
 	what=$1
@@ -125,36 +133,39 @@ receiver() {
 		-v "$dir/out:/out:z" "$image" --config-yaml /receiver/receiver.yaml >/dev/null
 }
 stop() { podman rm -f -t 2 "$1-$$" >/dev/null; }
-received() { grep -qx "andaru $1" "$dir/out/out.log"; }
-# checkpointed N: the checkpoint is the journal's Nth entry.
-checkpointed() { grep -q ";i=$1;" "$dir/data/journal/checkpoint.txt"; }
+received() { grep -qx "andaru $1" "$dir/out/out.log" || { nudge && false; }; }
+# checkpointed NAME: the checkpoint is at entry NAME or after it.
+checkpointed() {
+	i=$(sed -n 's/.*;i=\([0-9a-f]*\);.*/\1/p' "$dir/data/journal/checkpoint.txt")
+	[ -n "$i" ] && [ $((0x$i)) -ge "$(eval echo "\$seq_$1")" ]
+}
 # sending: an entry has reached the destination's sink, through its disk buffer, since the shipper started.
 sending() {
 	podman exec "shipper-$$" bash -c \
 		'exec 3<>/dev/tcp/127.0.0.1/9598; printf "GET /metrics HTTP/1.0\r\n\r\n" >&3; cat <&3' |
-		grep -q 'component_received_events_total{.*component_id="to_plain".*} [1-9]'
+		grep -q 'component_received_events_total{.*component_id="to_plain".*} [1-9]' || { nudge && false; }
 }
 trap 'podman rm -f -t 0 shipper-$$ receiver-$$ >/dev/null 2>&1; podman rm -f -t 0 net-$$ >/dev/null 2>&1; rm -rf "$work"' EXIT
 podman run -d --name "net-$$" --entrypoint sleep "$image" infinity >/dev/null
 
 # A1 is read while the destination is down, and the box reboots before it is sent: the checkpoint is past it, and
 # only the disk buffer holds it.
-append A1 a 1
+append A1 a
 shipper
 wait_for "A1 sending" sending
-wait_for "A1 checkpointed" checkpointed 1
+wait_for "A1 checkpointed" checkpointed A1
 stop shipper
 # A2 is written while Vector is stopped.
-append A2 a 2
+append A2 a
 receiver
 shipper
 wait_for "A2 sent" received A2
-wait_for "A2 checkpointed" checkpointed 2
+wait_for "A2 checkpointed" checkpointed A2
 stop shipper
-append B1 b 3
+append B1 b
 shipper
 wait_for "B1 sent" received B1
-if [ "$(cat "$dir/out/out.log")" != "$(printf 'andaru %s\n' A1 A2 B1)" ]; then
+if [ "$(grep -vx 'andaru nudge' "$dir/out/out.log")" != "$(printf 'andaru %s\n' A1 A2 B1)" ]; then
 	echo "restart check: want A1, A2 and B1 sent once each, got:" >&2
 	cat "$dir/out/out.log" >&2
 	status=1

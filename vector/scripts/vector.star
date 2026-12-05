@@ -66,8 +66,10 @@ def render(ctx):
     # With acknowledgements, the journal's checkpoint moves only past entries every destination has taken: sent, or
     # written to its disk buffer, which a reboot keeps. Without them it moves as entries are read, and a reboot loses
     # those still in a memory buffer. But a destination that is down holds its memory buffer's entries, and with them
-    # the checkpoint, while the journal is still read for the others; so with several destinations, a memory buffer
-    # leaves them off.
+    # the checkpoint, while the journal is still read for the others: after a restart, all of it would be sent to them
+    # again, and the entries waiting for acknowledgement would pile up meanwhile. So with several destinations and a
+    # memory buffer, acknowledgements stay off. Sinks in custom.yaml are the administrator's: one with a memory buffer
+    # can hold the checkpoint in the same way.
     acks = len(destinations) == 1 or all([d.get("bufferSize") for d in destinations])
     for i, d in enumerate(destinations):
         sink, errs = destination(settings, d, "/destinations/%d" % i, files, when_full, acks)
@@ -88,8 +90,9 @@ def render(ctx):
     # Without a checkpoint (the first start) Vector starts at the journal's end, as the syslog forwarding does; after
     # that it resumes from its checkpoint, in an earlier boot too, so entries a reboot cut off are sent after it.
     # Vector 0.63 refuses current_boot_only: false with the image's journalctl (systemd 257), whose --follow reads the
-    # current boot only unless --merge is given (systemd#27696); --merge also reads journals of other machine IDs, which
-    # an Andaru box does not keep. With systemd 258 or later in the image, current_boot_only: false replaces it.
+    # current boot only unless --merge is given (systemd#27696); --merge also reads the journals of other machine IDs
+    # an old installation may have left, but only from the checkpoint, or the first start, on. With systemd 258 or later
+    # in the image, current_boot_only: false replaces it.
     out.append("sources:\n  journal:\n    type: journald\n    since_now: true\n    extra_args: [--merge]\n")
     out.append("  vector_metrics:\n    type: internal_metrics\n")
     out.append("transforms:\n  andaru_logs:\n    type: remap\n    inputs: [journal]\n    source: |\n")

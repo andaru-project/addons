@@ -133,8 +133,8 @@ def test_several_destinations_drop_when_full():
 def test_acknowledgements_when_no_memory_buffer_is_shared():
     acks = "    acknowledgements:\n      enabled: true\n"
     has(sink(base()), acks)
-    has(sink(base(bufferSize = 512)), acks)
     ctx = base(bufferSize = 512)
+    has(sink(ctx), acks)
     ctx["settings"]["destinations"].append({"name": "other", "type": ["http"], "address": "https://o.example.com", "bufferSize": 512})
     cfg = files_of(ctx)["vector.yaml"]
     if cfg.count(acks) != 2:

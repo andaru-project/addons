@@ -226,15 +226,15 @@ def sink_name(**destination):
     return s[2:s.index(":")]
 
 def test_sink_follows_the_recipient():
-    """A destination's sink, and so its disk buffer, changes with its recipient, never with how its scheme and host
-    are written."""
+    """A destination's sink, and so its disk buffer, changes with its recipient, not with its host's case, a default
+    port or an empty path."""
     first = sink_name(address = "https://logs.example.com/in")
     if not first.startswith("to_dest_") or len(first) != len("to_dest_") + 16:
         fail("sink %r is not to_dest_ and 16 hex digits" % first)
     for same in ["https://LOGS.Example.com/in", "https://logs.example.com:443/in"]:
         if sink_name(address = same) != first:
             fail("%s changed the sink" % same)
-    if sink_name(address = "http://h.example.com:80/") != sink_name(address = "http://h.example.com/"):
+    if sink_name(address = "http://h.example.com:80") != sink_name(address = "http://h.example.com/"):
         fail("http's default port changed the sink")
 
     # Starlark's hash, Java's String.hashCode, gives these two paths the same value.

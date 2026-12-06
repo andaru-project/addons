@@ -182,9 +182,9 @@ def is_url(v):
 
 def sink_id(name, kind, address, tls):
     """sink_id is the destination's sink, and so its disk buffer's directory, buffer/v2/<id> in DATA_DIR: its name and
-    a hash of its recipient, the type, TLS and address with the host in lowercase and no default port. A changed
-    recipient starts a new, empty buffer instead of sending the logs queued for the old one; the manifest's command
-    deletes, when Vector starts, the buffers that neither vector.yaml nor custom.yaml names."""
+    a hash of its recipient, the type, TLS and address with the host in lowercase, no default port and / for no path. A
+    changed recipient starts a new, empty buffer instead of sending the logs queued for the old one; the manifest's
+    command deletes, when Vector starts, the buffers whose ID neither vector.yaml nor custom.yaml mentions as a word."""
     if kind == "vector":
         recipient = address.lower()
     else:
@@ -192,7 +192,7 @@ def sink_id(name, kind, address, tls):
         scheme, _, rest = address.partition("://")
         authority = url_authority(rest)
         host = authority.lower().removesuffix({"http": ":80", "https": ":443"}[scheme])
-        recipient = scheme + "://" + host + rest[len(authority):]
+        recipient = scheme + "://" + host + (rest[len(authority):] or "/")
     return "to_%s_%s" % (name, fnv1a64("%s %s %s" % (kind, tls, recipient)))
 
 def fnv1a64(v):

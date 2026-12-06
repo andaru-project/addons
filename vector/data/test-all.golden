@@ -64,7 +64,7 @@ sinks:
       type: disk
       max_size: 536870912
       when_full: drop_newest
-  to_loki_2dd5a0800306540d:
+  to_loki_e853db8523c0f5c6:
     type: loki
     inputs: [andaru_logs]
     endpoint: "https://loki.example.com:3100"
@@ -81,7 +81,7 @@ sinks:
       type: memory
       max_events: 500
       when_full: drop_newest
-  to_search_330a7dbb10c682cb:
+  to_search_815688dd8150696c:
     type: elasticsearch
     inputs: [andaru_logs]
     endpoints: ["https://192.0.2.10:9200"]

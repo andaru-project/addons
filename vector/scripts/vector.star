@@ -163,18 +163,49 @@ def host_port(v):
         return host.endswith("]") and len(host) > 2
     return ":" not in host and "[" not in host and "]" not in host
 
+def url_authority(rest):
+    """url_authority is the host and port that start rest, a URL after its scheme."""
+    return rest.split("/")[0].split("?")[0].split("#")[0]
+
 def is_url(v):
     """is_url reports whether v is an http or https URL with a host and no user in it: credentials belong in the
     secret store, not in plain settings."""
     for scheme in ["http://", "https://"]:
         if v.startswith(scheme):
-            authority = v[len(scheme):].split("/")[0].split("?")[0].split("#")[0]
+            authority = url_authority(v[len(scheme):])
             if authority.startswith("["):
                 host = authority[:authority.find("]") + 1]
             else:
                 host = authority.split(":")[0]
             return host not in ["", "[]"] and "@" not in authority and not bad_char(v)
     return False
+
+def sink_id(name, kind, address, tls):
+    """sink_id is the destination's sink, and so its disk buffer's directory, buffer/v2/<id> in DATA_DIR: its name and
+    a hash of its recipient, the type, TLS and address with the host in lowercase, no default port and / for no path. A
+    changed recipient starts a new, empty buffer instead of sending the logs queued for the old one; the manifest's
+    command deletes, when Vector starts, the buffers whose ID neither vector.yaml nor custom.yaml mentions as a word."""
+    if kind == "vector":
+        recipient = address.lower()
+    else:
+        # is_url accepted the address, so its scheme is http:// or https:// in lowercase.
+        scheme, _, rest = address.partition("://")
+        authority = url_authority(rest)
+        host = authority.lower().removesuffix({"http": ":80", "https": ":443"}[scheme])
+        path = rest[len(authority):]
+        if not path.startswith("/"):
+            path = "/" + path  # no path before a query or fragment is /, as RFC 3986 section 6.2.3 normalizes
+        recipient = scheme + "://" + host + path
+    return "to_%s_%s" % (name, fnv1a64("%s %s %s" % (kind, tls, recipient)))
+
+def fnv1a64(v):
+    """fnv1a64 is the 64-bit FNV-1a hash of v's bytes in 16 hex digits: unlike Starlark's hash, a 32-bit polynomial,
+    similar addresses do not collide."""
+    h = 0xcbf29ce484222325
+    for c in v.elems():
+        h = ((h ^ ord(c)) * 0x100000001b3) & 0xffffffffffffffff
+    x = "%x" % h
+    return "0" * (16 - len(x)) + x
 
 def destination(placed, d, p, when_full):
     """destination is the sink of destination d, at settings path p, and its errors. placed holds the CA files and
@@ -214,6 +245,10 @@ def destination(placed, d, p, when_full):
         credential = (d.get("credential") or {}).get("secret", "")
         if kind == "vector":
             bad("/authentication", "authNotSupported")
+        elif not tls:
+            # Basic and bearer credentials are sent as they are: only TLS keeps them, and the logs, off the wire
+            # (RFC 7617 section 4, RFC 6750 section 5.3).
+            bad("/authentication", "authNeedsTls")
         elif auth == "bearer" and kind == "elasticsearch":
             bad("/authentication", "bearerNotSupported")
         elif not credential:
@@ -231,7 +266,7 @@ def destination(placed, d, p, when_full):
     if errors:
         return None, errors
 
-    out = ["  to_%s:\n" % name, "    type: %s\n" % ("opentelemetry" if kind == "otlp" else kind)]
+    out = ["  %s:\n" % sink_id(name, kind, address, tls), "    type: %s\n" % ("opentelemetry" if kind == "otlp" else kind)]
     out.append("    inputs: [%s]\n" % ("andaru_otlp" if kind == "otlp" else "andaru_logs"))
 
     # The OpenTelemetry sink takes its address, authentication and TLS under protocol.

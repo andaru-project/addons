@@ -1,5 +1,5 @@
 {
- "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.2"},
+ "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.3"},
  "certificates": [
   {"id": "ca_6c1f5d0e-2b3a-4c5d-8e9f-0a1b2c3d4e5f",
    "files": {"cert-ca_6c1f5d0e-2b3a-4c5d-8e9f-0a1b2c3d4e5f.crt": "/run/andaru/certs/cert-ca_6c1f5d0e-2b3a-4c5d-8e9f-0a1b2c3d4e5f.crt"}}
@@ -18,7 +18,7 @@
     "ca": "ca_6c1f5d0e-2b3a-4c5d-8e9f-0a1b2c3d4e5f", "bufferSize": 512},
    {"name": "loki", "type": ["loki"], "address": "https://loki.example.com:3100", "authentication": ["basic"],
     "user": "andaru", "credential": {"secret": "credential_0123456789ab"}},
-   {"name": "search", "type": ["elasticsearch"], "address": "http://192.0.2.10:9200", "authentication": ["basic"],
+   {"name": "search", "type": ["elasticsearch"], "address": "https://192.0.2.10:9200", "authentication": ["basic"],
     "user": "elastic", "credential": {"secret": "credential_123456789abc"}, "bufferSize": 1024},
    {"name": "hook", "type": ["http"], "address": "https://hooks.example.com/logs", "authentication": ["bearer"],
     "credential": {"secret": "credential_23456789abcd"}},

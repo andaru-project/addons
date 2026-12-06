@@ -332,7 +332,7 @@
     "command": [
       "/bin/sh",
       "-c",
-      "for d in /var/lib/vector/buffer/v2/to_*_????????; do case ${d##*_} in *[!0-9a-f]*) continue ;; esac; grep -qxF \"  ${d##*/}:\" /run/andaru/settings/vector.yaml || rm -rf -- \"$d\"; done; exec \"$0\" \"$@\"",
+      "for d in /var/lib/vector/buffer/v2/*; do [ -d \"$d\" ] || continue; grep -qswF -- \"${d##*/}\" /run/andaru/settings/vector.yaml /run/andaru/settings/custom.yaml; [ $? = 1 ] && rm -rf -- \"$d\"; done; exec \"$0\" \"$@\"",
       "/usr/bin/vector",
       "--config-yaml",
       "/run/andaru/settings/vector.yaml",

@@ -53,7 +53,7 @@ sinks:
     type: prometheus_exporter
     inputs: [vector_metrics]
     address: 127.0.0.1:9598
-  to_aggregator_c59e3701:
+  to_aggregator_150f098dd4a7539e:
     type: vector
     inputs: [andaru_logs]
     address: "logs.example.com:6000"
@@ -64,7 +64,7 @@ sinks:
       type: disk
       max_size: 536870912
       when_full: drop_newest
-  to_loki_07394f66:
+  to_loki_2dd5a0800306540d:
     type: loki
     inputs: [andaru_logs]
     endpoint: "https://loki.example.com:3100"
@@ -81,7 +81,7 @@ sinks:
       type: memory
       max_events: 500
       when_full: drop_newest
-  to_search_840739d8:
+  to_search_330a7dbb10c682cb:
     type: elasticsearch
     inputs: [andaru_logs]
     endpoints: ["https://192.0.2.10:9200"]
@@ -94,7 +94,7 @@ sinks:
       type: disk
       max_size: 1073741824
       when_full: drop_newest
-  to_hook_fc55aea8:
+  to_hook_f176d67a4ce02621:
     type: http
     inputs: [andaru_logs]
     uri: "https://hooks.example.com/logs"
@@ -107,7 +107,7 @@ sinks:
       type: memory
       max_events: 500
       when_full: drop_newest
-  to_collector_4f09d94f:
+  to_collector_9ede4d0c5236d680:
     type: opentelemetry
     inputs: [andaru_otlp]
     protocol:
@@ -122,7 +122,7 @@ sinks:
       type: memory
       max_events: 500
       when_full: drop_newest
-  to_relay_17bd9f88:
+  to_relay_e1d4999d1219998d:
     type: vector
     inputs: [andaru_logs]
     address: "http://[2001:db8::1]:6000"

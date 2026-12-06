@@ -23,7 +23,7 @@
   "properties.destinations.description": "Where the logs go. Each destination gets every selected log.",
   "properties.destinations.items.address.description": "Host and port for Vector, such as logs.example.com:6000. A URL for the others, such as https://loki.example.com:3100; an OpenTelemetry URL ends in /v1/logs.",
   "properties.destinations.items.address.title": "Address",
-  "properties.destinations.items.authentication.description": "Vector destinations take none; Elasticsearch and OpenSearch take basic only.",
+  "properties.destinations.items.authentication.description": "Needs TLS: an https:// address. Vector destinations take none; Elasticsearch and OpenSearch take basic only.",
   "properties.destinations.items.authentication.options.basic.title": "User and password",
   "properties.destinations.items.authentication.options.bearer.title": "Bearer token",
   "properties.destinations.items.authentication.title": "Authentication",

@@ -2,13 +2,14 @@
 
 Vector 0.63.0 (`docker.io/timberio/vector`, tag `0.63.0-debian`).
 
-- Basic or bearer authentication needs TLS: a destination with an `http://` address, or a Vector destination with TLS
-  off, is refused when it sets authentication, as the credential and the logs would cross the network in cleartext.
-  Plain HTTP without authentication still works.
-- A destination's disk buffer belongs to its recipient: changing the type, address or TLS of a destination starts a
-  new, empty buffer, and the logs queued for the old recipient are dropped instead of being sent to the new one. When
-  Vector starts, it deletes the disk buffers of recipients no destination sends to any more, so a changed, renamed or
-  removed destination's buffer no longer stays on disk. Each disk buffer starts empty once after the update.
+- Basic or bearer authentication needs TLS: a destination with an `http://` address is refused when it sets
+  authentication, as the credential and the logs would cross the network in cleartext. Plain HTTP without
+  authentication still works.
+- A destination's disk buffer belongs to its name and recipient: changing a destination's name, type, address or TLS
+  starts a new, empty buffer, and the logs queued for the old one are dropped instead of being sent to the new
+  recipient. When Vector starts, it deletes each disk buffer that no sink, generated or custom, names any more, so a
+  changed or removed destination's buffer no longer stays on disk. Each disk buffer starts empty once after the
+  update, and the buffers of earlier versions are deleted.
 
 # 0.1.2
 

@@ -229,13 +229,22 @@ def test_sink_follows_the_recipient():
     """A destination's sink, and so its disk buffer, changes with its recipient, never with how its scheme and host
     are written."""
     first = sink_name(address = "https://logs.example.com/in")
-    if not first.startswith("to_dest_") or len(first) != len("to_dest_") + 8:
-        fail("sink %r is not to_dest_ and 8 hex digits" % first)
-    if sink_name(address = "https://LOGS.Example.com/in") != first:
-        fail("a host's case changed the sink")
+    if not first.startswith("to_dest_") or len(first) != len("to_dest_") + 16:
+        fail("sink %r is not to_dest_ and 16 hex digits" % first)
+    for same in ["https://LOGS.Example.com/in", "https://logs.example.com:443/in"]:
+        if sink_name(address = same) != first:
+            fail("%s changed the sink" % same)
+    if sink_name(address = "http://h.example.com:80/") != sink_name(address = "http://h.example.com/"):
+        fail("http's default port changed the sink")
+
+    # Starlark's hash, Java's String.hashCode, gives these two paths the same value.
+    if sink_name(address = "https://logs.example.com/Aa") == sink_name(address = "https://logs.example.com/BB"):
+        fail("two paths share a sink")
     for d in [{"address": "https://logs.example.com/other"}, {"address": "https://logs.example.com:8443/in"}, {"address": "http://logs.example.com/in"}, {"type": ["loki"]}]:
         if sink_name(**d) == first:
             fail("%r kept the sink %s" % (d, first))
+    if sink_name(address = "https://h.example.com?q=A") == sink_name(address = "https://h.example.com?q=a"):
+        fail("a query's case is the recipient's, yet kept the sink")
     if sink_name(address = "https://logs.example.com/IN") == first:
         fail("a path's case is the recipient's, yet kept the sink")
     vector = sink_name(type = ["vector"], address = "v.example.com:6000")

@@ -128,17 +128,19 @@ podman run -d --name "net-$$" --entrypoint sleep "$image" infinity >/dev/null
 podman run -d --name "receiver-$$" --network "container:net-$$" -v "$dir/receiver:/receiver:ro,z" -v "$dir/out:/out:z" \
 	"$image" --config-yaml /receiver/receiver.yaml >/dev/null
 
-# The command deletes a buffer directory of the render's form that no sink names, and keeps the live sink's and any
-# other directory.
+# The command deletes, when Vector starts, each buffer directory that neither vector.yaml nor custom.yaml names: a
+# changed recipient's (to_old_...) and a sink named before its recipient was in its name (to_plain). It keeps the live
+# sink's and a custom sink's buffer, whatever its name.
 live=$(sed -n 's/^  \(to_plain_[0-9a-f]*\):$/\1/p' "$dir/settings/vector.yaml")
-mkdir -p "$dir/data/buffer/v2/to_old_0123abcd" "$dir/data/buffer/v2/to_custom" "$dir/data/buffer/v2/$live"
+printf '%s\n' 'sinks:' '  to_custom_0123abcd: {type: blackhole, inputs: [andaru_logs]}' >"$dir/settings/custom.yaml"
+v2="$dir/data/buffer/v2"
+mkdir -p "$v2/to_old_0123abcdef012345" "$v2/to_plain" "$v2/to_custom_0123abcd" "$v2/$live"
 append A1 a 1
 shipper
 wait_for "A1 sent" received A1
-if [ -e "$dir/data/buffer/v2/to_old_0123abcd" ] || [ ! -d "$dir/data/buffer/v2/to_custom" ] || [ -z "$live" ] ||
-	[ ! -d "$dir/data/buffer/v2/$live" ]; then
-	echo "restart check: want to_old_0123abcd deleted, and to_custom and the live sink's ($live) kept, got:" >&2
-	ls "$dir/data/buffer/v2" >&2
+if [ -z "$live" ] || [ "$(ls "$v2" | sort)" != "$(printf '%s\n' "$live" to_custom_0123abcd | sort)" ]; then
+	echo "restart check: want only the buffers of $live and to_custom_0123abcd kept, got:" >&2
+	ls "$v2" >&2
 	status=1
 fi
 wait_for "A1 checkpointed" checkpointed 1

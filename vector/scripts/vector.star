@@ -163,12 +163,16 @@ def host_port(v):
         return host.endswith("]") and len(host) > 2
     return ":" not in host and "[" not in host and "]" not in host
 
+def url_authority(rest):
+    """url_authority is the host and port that start rest, a URL after its scheme."""
+    return rest.split("/")[0].split("?")[0].split("#")[0]
+
 def is_url(v):
     """is_url reports whether v is an http or https URL with a host and no user in it: credentials belong in the
     secret store, not in plain settings."""
     for scheme in ["http://", "https://"]:
         if v.startswith(scheme):
-            authority = v[len(scheme):].split("/")[0].split("?")[0].split("#")[0]
+            authority = url_authority(v[len(scheme):])
             if authority.startswith("["):
                 host = authority[:authority.find("]") + 1]
             else:
@@ -178,19 +182,27 @@ def is_url(v):
 
 def sink_id(name, kind, address, tls):
     """sink_id is the destination's sink, and so its disk buffer's directory, buffer/v2/<id> in DATA_DIR: its name and
-    an 8-hex-digit hash of its recipient, the type, TLS and address with the scheme and host in lowercase. A changed
+    a hash of its recipient, the type, TLS and address with the host in lowercase and no default port. A changed
     recipient starts a new, empty buffer instead of sending the logs queued for the old one; the manifest's command
-    deletes the buffers of this form no sink in vector.yaml names when Vector starts, so a custom sink must not take
-    it."""
+    deletes, when Vector starts, the buffers that neither vector.yaml nor custom.yaml names."""
     if kind == "vector":
         recipient = address.lower()
     else:
+        # is_url accepted the address, so its scheme is http:// or https:// in lowercase.
         scheme, _, rest = address.partition("://")
-        authority = rest.split("/")[0].split("?")[0].split("#")[0]
-        recipient = scheme + "://" + authority.lower() + rest[len(authority):]
-    # hash is Java's String.hashCode, the same in every Starlark: 32 bits tell one row's recipients apart.
-    h = "%x" % (hash("%s %s %s" % (kind, tls, recipient)) & 0xffffffff)
-    return "to_%s_%s" % (name, "0" * (8 - len(h)) + h)
+        authority = url_authority(rest)
+        host = authority.lower().removesuffix({"http": ":80", "https": ":443"}[scheme])
+        recipient = scheme + "://" + host + rest[len(authority):]
+    return "to_%s_%s" % (name, fnv1a64("%s %s %s" % (kind, tls, recipient)))
+
+def fnv1a64(v):
+    """fnv1a64 is the 64-bit FNV-1a hash of v's bytes in 16 hex digits: unlike Starlark's hash, a 32-bit polynomial,
+    similar addresses do not collide."""
+    h = 0xcbf29ce484222325
+    for c in v.elems():
+        h = ((h ^ ord(c)) * 0x100000001b3) & 0xffffffffffffffff
+    x = "%x" % h
+    return "0" * (16 - len(x)) + x
 
 def destination(placed, d, p, when_full):
     """destination is the sink of destination d, at settings path p, and its errors. placed holds the CA files and

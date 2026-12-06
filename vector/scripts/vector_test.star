@@ -31,7 +31,7 @@ def base(**destination):
     d = {"name": "dest", "type": ["http"], "address": "https://logs.example.com/in"}
     d.update(destination)
     return {
-        "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.2"},
+        "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.3"},
         "certificates": [{"id": CA, "files": {"cert-%s.crt" % CA: CA_FILE}}],
         "secrets": [{"secret": TOKEN["secret"], "file": "/run/andaru/secrets/andaru-addon-vector-item-%s.secret" % TOKEN["secret"]}],
         "settings": {"sources": ["dns"], "destinations": [d]},
@@ -46,7 +46,7 @@ def files_of(ctx):
 def sink(ctx):
     """sink is the rendered sink of the destination named dest."""
     cfg = files_of(ctx)["vector.yaml"]
-    start = cfg.index("  to_dest:\n")
+    start = cfg.index("  to_dest_")
     return cfg[start:]
 
 def refused(ctx, path, key, **args):
@@ -211,6 +211,38 @@ def test_refuses_bad_authentication():
     refused(base(authentication = ["bearer"], credential = {"secret": "credential_ba9876543210"}), "/destinations/0/credential", "credentialUnset")
     refused(base(authentication = ["basic"], credential = TOKEN), "/destinations/0/user", "userRequired")
     refused(base(authentication = ["basic"], user = "", credential = TOKEN), "/destinations/0/user", "userRequired")
+
+def test_refuses_authentication_without_tls():
+    for kind, address in [("http", "http://h.example.com/x"), ("loki", "http://loki.example.com"), ("otlp", "http://o.example.com/v1/logs")]:
+        refused(base(type = [kind], address = address, authentication = ["bearer"], credential = TOKEN), "/destinations/0/authentication", "authNeedsTls")
+    refused(base(type = ["elasticsearch"], address = "http://es.example.com:9200", authentication = ["basic"], user = "u", credential = TOKEN), "/destinations/0/authentication", "authNeedsTls")
+
+    # Without authentication, plain HTTP stays possible.
+    has(sink(base(address = "http://h.example.com/x")), 'uri: "http://h.example.com/x"')
+
+def sink_name(**destination):
+    """sink_name is the sink ID render writes for the destination named dest."""
+    s = sink(base(**destination))
+    return s[2:s.index(":")]
+
+def test_sink_follows_the_recipient():
+    """A destination's sink, and so its disk buffer, changes with its recipient, never with how its scheme and host
+    are written."""
+    first = sink_name(address = "https://logs.example.com/in")
+    if not first.startswith("to_dest_") or len(first) != len("to_dest_") + 8:
+        fail("sink %r is not to_dest_ and 8 hex digits" % first)
+    if sink_name(address = "https://LOGS.Example.com/in") != first:
+        fail("a host's case changed the sink")
+    for d in [{"address": "https://logs.example.com/other"}, {"address": "https://logs.example.com:8443/in"}, {"address": "http://logs.example.com/in"}, {"type": ["loki"]}]:
+        if sink_name(**d) == first:
+            fail("%r kept the sink %s" % (d, first))
+    if sink_name(address = "https://logs.example.com/IN") == first:
+        fail("a path's case is the recipient's, yet kept the sink")
+    vector = sink_name(type = ["vector"], address = "v.example.com:6000")
+    if sink_name(type = ["vector"], address = "v.example.com:6000", tls = False) == vector:
+        fail("turning TLS off kept the sink")
+    if sink_name(type = ["vector"], address = "V.example.com:6000") != vector:
+        fail("a host's case changed the sink")
 
 def test_errors_of_every_destination():
     ctx = base(address = "nope")

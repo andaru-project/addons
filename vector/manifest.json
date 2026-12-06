@@ -12,7 +12,7 @@
   "description": {
     "i18n": "description"
   },
-  "version": "0.1.2",
+  "version": "0.1.3",
   "application": {
     "name": "Vector",
     "version": "0.63.0"
@@ -330,6 +330,9 @@
     "imageTag": "0.63.0-debian",
     "network": "host",
     "command": [
+      "/bin/sh",
+      "-c",
+      "for d in /var/lib/vector/buffer/v2/to_*_????????; do case ${d##*_} in *[!0-9a-f]*) continue ;; esac; grep -qxF \"  ${d##*/}:\" /run/andaru/settings/vector.yaml || rm -rf -- \"$d\"; done; exec \"$0\" \"$@\"",
       "/usr/bin/vector",
       "--config-yaml",
       "/run/andaru/settings/vector.yaml",

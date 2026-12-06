@@ -176,6 +176,22 @@ def is_url(v):
             return host not in ["", "[]"] and "@" not in authority and not bad_char(v)
     return False
 
+def sink_id(name, kind, address, tls):
+    """sink_id is the destination's sink, and so its disk buffer's directory, buffer/v2/<id> in DATA_DIR: its name and
+    an 8-hex-digit hash of its recipient, the type, TLS and address with the scheme and host in lowercase. A changed
+    recipient starts a new, empty buffer instead of sending the logs queued for the old one; the manifest's command
+    deletes the buffers of this form no sink in vector.yaml names when Vector starts, so a custom sink must not take
+    it."""
+    if kind == "vector":
+        recipient = address.lower()
+    else:
+        scheme, _, rest = address.partition("://")
+        authority = rest.split("/")[0].split("?")[0].split("#")[0]
+        recipient = scheme + "://" + authority.lower() + rest[len(authority):]
+    # hash is Java's String.hashCode, the same in every Starlark: 32 bits tell one row's recipients apart.
+    h = "%x" % (hash("%s %s %s" % (kind, tls, recipient)) & 0xffffffff)
+    return "to_%s_%s" % (name, "0" * (8 - len(h)) + h)
+
 def destination(placed, d, p, when_full):
     """destination is the sink of destination d, at settings path p, and its errors. placed holds the CA files and
     secret file names Andaru places. when_full is what its buffer does when it is full."""
@@ -214,6 +230,10 @@ def destination(placed, d, p, when_full):
         credential = (d.get("credential") or {}).get("secret", "")
         if kind == "vector":
             bad("/authentication", "authNotSupported")
+        elif not tls:
+            # Basic and bearer credentials are sent as they are: only TLS keeps them, and the logs, off the wire
+            # (RFC 7617 section 4, RFC 6750 section 5.3).
+            bad("/authentication", "authNeedsTls")
         elif auth == "bearer" and kind == "elasticsearch":
             bad("/authentication", "bearerNotSupported")
         elif not credential:
@@ -231,7 +251,7 @@ def destination(placed, d, p, when_full):
     if errors:
         return None, errors
 
-    out = ["  to_%s:\n" % name, "    type: %s\n" % ("opentelemetry" if kind == "otlp" else kind)]
+    out = ["  %s:\n" % sink_id(name, kind, address, tls), "    type: %s\n" % ("opentelemetry" if kind == "otlp" else kind)]
     out.append("    inputs: [%s]\n" % ("andaru_otlp" if kind == "otlp" else "andaru_logs"))
 
     # The OpenTelemetry sink takes its address, authentication and TLS under protocol.

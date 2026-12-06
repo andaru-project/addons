@@ -8,6 +8,7 @@
 #   - the andaru_logs transform keeps each source's entries and drops the others, and andaru_otlp writes an OTLP log
 #     record: sources.test.yaml's unit tests, on data/test-all.json, which selects every source and has an OTLP
 #     destination;
+#   - the manifest's command deletes the disk buffers no sink names any more, and only those;
 #   - the journald source resumes from its checkpoint across reboots: Vector, started with the manifest's command and
 #     restarted on a journal of two earlier boots, sends each entry once, those written while it was stopped included.
 #
@@ -127,9 +128,19 @@ podman run -d --name "net-$$" --entrypoint sleep "$image" infinity >/dev/null
 podman run -d --name "receiver-$$" --network "container:net-$$" -v "$dir/receiver:/receiver:ro,z" -v "$dir/out:/out:z" \
 	"$image" --config-yaml /receiver/receiver.yaml >/dev/null
 
+# The command deletes a buffer directory of the render's form that no sink names, and keeps the live sink's and any
+# other directory.
+live=$(sed -n 's/^  \(to_plain_[0-9a-f]*\):$/\1/p' "$dir/settings/vector.yaml")
+mkdir -p "$dir/data/buffer/v2/to_old_0123abcd" "$dir/data/buffer/v2/to_custom" "$dir/data/buffer/v2/$live"
 append A1 a 1
 shipper
 wait_for "A1 sent" received A1
+if [ -e "$dir/data/buffer/v2/to_old_0123abcd" ] || [ ! -d "$dir/data/buffer/v2/to_custom" ] || [ -z "$live" ] ||
+	[ ! -d "$dir/data/buffer/v2/$live" ]; then
+	echo "restart check: want to_old_0123abcd deleted, and to_custom and the live sink's ($live) kept, got:" >&2
+	ls "$dir/data/buffer/v2" >&2
+	status=1
+fi
 wait_for "A1 checkpointed" checkpointed 1
 podman rm -f -t 2 "shipper-$$" >/dev/null
 # A2 and B1 are written while Vector is stopped: the end of boot a and the start of boot b.

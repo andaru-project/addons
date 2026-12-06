@@ -4,6 +4,7 @@
   "logs.vector.title": "Vector",
   "messages.addressHostPort": "{address} is not a host and port, such as logs.example.com:6000",
   "messages.addressUrl": "{address} is not an http:// or https:// URL without a user in it; put credentials under Authentication",
+  "messages.authNeedsTls": "authentication needs TLS, which keeps the password or token secret: use https://",
   "messages.authNotSupported": "a Vector destination takes no authentication",
   "messages.bearerNotSupported": "Elasticsearch and OpenSearch take a user and password, not a bearer token",
   "messages.caNeedsTls": "a CA certificate needs TLS: use https:// or turn TLS on",

@@ -192,7 +192,10 @@ def sink_id(name, kind, address, tls):
         scheme, _, rest = address.partition("://")
         authority = url_authority(rest)
         host = authority.lower().removesuffix({"http": ":80", "https": ":443"}[scheme])
-        recipient = scheme + "://" + host + (rest[len(authority):] or "/")
+        path = rest[len(authority):]
+        if not path.startswith("/"):
+            path = "/" + path  # no path before a query or fragment is /, as RFC 3986 section 6.2.3 normalizes
+        recipient = scheme + "://" + host + path
     return "to_%s_%s" % (name, fnv1a64("%s %s %s" % (kind, tls, recipient)))
 
 def fnv1a64(v):

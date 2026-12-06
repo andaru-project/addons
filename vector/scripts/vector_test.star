@@ -236,6 +236,8 @@ def test_sink_follows_the_recipient():
             fail("%s changed the sink" % same)
     if sink_name(address = "http://h.example.com:80") != sink_name(address = "http://h.example.com/"):
         fail("http's default port changed the sink")
+    if sink_name(address = "https://h.example.com?tenant=a") != sink_name(address = "https://h.example.com/?tenant=a"):
+        fail("an empty path before a query changed the sink")
 
     # Starlark's hash, Java's String.hashCode, gives these two paths the same value.
     if sink_name(address = "https://logs.example.com/Aa") == sink_name(address = "https://logs.example.com/BB"):

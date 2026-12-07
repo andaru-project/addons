@@ -31,7 +31,7 @@ def base(**destination):
     d = {"name": "dest", "type": ["http"], "address": "https://logs.example.com/in"}
     d.update(destination)
     return {
-        "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.3"},
+        "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.4"},
         "certificates": [{"id": CA, "files": {"cert-%s.crt" % CA: CA_FILE}}],
         "secrets": [{"secret": TOKEN["secret"], "file": "/run/andaru/secrets/andaru-addon-vector-item-%s.secret" % TOKEN["secret"]}],
         "settings": {"sources": ["dns"], "destinations": [d]},

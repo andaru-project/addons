@@ -1,3 +1,9 @@
+# 0.1.4
+
+Vector 0.63.0 (`docker.io/timberio/vector`, tag `0.63.0-debian`).
+
+- An icon for the add-on list: Vector's mark on a dark rounded tile.
+
 # 0.1.3
 
 Vector 0.63.0 (`docker.io/timberio/vector`, tag `0.63.0-debian`).

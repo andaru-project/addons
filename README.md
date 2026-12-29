@@ -55,6 +55,6 @@ Appliances refuse an index whose signature does not verify, whose serial is lowe
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE), the same as Andaru, except for `vector/icon.svg`: Vector's mark, under MPL-2.0, whose source the file names.
+[AGPL-3.0-or-later](LICENSE), the same as Andaru, except for `vector/icon.svg`, Vector's mark, which is under MPL-2.0; the file names its source.
 
 The software that an add-on installs has its own license. Product names and marks belong to their owners and only identify that software.

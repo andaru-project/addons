@@ -1,5 +1,5 @@
 {
- "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.4"},
+ "addon": {"id": "org.andaru.vector", "slug": "vector", "version": "0.1.5"},
  "certificates": [],
  "ports": [],
  "secrets": [],

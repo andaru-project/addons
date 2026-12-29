@@ -52,3 +52,9 @@ Every push to `main` publishes the catalog in three jobs:
 3. **Deploy:** publishes the signed site to GitHub Pages at <https://addons.andaru.io/>.
 
 Appliances refuse an index whose signature does not verify, whose serial is lower than the one they already hold, or that lists a file whose hash does not match.
+
+## License
+
+[AGPL-3.0-or-later](LICENSE), the same as Andaru, except for `vector/icon.svg`, Vector's mark, which is under MPL-2.0; the file names its source.
+
+The software that an add-on installs has its own license. Product names and marks belong to their owners and only identify that software.

@@ -1,3 +1,9 @@
+# 0.1.5
+
+Vector 0.63.0 (`docker.io/timberio/vector`, tag `0.63.0-debian`).
+
+- The icon names its source, Vector's press kit, and its license, MPL-2.0.
+
 # 0.1.4
 
 Vector 0.63.0 (`docker.io/timberio/vector`, tag `0.63.0-debian`).

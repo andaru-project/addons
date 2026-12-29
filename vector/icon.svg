@@ -1,4 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 38">
+  <!--
+    Vector's mark, rescaled onto a tile, from
+    https://github.com/vectordotdev/vector/blob/6c94aad0f55b8e50b624f50c9d656f26637c2bb9/website/static/press/vector-icon.svg
+    Copyright (c) 2020 Vector Authors <vector@datadoghq.com>. License: MPL-2.0.
+    This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+    distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+  -->
   <rect width="38" height="38" rx="8.55" fill="#1c2440"/>
   <path fill="#10e7ff" d="M28.1 11.34 32 11.34 22.71 26.66 20.79 23.49ZM15.24 26.58 24.47 11.34 19.87 11.34 15.33 18.79 10.79 11.34 6 11.34Z"/>
 </svg>

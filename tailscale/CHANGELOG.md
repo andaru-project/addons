@@ -1,3 +1,9 @@
+# 1.0.4
+
+Tailscale 1.104.7 (`ghcr.io/tailscale/tailscale`, tag `v1.104.7`).
+
+- A neutral icon of Andaru's own in place of Tailscale's mark.
+
 # 1.0.3
 
 Tailscale 1.104.7 (`ghcr.io/tailscale/tailscale`, tag `v1.104.7`).

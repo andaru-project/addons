@@ -12,7 +12,7 @@
   "description": {
     "i18n": "description"
   },
-  "version": "1.0.3",
+  "version": "1.0.4",
   "application": {
     "name": "Tailscale",
     "version": "1.104.7"

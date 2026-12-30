@@ -157,7 +157,7 @@
   },
   {
    "name": "cook",
-   "title": "Cookie",
+   "title": "Cookie (cook)",
    "description": "The value of a cookie with the given name in the Cookie header. A condition tries every cookie of that name until one matches.",
    "category": "http",
    "args": [
@@ -199,7 +199,7 @@
   },
   {
    "name": "cookie",
-   "title": "Cookie",
+   "title": "Cookie (cookie)",
    "description": "The value of a cookie with the given name in the Cookie header. A condition tries every cookie of that name until one matches.",
    "category": "http",
    "args": [

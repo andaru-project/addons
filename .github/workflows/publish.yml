@@ -67,6 +67,17 @@ jobs:
           path: site
           if-no-files-found: error
 
+      # In an artifact of its own: the signing job refuses a file in the site that the index does not list.
+      - name: Build the web page
+        run: sh .github/build-page.sh site page
+
+      - name: Hand the web page to the signing job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page
+          path: page
+          if-no-files-found: error
+
   sign:
     name: verify and sign
     needs: build
@@ -104,6 +115,16 @@ jobs:
           openssl pkeyutl -sign -rawin -inkey "$key" -in site/catalog.json -out site/catalog.json.sig
           openssl pkey -in "$key" -pubout -out site/catalog.pub
           openssl pkeyutl -verify -rawin -pubin -inkey site/catalog.pub -in site/catalog.json -sigfile site/catalog.json.sig
+
+      - name: Fetch the web page
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: page
+          path: page
+
+      # Outside the signed index, as catalog.pub is: appliances read only the index, its signature and the files it lists.
+      - name: Add the web page and the license
+        run: cp page/index.html page/LICENSE.txt site/
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

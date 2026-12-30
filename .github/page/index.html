@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Andaru add-ons</title>
+  <meta name="description" content="Extra software for the Andaru firewall, installed from its web interface.">
+  <meta name="theme-color" content="#152330">
+  <link rel="canonical" href="https://addons.andaru.io/">
+  <link rel="icon" href="https://andaru.io/assets/andaru-icon.svg" type="image/svg+xml">
+
+  <meta property="og:title" content="Andaru add-ons">
+  <meta property="og:description" content="Extra software for the Andaru firewall, installed from its web interface.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://addons.andaru.io/">
+
+  <link rel="stylesheet" href="https://andaru.io/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Andaru add-ons home">
+        <img src="https://andaru.io/assets/andaru-icon.svg" alt="" width="28" height="28" class="brand-mark">
+        <span class="brand-name">Andaru <span class="brand-sub">add-ons</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#addons">Add-ons</a>
+        <a href="#install">Install</a>
+        <a href="https://andaru.io/">Andaru firewall</a>
+        <a class="nav-github" href="https://github.com/andaru-project/addons" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero" aria-labelledby="hero-heading">
+      <div class="container">
+        <h1 id="hero-heading">Add-ons for the Andaru firewall.</h1>
+        <p class="lead">
+          Extra software for your firewall. Each add-on runs in its own container, and you
+          install and set it up in Andaru's web interface.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="addons" aria-labelledby="addons-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="addons-heading">Available add-ons</h2>
+        </div>
+        <div class="grid-3">
+<!-- add-ons -->
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-surface" id="install" aria-labelledby="install-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="install-heading">Install an add-on</h2>
+        </div>
+        <ol class="steps">
+          <li>In Andaru, open <strong>System › Add-ons</strong>.</li>
+          <li>Choose <strong>Install</strong> on the add-on. Andaru downloads it, checks it and installs it turned off.</li>
+          <li>Set it up. Once the download has finished, turn on <strong>Enable add-on</strong> and choose <strong>Save settings</strong>.</li>
+          <li>Open <strong>Review and apply</strong> and apply the change. When the add-on has started, choose <strong>Confirm</strong>: without it, Andaru undoes the change after a short time.</li>
+        </ol>
+        <p>
+          Missing something?
+          <a href="https://github.com/andaru-project/addons#propose-an-add-on" target="_blank" rel="noopener">Propose an add-on</a>.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="catalog-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="catalog-heading">The catalog</h2>
+          <p class="section-intro">
+            Andaru downloads the <a href="catalog.json">catalog</a> from this site and checks
+            its <a href="catalog.json.sig">signature</a> with the
+            <a href="catalog.pub">public key</a> that ships in Andaru. It downloads each
+            add-on's container image from its registry, by the digest in the catalog.
+          </p>
+        </div>
+        <p>
+          The catalog is under <a href="LICENSE.txt">AGPL-3.0-or-later</a>, except for
+          <a href="vector/icon.svg">Vector's icon</a>, which is under
+          <a href="https://www.mozilla.org/MPL/2.0/" target="_blank" rel="noopener">MPL-2.0</a>.
+          The software an add-on installs has its own license. Product names and marks
+          belong to their owners.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span class="footer-brand">
+        <img src="https://andaru.io/assets/andaru-icon.svg" alt="" width="20" height="20">
+        <span>Andaru Project</span>
+      </span>
+      <div class="footer-links">
+        <a href="https://andaru.io/">Andaru firewall</a>
+        <a href="https://github.com/andaru-project/addons" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/andaru-project/addons/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="LICENSE.txt">License</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

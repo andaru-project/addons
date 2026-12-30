@@ -44,6 +44,23 @@ MEANINGS = {
 # Match methods per value kind; the first is the default.
 STRING_MATCHES = ["str", "beg", "end", "sub", "dir", "dom", "reg", "len"]
 INTEGER_MATCHES = ["eq", "ge", "gt", "le", "lt"]
+
+# What the settings pages call each match method, with HAProxy's own name after it.
+MATCH_TITLES = {
+    "str": "Equals (str)",
+    "beg": "Starts with (beg)",
+    "end": "Ends with (end)",
+    "sub": "Contains (sub)",
+    "dir": "Matches a path part (dir)",
+    "dom": "Matches a domain part (dom)",
+    "reg": "Regular expression (reg)",
+    "len": "Has the length (len)",
+    "eq": "Equals (eq)",
+    "ge": "At least (ge)",
+    "gt": "More than (gt)",
+    "le": "At most (le)",
+    "lt": "Less than (lt)",
+}
 METHODS = ["GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH"]
 
 # INTEGER_VALUE is an integer, or with eq a range such as 1000:2000, as a condition's value. Values are whole numbers:
@@ -266,13 +283,13 @@ def criterion(cat, c, where):
     for i, s in enumerate(strings):
         if match == "len":
             if not only(s, DIGITS, 1, 18) or int(s) > 65535:
-                return None, msg("length", index = i)
+                return None, msg("length", value = q(s))
             values.append(s)
             continue
         word, err = quote(s)
         if err != None:
-            # quote's refusal, with the value's place in the list.
-            return None, msg("strings." + err["i18n"].removeprefix("messages."), index = i, **err.get("args", {}))
+            # quote's refusal, with the value's place in the list, as people count.
+            return None, msg("strings." + err["i18n"].removeprefix("messages."), index = i + 1, **err.get("args", {}))
         values.append(word)
     return expr + flags + " -- " + " ".join(values), None
 
@@ -307,7 +324,7 @@ def condition_fields(cat, kind):
 
     def enum_options(field, values):
         # By position: a value such as the delimiter & is no key.
-        return [{"value": v, "title": text("%s.%d" % (field, i), v)} for i, v in enumerate(values)]
+        return [{"value": v, "title": text("%s.%d" % (field, i), MATCH_TITLES.get(v, v))} for i, v in enumerate(values)]
 
     offered = [e for e in cat["entries"] if "excluded" not in e and kind in kinds(e)]
 
@@ -320,9 +337,9 @@ def condition_fields(cat, kind):
     for e in offered:
         description = e["description"]
         if e.get("tls") == "terminated":
-            description += " Only on https and tcp-tls frontends, which terminate TLS."
+            description += " Only on HTTPS frontends and on TCP frontends with TLS terminated here."
         elif e.get("tls") == "clienthello":
-            description += " Only on tcp frontends, which pass TLS through."
+            description += " Only on TCP frontends, which pass TLS through."
         key = "fetch." + e["name"]
         o = {"value": e["name"], "title": text(key + ".title", e["title"]), "description": text(key + ".description", description),
              "group": text("group." + e["category"], category_title(e["category"]))}

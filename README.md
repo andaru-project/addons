@@ -1,57 +1,80 @@
-# Andaru add-on catalog
+# Andaru add-ons
 
-This repository is the catalog of add-ons that [Andaru](https://github.com/andaru-project/andaru) appliances can install. Each add-on is a digest-pinned container image plus a manifest that describes its settings, interfaces, storage and logs.
+Add-ons are extra software that an [Andaru](https://andaru.io/) firewall can run. Each one runs in its own container, and you install and set it up in Andaru's web interface.
 
-Appliances download the catalog from <https://addons.andaru.io/>. They accept it only when `catalog.json` carries a valid Ed25519 signature from the key whose public half ships in the Andaru image. That public key is also in [`catalog.pub`](catalog.pub).
+| Add-on | What it does |
+| --- | --- |
+| [HAProxy](haproxy/) | Load balancer and reverse proxy for HTTP, HTTPS, HTTP/3 and TCP. |
+| [Tailscale](tailscale/) | Mesh VPN: connects the firewall to your tailnet. |
+| [Vector](vector/) | Sends the firewall's logs to Loki, Elasticsearch, OpenSearch and others. |
 
-## Layout
+<https://addons.andaru.io/> shows the same add-ons with their versions and the access each one needs.
+
+## Install an add-on
+
+1. In Andaru, open **System › Add-ons**.
+2. Choose **Install** on the add-on. Andaru downloads it, checks it and installs it turned off.
+3. Set it up. Once the download has finished, turn on **Enable add-on** and choose **Save settings**.
+4. Open **Review and apply** and apply the change. When the add-on has started, choose **Confirm**: without it, Andaru undoes the change after a short time.
+
+## Propose an add-on
+
+[Open an issue](https://github.com/andaru-project/addons/issues/new) that says what the software would do on a firewall, and names its container image. An add-on gets into the catalog through a reviewed pull request.
+
+## Add or update an add-on
 
 Each add-on is one directory named after its slug:
 
 ```text
 <slug>/
-  manifest.json     required: the add-on manifest (v1)
-  icon.svg          optional: static SVG, at most 64 KiB
-  CHANGELOG.md      optional: release notes in Markdown, at most 1 MiB
-  i18n/<locale>.json  texts for {"i18n": "key"} references: every text the manifest shows is one, with en.json
-  scripts/<name>.star optional: Starlark scripts Andaru runs, such as render and reload handlers, and their tests
-  data/<name>       optional: files the scripts read
+  manifest.json          required: settings, interfaces, storage, access and logs
+  i18n/<locale>.json     the texts the manifest and the scripts refer to; en.json is required for them
+  icon.svg               optional: static SVG, at most 64 KiB
+  CHANGELOG.md           optional: release notes in Markdown, at most 1 MiB
+  scripts/<name>.star    optional: Starlark scripts Andaru runs, such as render and reload handlers, and their tests
+  data/<name>            optional: files the scripts read
 ```
 
-Scripts are reviewed with the manifest, in the same pull request; their contract is in Andaru's [add-on scripts design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-30-addon-scripts-design.md). An add-on directory may also hold files that are not part of the catalog, such as `haproxy/`'s README and `check.sh`. CI lints and publishes only the files above, and a directory without `manifest.json` is not in the catalog yet. Top-level files such as this README and directories starting with `.` are ignored. The manifest contract is in Andaru's [add-ons design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-27-addons-design.md).
+Only these files go into the catalog. A directory may hold others, such as `haproxy/README.md` and `haproxy/check.sh`, and one without `manifest.json` is not in the catalog. The easiest start is a copy of an existing add-on. Andaru's [add-ons design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-27-addons-design.md) and [add-on scripts design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-30-addon-scripts-design.md) give the background; `andaru-addon-lint` decides what is valid.
 
-## Adding or updating an add-on
+1. **Pin the image.** `runtime.image` is the digest of the multi-architecture index (`<registry>/<repo>@sha256:…`), which must cover `linux/amd64` and `linux/arm64`. `runtime.imageTag` is the exact release tag that names that digest today (`3.2.28`), not a floating one (`3.2`). If the image has no release tag, repeat the digest.
+2. **Set the versions.** Raise `version` with every change to the add-on, and `application.version` when the software itself changes. Describe what changes for users in `CHANGELOG.md`.
+3. **Write texts as keys.** Every text the add-on shows is an `{"i18n": "key"}` reference with its English in `i18n/en.json`, so it can be translated. Only `name` and `application.name`, which are product names, stay plain. [AGENTS.md](AGENTS.md) has the details.
+4. **Declare access.** An add-on runs rootless, with no capabilities or devices. One that needs more declares `systemAccess`, and one that reads the firewall's logs declares `journalAccess`. Both take `reasons`, one short action each ("Create the tailscale0 network interface"), which Andaru shows before the add-on is installed.
+5. **Check it**, as the next section says, and open a pull request.
 
-1. Pin `runtime.image` to the multi-arch index digest (`<registry>/<repo>@sha256:…`). It must cover `linux/amd64` and `linux/arm64`.
-2. Set `runtime.imageTag` to the upstream tag that resolves to that digest today: an exact release tag (`3.2.28`), not a floating one (`3.2`) that moves with every upstream patch. If the image has no release tag, repeat the digest. Docker's official images still rebuild an exact tag in place when its base image changes. The registry check then fails for an add-on a pull request changes: pin the digest the tag names now, and rerun the add-on's checks (`haproxy/check.sh` for HAProxy).
-3. Bump `version`, update `application.version` and add a `CHANGELOG.md` entry.
-   Write every text the add-on shows (titles, descriptions, options, reasons) as an `{"i18n": "key"}` reference, with its
-   English in `i18n/en.json`: the lint refuses English in the manifest, so everything can be translated. Only `name` and
-   `application.name`, product names, stay plain.
-   An add-on runs rootless, with no capabilities or devices, unless it declares `systemAccess` with the reasons it
-   needs more: `reasons`, one short action per thing it does with that access ("Create the tailscale0 network
-   interface"). Andaru marks such an add-on Privileged and lists the reasons on its details page.
-4. Check it locally, on the catalog files only, as CI does:
+### Run the checks
 
-   ```sh
-   andaru=$(sed -n 's/.*andaru-addon-lint@\([0-9a-f]*\).*/\1/p' .github/workflows/lint.yml)
-   catalog=$(mktemp -d)
-   sh .github/collect-catalog.sh "$catalog"
-   go run "github.com/andaru-project/andaru/cmd/andaru-addon-lint@$andaru" -registry "$catalog" <slug>
-   go run "github.com/andaru-project/andaru/cmd/andaru-addon-lint@$andaru" test "$catalog" <slug>
-   ```
+The first command checks the whole catalog, and that the image's tag names the pinned digest. The second runs the add-on's script tests.
 
-5. Open a pull request. CI runs the same lint and script tests on the whole catalog, and the registry check on the add-ons you changed.
+```sh
+slug=haproxy   # your add-on's directory
+andaru=$(sed -n 's/.*andaru-addon-lint@\([0-9a-f]*\).*/\1/p' .github/workflows/lint.yml)
+catalog=$(mktemp -d)
+sh .github/collect-catalog.sh "$catalog"
+go run "github.com/andaru-project/andaru/cmd/andaru-addon-lint@$andaru" -registry "$catalog" "$slug"
+go run "github.com/andaru-project/andaru/cmd/andaru-addon-lint@$andaru" test "$catalog" "$slug"
+```
 
-## Publishing
+HAProxy and Vector also have a `check.sh`, which runs their pinned images. The top of each file lists the programs it needs.
 
-Every push to `main` publishes the catalog in three jobs:
+```sh
+bin=$(mktemp -d)
+GOBIN="$bin" go install "github.com/andaru-project/andaru/cmd/andaru-addon-script@$andaru"
+ADDON_SCRIPT="$bin/andaru-addon-script" sh "$slug/check.sh"
+```
 
-1. **Build:** validates the catalog with `andaru-addon-lint` and writes `catalog.json`, which lists each file's path, size and SHA-256. Its serial is the commit time, and the job refuses a serial that is not above the one already published, so re-running an older run cannot roll appliances back. This job has no access to the signing key.
-2. **Sign:** runs in the `catalog-signing` environment, which only `main` can use. It checks every file against `catalog.json` with `sha256sum` and `jq` alone, then signs the index into `catalog.json.sig` with `openssl`.
-3. **Deploy:** publishes the signed site to GitHub Pages at <https://addons.andaru.io/>.
+CI runs all of this on every pull request, with the image tag check for the add-ons whose manifest changed. That check can fail although you changed nothing about the image: some registries, Docker's official images among them, rebuild a release tag when its base image changes. Pin the digest the tag names now, and run `check.sh` again.
 
-Appliances refuse an index whose signature does not verify, whose serial is lower than the one they already hold, or that lists a file whose hash does not match.
+## How Andaru trusts the catalog
+
+Andaru downloads the catalog from <https://addons.andaru.io/>. It accepts [`catalog.json`](https://addons.andaru.io/catalog.json), the list of every file with its size and SHA-256, only with a valid signature, [`catalog.json.sig`](https://addons.andaru.io/catalog.json.sig). The public key ships in the Andaru image, and is also here as [`catalog.pub`](catalog.pub). Andaru refuses a file that does not match the list, and a catalog older than the one it has. The container images are not on this site: Andaru downloads each from its registry, by the digest in the add-on's manifest.
+
+A push to `main` publishes the catalog in three jobs:
+
+1. **Build:** validates the catalog, runs the script tests, and writes `catalog.json` and the web page. The catalog's serial number is the commit's time and must be above the published one, so an older run cannot publish again. This job has no access to the signing key.
+2. **Sign:** checks every file against `catalog.json` with standard tools and signs it. It runs no code from this repository. The web page, its license and the public key are added after that: they are not part of the signed catalog, and Andaru never reads them.
+3. **Deploy:** publishes the result to GitHub Pages.
 
 ## License
 

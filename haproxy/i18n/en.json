@@ -447,8 +447,8 @@
   "messages.primaryShared": "{primary} is shared itself",
   "messages.sectionStart": "line {line} starts a {section} section; custom text stays within its own section",
   "messages.serverAddress": "{address} is not an IP address or host name",
-  "messages.strings.controlCharacter": "entry {index} of Values, counted from 0: control character {character} is not allowed",
-  "messages.strings.emptyValue": "entry {index} of Values, counted from 0, is empty",
+  "messages.strings.controlCharacter": "value {index}: control character {character} is not allowed",
+  "messages.strings.emptyValue": "value {index} is empty",
   "messages.textControlCharacters": "carriage returns, vertical tabs, form feeds and NUL bytes are not allowed",
   "messages.variableOrConditional": "line {line} starts with {word}; a line may not start with a variable or a conditional block",
   "messages.verifyNeedsHostName": "verify needs the server's host name, to check its certificate against"

@@ -283,13 +283,13 @@ def criterion(cat, c, where):
     for i, s in enumerate(strings):
         if match == "len":
             if not only(s, DIGITS, 1, 18) or int(s) > 65535:
-                return None, msg("length", value = s)
+                return None, msg("length", value = q(s))
             values.append(s)
             continue
         word, err = quote(s)
         if err != None:
-            # quote's refusal, with the value's place in the list.
-            return None, msg("strings." + err["i18n"].removeprefix("messages."), index = i, **err.get("args", {}))
+            # quote's refusal, with the value's place in the list, as people count.
+            return None, msg("strings." + err["i18n"].removeprefix("messages."), index = i + 1, **err.get("args", {}))
         values.append(word)
     return expr + flags + " -- " + " ".join(values), None
 

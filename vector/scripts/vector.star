@@ -14,8 +14,8 @@ METRICS = "127.0.0.1:9598"
 
 # FIREWALL_JOURNAL is the Vector source, and so the checkpoint's directory in DATA_DIR, that reads the packets firewall
 # rules log: Andaru keeps them in a journal of their own, the namespace firewall. The manifest's command deletes the
-# checkpoint, when Vector starts, once vector.yaml does not name the source: selected again, it starts from then on.
-FIREWALL_JOURNAL = "journal_firewall"
+# checkpoint, when Vector starts, once vector.yaml has no such source: selected again, it starts from then on.
+FIREWALL_JOURNAL = "andaru_firewall_journal"
 
 # The Logs screen's sources (logSources in Andaru's internal/engine/logs_api.go), as the remote syslog forwarding
 # matches them (syslogSources, AndaruRootIdentifiers and AndaruServices in internal/render/syslog.go): each is a VRL

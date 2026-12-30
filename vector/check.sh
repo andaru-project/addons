@@ -131,7 +131,7 @@ shipper() {
 # received NAME: the receiver has written both journals' entries NAME.
 received() { grep -qx "box $1" "$dir/out/out.log" && grep -qx "firewall $1" "$dir/out/out.log"; }
 # checkpointed N: each checkpoint is its journal's Nth entry.
-checkpointed() { grep -q ";i=$1;" "$dir/data/journal/checkpoint.txt" && grep -q ";i=$1;" "$dir/data/journal_firewall/checkpoint.txt"; }
+checkpointed() { grep -q ";i=$1;" "$dir/data/journal/checkpoint.txt" && grep -q ";i=$1;" "$dir/data/andaru_firewall_journal/checkpoint.txt"; }
 trap 'podman rm -f -t 0 shipper-$$ receiver-$$ >/dev/null 2>&1; podman rm -f -t 0 net-$$ >/dev/null 2>&1; rm -rf "$work"' EXIT
 podman run -d --name "net-$$" --entrypoint sleep "$image" infinity >/dev/null
 podman run -d --name "receiver-$$" --network "container:net-$$" -v "$dir/receiver:/receiver:ro,z" -v "$dir/out:/out:z" \
@@ -170,15 +170,18 @@ for log in box firewall; do
 	fi
 done
 
-# Without the Firewall source, the next start deletes its checkpoint, and keeps the box's journal's.
+# Without the Firewall source, the next start deletes its checkpoint, although a destination's address holds the source's
+# name, and resumes the box's journal from its own.
 podman rm -f -t 2 "shipper-$$" >/dev/null
-jq '.settings.sources = ["andaru"]' "$work/restart.json" >"$work/without.json"
+jq '.settings.sources = ["andaru"] | .settings.destinations[0].address += "?andaru_firewall_journal"' "$work/restart.json" >"$work/without.json"
 render "$work/without.json" | jq -jr '.["vector.yaml"]' >"$dir/settings/vector.yaml"
 append B3 b 5
 shipper
 wait_for "B3 sent" grep -qx "box B3" "$dir/out/out.log"
-if [ -e "$dir/data/journal_firewall" ] || [ ! -e "$dir/data/journal" ] || grep -qx "firewall B3" "$dir/out/out.log"; then
-	echo "restart check: want the firewall log's checkpoint deleted and its entry not sent" >&2
+if [ -e "$dir/data/andaru_firewall_journal" ] || grep -qx "firewall B3" "$dir/out/out.log" ||
+	[ "$(grep "^box " "$dir/out/out.log")" != "$(printf 'box %s\n' A1 A2 B1 B2 B3)" ]; then
+	echo "restart check: want the firewall log's checkpoint deleted, and only box B3 sent after it, got:" >&2
+	cat "$dir/out/out.log" >&2
 	status=1
 fi
 [ $status != 0 ] || echo "ok restart across boots"

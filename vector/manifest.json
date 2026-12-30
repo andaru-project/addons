@@ -332,7 +332,7 @@
     "command": [
       "/bin/sh",
       "-c",
-      "for d in /var/lib/vector/buffer/v2/*; do [ -d \"$d\" ] || continue; grep -qswF -- \"${d##*/}\" /run/andaru/settings/vector.yaml /run/andaru/settings/custom.yaml; [ $? = 1 ] && rm -rf -- \"$d\"; done; grep -qswF journal_firewall /run/andaru/settings/vector.yaml; [ $? = 1 ] && rm -rf /var/lib/vector/journal_firewall; exec \"$0\" \"$@\"",
+      "for d in /var/lib/vector/buffer/v2/*; do [ -d \"$d\" ] || continue; grep -qswF -- \"${d##*/}\" /run/andaru/settings/vector.yaml /run/andaru/settings/custom.yaml; [ $? = 1 ] && rm -rf -- \"$d\"; done; grep -qsxF \"  andaru_firewall_journal:\" /run/andaru/settings/vector.yaml; [ $? = 1 ] && rm -rf /var/lib/vector/andaru_firewall_journal; exec \"$0\" \"$@\"",
       "/usr/bin/vector",
       "--config-yaml",
       "/run/andaru/settings/vector.yaml",

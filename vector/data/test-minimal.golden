@@ -7,7 +7,7 @@ sources:
     type: journald
     since_now: true
     extra_args: [--merge]
-  journal_firewall:
+  andaru_firewall_journal:
     type: journald
     since_now: true
     extra_args: [--merge]
@@ -17,7 +17,7 @@ sources:
 transforms:
   andaru_logs:
     type: remap
-    inputs: [journal, journal_firewall]
+    inputs: [journal, andaru_firewall_journal]
     source: |
       units = [._SYSTEMD_UNIT]
       if ._PID == "1" { units = push(units, .UNIT) }

@@ -38,6 +38,9 @@ jobs:
           sh .github/collect-catalog.sh "$RUNNER_TEMP/catalog"
           go run "$ADDON_LINT" "$RUNNER_TEMP/catalog"
 
+      - name: Build the web page
+        run: sh .github/build-page.sh "$RUNNER_TEMP/catalog" "$RUNNER_TEMP/page"
+
       - name: Run the add-ons' script tests
         run: go run "$ADDON_LINT" test "$RUNNER_TEMP/catalog"
 

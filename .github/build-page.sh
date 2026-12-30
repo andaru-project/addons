@@ -21,11 +21,13 @@ for m in "$catalog"/*/manifest.json; do
 		+ (if $icon != "" then "            <img src=\"\($icon | @html)\" alt=\"\" width=\"40\" height=\"40\">\n" else "" end)
 		+ "            <h3>\(.name | @html)</h3>\n"
 		+ "            <p>\(.description | text | @html)</p>\n"
-		+ "            <p>\(.application.name | @html) \(.application.version | @html) &middot;\n"
-		+ "              <a href=\"https://github.com/andaru-project/addons/tree/main/\($slug)\" target=\"_blank\" rel=\"noopener\">Source of add-on \(.version | @html)</a></p>\n"
-		+ (if .systemAccess then .systemAccess | access("Privileged, to:") else "" end)
-		+ (if .journalAccess then .journalAccess | access("Reads every log on the firewall, to:") else "" end)
+		+ "            <p>\(.application.name | @html) \(.application.version | @html) &middot; add-on \(.version | @html) &middot;\n"
+		+ "              <a href=\"https://github.com/andaru-project/addons/tree/main/\($slug)\" target=\"_blank\" rel=\"noopener\">Source</a></p>\n"
+		+ (if .systemAccess then .systemAccess | access("Privileged") else "" end)
+		+ (if .journalAccess then .journalAccess | access("Reads every log on the firewall") else "" end)
 		+ "          </article>"' "$m" >>"$cards"
 done
+grep -q "<!-- add-ons -->" "$here/page/index.html"
 sed -e "/<!-- add-ons -->/r $cards" -e '/<!-- add-ons -->/d' "$here/page/index.html" >"$dest/index.html"
-cp "$here/../LICENSE" "$dest/LICENSE"
+# .txt, or GitHub Pages offers it as a download.
+cp "$here/../LICENSE" "$dest/LICENSE.txt"

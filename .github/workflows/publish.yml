@@ -124,7 +124,7 @@ jobs:
 
       # Outside the signed index, as catalog.pub is: appliances read only the index, its signature and the files it lists.
       - name: Add the web page and the license
-        run: cp page/index.html page/LICENSE site/
+        run: cp page/index.html page/LICENSE.txt site/
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

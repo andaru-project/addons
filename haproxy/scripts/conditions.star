@@ -51,8 +51,8 @@ MATCH_TITLES = {
     "beg": "Starts with (beg)",
     "end": "Ends with (end)",
     "sub": "Contains (sub)",
-    "dir": "Contains the path part (dir)",
-    "dom": "Contains the domain part (dom)",
+    "dir": "Matches a path part (dir)",
+    "dom": "Matches a domain part (dom)",
     "reg": "Regular expression (reg)",
     "len": "Has the length (len)",
     "eq": "Equals (eq)",
@@ -283,7 +283,7 @@ def criterion(cat, c, where):
     for i, s in enumerate(strings):
         if match == "len":
             if not only(s, DIGITS, 1, 18) or int(s) > 65535:
-                return None, msg("length", index = i)
+                return None, msg("length", value = s)
             values.append(s)
             continue
         word, err = quote(s)

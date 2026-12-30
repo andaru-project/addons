@@ -111,8 +111,8 @@ def test_criterion_refuses():
         ("bad integer", {"fetch": ["dst_port"], "integers": ["80 || 1"]}, where(HTTP, "http"), msg("integerOrRange", value = repr("80 || 1"))),
         ("range with comparison", {"fetch": ["dst_port"], "integerMatch": ["ge"], "integers": ["1:2"]}, where(HTTP, "http"), msg("integer", index = 0)),
         ("two values with comparison", {"fetch": ["dst_port"], "integerMatch": ["ge"], "integers": ["1", "2"]}, where(HTTP, "http"), msg("integersExactlyOne")),
-        ("bad length", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["a"]}, where(HTTP, "http"), msg("length", index = 0)),
-        ("length too long", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["70000"]}, where(HTTP, "http"), msg("length", index = 0)),
+        ("bad length", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["a"]}, where(HTTP, "http"), msg("length", value = "a")),
+        ("length too long", {"fetch": ["path"], "stringMatch": ["len"], "strings": ["70000"]}, where(HTTP, "http"), msg("length", value = "70000")),
         ("reversed range", {"fetch": ["dst_port"], "integers": ["8080:80"]}, where(HTTP, "http"), msg("integerRangeReversed", value = repr("8080:80"))),
     ]:
         got, err = criterion(CATALOG, cond, w)

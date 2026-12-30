@@ -14,8 +14,8 @@ Add-ons are extra software that an [Andaru](https://andaru.io/) firewall can run
 
 1. In Andaru, open **System › Add-ons**.
 2. Choose **Install** on the add-on. Andaru downloads it, checks it and installs it turned off.
-3. Set it up, turn on **Enable add-on** and choose **Save settings**.
-4. Open **Review and apply** to start it.
+3. Set it up. Once the download has finished, turn on **Enable add-on** and choose **Save settings**.
+4. Open **Review and apply** and apply the change. The add-on starts.
 
 ## Propose an add-on
 
@@ -35,7 +35,7 @@ Each add-on is one directory named after its slug:
   data/<name>            optional: files the scripts read
 ```
 
-Only these files are published. A directory may hold others, such as `haproxy/README.md` and `haproxy/check.sh`, and one without `manifest.json` is not in the catalog. The easiest start is a copy of an existing add-on. Andaru's [add-ons design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-27-addons-design.md) and [add-on scripts design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-30-addon-scripts-design.md) give the background; `andaru-addon-lint` decides what is valid.
+Only these files go into the catalog. A directory may hold others, such as `haproxy/README.md` and `haproxy/check.sh`, and one without `manifest.json` is not in the catalog. The easiest start is a copy of an existing add-on. Andaru's [add-ons design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-27-addons-design.md) and [add-on scripts design](https://github.com/andaru-project/andaru/blob/main/docs/superpowers/specs/2026-11-30-addon-scripts-design.md) give the background; `andaru-addon-lint` decides what is valid.
 
 1. **Pin the image.** `runtime.image` is the digest of the multi-architecture index (`<registry>/<repo>@sha256:…`), which must cover `linux/amd64` and `linux/arm64`. `runtime.imageTag` is the exact release tag that names that digest today (`3.2.28`), not a floating one (`3.2`). If the image has no release tag, repeat the digest.
 2. **Set the versions.** Raise `version` with every change to the add-on, and `application.version` when the software itself changes. Describe what changes for users in `CHANGELOG.md`.
@@ -68,11 +68,11 @@ CI runs all of this on every pull request, with the image tag check for the add-
 
 ## How Andaru trusts the catalog
 
-Andaru downloads the catalog from <https://addons.andaru.io/>. It accepts [`catalog.json`](https://addons.andaru.io/catalog.json), the list of every file with its size and SHA-256, only with a valid signature, [`catalog.json.sig`](https://addons.andaru.io/catalog.json.sig). The public key ships in the Andaru image, and is also here as [`catalog.pub`](catalog.pub). Andaru refuses a file that does not match the list, and a catalog older than the one it has.
+Andaru downloads the catalog from <https://addons.andaru.io/>. It accepts [`catalog.json`](https://addons.andaru.io/catalog.json), the list of every file with its size and SHA-256, only with a valid signature, [`catalog.json.sig`](https://addons.andaru.io/catalog.json.sig). The public key ships in the Andaru image, and is also here as [`catalog.pub`](catalog.pub). Andaru refuses a file that does not match the list, and a catalog older than the one it has. The container images are not on this site: Andaru downloads each from its registry, by the digest in the add-on's manifest.
 
 A push to `main` publishes the catalog in three jobs:
 
-1. **Build:** runs the checks and writes `catalog.json` and the web page. The catalog's serial number is the commit's time and must be above the published one, so an older run cannot publish again. This job has no access to the signing key.
+1. **Build:** validates the catalog, runs the script tests, and writes `catalog.json` and the web page. The catalog's serial number is the commit's time and must be above the published one, so an older run cannot publish again. This job has no access to the signing key.
 2. **Sign:** checks every file against `catalog.json` with standard tools and signs it. It runs no code from this repository. The web page, its license and the public key are added after that: they are not part of the signed catalog, and Andaru never reads them.
 3. **Deploy:** publishes the result to GitHub Pages.
 

@@ -39,8 +39,8 @@
       <div class="container">
         <h1 id="hero-heading">Add-ons for the Andaru firewall.</h1>
         <p class="lead">
-          Extra software your firewall can run, each in its own container. You install
-          and set it up in Andaru's web interface.
+          Extra software for your firewall. Each add-on runs in its own container, and you
+          install and set it up in Andaru's web interface.
         </p>
       </div>
     </section>
@@ -61,11 +61,11 @@
         <div class="section-header">
           <h2 id="install-heading">Install an add-on</h2>
         </div>
-        <ol>
+        <ol class="steps">
           <li>In Andaru, open <strong>System › Add-ons</strong>.</li>
           <li>Choose <strong>Install</strong> on the add-on. Andaru downloads it, checks it and installs it turned off.</li>
-          <li>Set it up, turn on <strong>Enable add-on</strong> and choose <strong>Save settings</strong>.</li>
-          <li>Open <strong>Review and apply</strong> to start it.</li>
+          <li>Set it up. Once the download has finished, turn on <strong>Enable add-on</strong> and choose <strong>Save settings</strong>.</li>
+          <li>Open <strong>Review and apply</strong> and apply the change. The add-on starts.</li>
         </ol>
         <p>
           Missing something?
@@ -79,13 +79,14 @@
         <div class="section-header">
           <h2 id="catalog-heading">The catalog</h2>
           <p class="section-intro">
-            Andaru firewalls download the add-ons from this address, and accept them only
-            with a valid signature: <a href="catalog.json">catalog</a>,
-            <a href="catalog.json.sig">signature</a>, <a href="catalog.pub">public key</a>.
+            Andaru downloads the <a href="catalog.json">catalog</a> from this site and checks
+            its <a href="catalog.json.sig">signature</a> with the
+            <a href="catalog.pub">public key</a> that ships in Andaru. It downloads each
+            add-on's container image from its registry, by the digest in the catalog.
           </p>
         </div>
         <p>
-          The catalog is under <a href="LICENSE">AGPL-3.0-or-later</a>, except for
+          The catalog is under <a href="LICENSE.txt">AGPL-3.0-or-later</a>, except for
           <a href="vector/icon.svg">Vector's icon</a>, which is under
           <a href="https://www.mozilla.org/MPL/2.0/" target="_blank" rel="noopener">MPL-2.0</a>.
           The software an add-on installs has its own license. Product names and marks
@@ -105,7 +106,7 @@
         <a href="https://andaru.io/">Andaru firewall</a>
         <a href="https://github.com/andaru-project/addons" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/andaru-project/addons/issues" target="_blank" rel="noopener">Issues</a>
-        <a href="LICENSE">License</a>
+        <a href="LICENSE.txt">License</a>
       </div>
     </div>
   </footer>

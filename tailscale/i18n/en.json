@@ -3,7 +3,7 @@
   "permissions.logs.title": "Read Tailscale's log",
   "interfaces.tailscale0.title": "Tailscale tunnel",
   "properties.authKey.title": "Auth key",
-  "properties.authKey.description": "Optional key for signing in without a browser. Create one in the [Tailscale admin console](https://login.tailscale.com/admin/settings/keys). Leave it empty to sign in with the login URL in Tailscale's log. Clear a single-use key once Tailscale has signed in: later settings changes would send it again, expired.",
+  "properties.authKey.description": "Optional key for signing in without a browser. Create one in the [Tailscale admin console](https://login.tailscale.com/admin/settings/keys). Leave it empty to sign in with the login URL in Tailscale's log. Clear a single-use key once Tailscale has signed in, so that later settings changes do not send it again.",
   "properties.hostname.title": "Tailnet hostname",
   "properties.hostname.description": "The name this firewall has in your tailnet. Leave it empty to use the firewall's hostname.",
   "properties.advertiseRoutes.title": "Advertised subnet routes",

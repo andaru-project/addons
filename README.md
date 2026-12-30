@@ -15,7 +15,7 @@ Add-ons are extra software that an [Andaru](https://andaru.io/) firewall can run
 1. In Andaru, open **System › Add-ons**.
 2. Choose **Install** on the add-on. Andaru downloads it, checks it and installs it turned off.
 3. Set it up. Once the download has finished, turn on **Enable add-on** and choose **Save settings**.
-4. Open **Review and apply** and apply the change. The add-on starts.
+4. Open **Review and apply** and apply the change. When the add-on has started, choose **Confirm**: without it, Andaru undoes the change after a short time.
 
 ## Propose an add-on
 

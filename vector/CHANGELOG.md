@@ -1,3 +1,10 @@
+# 0.1.7
+
+Vector 0.63.0.
+
+- The Firewall source sends the packets that firewall rules log again. Andaru had moved them to a journal of their own, which the add-on did not read.
+- The Andaru source sends the logs of all of Andaru's own programs, and no longer those of another program that uses one of their names.
+
 # 0.1.6
 
 Vector 0.63.0.

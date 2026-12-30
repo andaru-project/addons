@@ -15,12 +15,17 @@ sources:
     type: journald
     since_now: true
     extra_args: [--merge]
+  journal_firewall:
+    type: journald
+    since_now: true
+    extra_args: [--merge]
+    journal_namespace: firewall
   vector_metrics:
     type: internal_metrics
 transforms:
   andaru_logs:
     type: remap
-    inputs: [journal]
+    inputs: [journal, journal_firewall]
     source: |
       units = [._SYSTEMD_UNIT]
       if ._PID == "1" { units = push(units, .UNIT) }
@@ -30,7 +35,7 @@ transforms:
       }
       units = compact(units)
       addons = filter(units) -> |_i, u| { n = string(u) ?? ""; starts_with(n, "andaru-addon-") && ends_with(n, ".service") && n != "andaru-addon-vector.service" }
-      .andaru_source = if ._TRANSPORT == "kernel" && starts_with(string(.message) ?? "", "andaru ") { "firewall" } else if includes(units, "kea-dhcp4.service") || includes(units, "kea-dhcp6.service") { "dhcp" } else if includes(units, "unbound.service") { "dns" } else if includes(["andaru","andaru-engine","andaru-web","andaru-outbound","andaru-metrics","andaru-update-check"], .SYSLOG_IDENTIFIER) { "andaru" } else if length(addons) > 0 { "addons" } else { abort }
+      .andaru_source = if ._NAMESPACE == "firewall" && includes(units, "andaru-firewall-log.service") { "firewall" } else if includes(units, "kea-dhcp4.service") || includes(units, "kea-dhcp6.service") { "dhcp" } else if includes(units, "unbound.service") { "dns" } else if (._UID == "0" && includes(["andaru","andaru-engine","andaru-update-check","andaru-update-state","andaru-update-trial"], .SYSLOG_IDENTIFIER)) || (includes(["andaru-firewall-log","andaru-metrics","andaru-netplane","andaru-outbound","andaru-web","pfblockerng-core","pfblockerng-outpost"], .SYSLOG_IDENTIFIER) && ._SYSTEMD_UNIT == (string(.SYSLOG_IDENTIFIER) ?? "") + ".service") { "andaru" } else if length(addons) > 0 { "addons" } else { abort }
   andaru_otlp:
     type: remap
     inputs: [andaru_logs]

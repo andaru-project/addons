@@ -12,15 +12,25 @@ DATA_DIR = "/var/lib/vector"
 # METRICS is where Vector serves its own metrics, which the manifest's endpoint names.
 METRICS = "127.0.0.1:9598"
 
+# FIREWALL_JOURNAL is the Vector source, and so the checkpoint's directory in DATA_DIR, that reads the packets firewall
+# rules log: Andaru keeps them in a journal of their own, the namespace firewall. The manifest's command deletes the
+# checkpoint, when Vector starts, once vector.yaml does not name the source: selected again, it starts from then on.
+FIREWALL_JOURNAL = "journal_firewall"
+
 # The Logs screen's sources (logSources in Andaru's internal/engine/logs_api.go), as the remote syslog forwarding
-# matches them (syslogSources in internal/render/syslog.go): each is a VRL condition on a journal entry, where units
-# holds the units the entry is about, as journalctl --unit counts them.
-ANDARU_IDENTIFIERS = ["andaru", "andaru-engine", "andaru-web", "andaru-outbound", "andaru-metrics", "andaru-update-check"]
+# matches them (syslogSources, AndaruRootIdentifiers and AndaruServices in internal/render/syslog.go): each is a VRL
+# condition on a journal entry, where units holds the units the entry is about, as journalctl --unit counts them. Any
+# program can claim an identifier: Andaru's entries come from root, or from the service of that name.
+ANDARU_ROOT_IDENTIFIERS = ["andaru", "andaru-engine", "andaru-update-check", "andaru-update-state", "andaru-update-trial"]
+ANDARU_SERVICES = ["andaru-firewall-log", "andaru-metrics", "andaru-netplane", "andaru-outbound", "andaru-web", "pfblockerng-core", "pfblockerng-outpost"]
 SOURCES = [
-    ("firewall", '._TRANSPORT == "kernel" && starts_with(string(.message) ?? "", "andaru ")'),
+    ("firewall", '._NAMESPACE == "firewall" && includes(units, "andaru-firewall-log.service")'),
     ("dhcp", 'includes(units, "kea-dhcp4.service") || includes(units, "kea-dhcp6.service")'),
     ("dns", 'includes(units, "unbound.service")'),
-    ("andaru", "includes(%s, .SYSLOG_IDENTIFIER)" % json.encode(ANDARU_IDENTIFIERS)),
+    ("andaru", '(._UID == "0" && includes(%s, .SYSLOG_IDENTIFIER)) || (includes(%s, .SYSLOG_IDENTIFIER) && ._SYSTEMD_UNIT == (string(.SYSLOG_IDENTIFIER) ?? "") + ".service")' % (
+        json.encode(ANDARU_ROOT_IDENTIFIERS),
+        json.encode(ANDARU_SERVICES),
+    )),
     ("addons", "length(addons) > 0"),
 ]
 
@@ -94,9 +104,15 @@ def render(ctx):
     # buffer loses them. Acknowledgements would hold the checkpoint until the destinations have the entries, but while
     # a destination with a memory buffer is down, Vector's ordered finalizer keeps every later batch pending, even
     # batches select drops entirely, with no bound on memory; with disk buffers they would gain little.
-    out.append("sources:\n  journal:\n    type: journald\n    since_now: true\n    extra_args: [--merge]\n")
+    journald = "  %s:\n    type: journald\n    since_now: true\n    extra_args: [--merge]\n"
+    journals = ["journal"]
+    out.append("sources:\n" + journald % "journal")
+    if "firewall" in settings["sources"]:
+        # Its folder must exist when Vector starts: journalctl never sees one made later. Andaru makes it before.
+        journals.append(FIREWALL_JOURNAL)
+        out.append(journald % FIREWALL_JOURNAL + "    journal_namespace: firewall\n")
     out.append("  vector_metrics:\n    type: internal_metrics\n")
-    out.append("transforms:\n  andaru_logs:\n    type: remap\n    inputs: [journal]\n    source: |\n")
+    out.append("transforms:\n  andaru_logs:\n    type: remap\n    inputs: [%s]\n    source: |\n" % ", ".join(journals))
     out.extend(["      %s\n" % l for l in select(settings["sources"])])
     if otlp:
         out.append("  andaru_otlp:\n    type: remap\n    inputs: [andaru_logs]\n    source: |\n")

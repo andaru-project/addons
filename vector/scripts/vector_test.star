@@ -139,9 +139,9 @@ def test_journal_read_across_boots():
 
 def test_sources_select_their_entries():
     for sources, want, unwanted in [
-        (["firewall"], ['{ "firewall" } else { abort }'], ["dhcp", "addons ="]),
+        (["firewall"], ['{ "firewall" } else { abort }', "journal_namespace: firewall", "inputs: [journal, andaru_firewall_journal]"], ["dhcp", "addons ="]),
         (["dhcp", "dns"], ['if includes(units, "kea-dhcp4.service") || includes(units, "kea-dhcp6.service") { "dhcp" } else if includes(units, "unbound.service") { "dns" } else { abort }'], ["firewall", "addons ="]),
-        (["andaru"], ['includes(["andaru","andaru-engine","andaru-web","andaru-outbound","andaru-metrics","andaru-update-check"], .SYSLOG_IDENTIFIER) { "andaru" }'], ["addons ="]),
+        (["andaru"], ['"andaru-update-trial"], .SYSLOG_IDENTIFIER)', '"pfblockerng-outpost"], .SYSLOG_IDENTIFIER)', '{ "andaru" } else { abort }', "inputs: [journal]"], ["addons =", "andaru_firewall_journal"]),
         (["addons"], ['n != "andaru-addon-vector.service"', 'if length(addons) > 0 { "addons" } else { abort }'], ["firewall"]),
     ]:
         ctx = base()

@@ -7,12 +7,17 @@ sources:
     type: journald
     since_now: true
     extra_args: [--merge]
+  andaru_firewall_journal:
+    type: journald
+    since_now: true
+    extra_args: [--merge]
+    journal_namespace: firewall
   vector_metrics:
     type: internal_metrics
 transforms:
   andaru_logs:
     type: remap
-    inputs: [journal]
+    inputs: [journal, andaru_firewall_journal]
     source: |
       units = [._SYSTEMD_UNIT]
       if ._PID == "1" { units = push(units, .UNIT) }
@@ -21,7 +26,7 @@ transforms:
         if .MESSAGE_ID == "fc2e22bc6ee647b6b90729ab34a250b1" { units = push(units, .COREDUMP_UNIT) }
       }
       units = compact(units)
-      .andaru_source = if ._TRANSPORT == "kernel" && starts_with(string(.message) ?? "", "andaru ") { "firewall" } else { abort }
+      .andaru_source = if ._NAMESPACE == "firewall" && includes(units, "andaru-firewall-log.service") { "firewall" } else { abort }
 sinks:
   metrics:
     type: prometheus_exporter

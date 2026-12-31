@@ -110,6 +110,7 @@
     "hstsMaxAge": 31536000,
     "http2": true,
     "name": "site",
+    "pfblockerng": true,
     "shared": false,
     "timeoutClient": 60,
     "tlsOptions": "allow-0rtt",

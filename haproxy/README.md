@@ -11,6 +11,7 @@ The add-on runs the official `haproxy` image, HAProxy 3.2 (LTS), unmodified and 
 - **Settings changes reload HAProxy** (`settingsActivation: reload`): Andaru writes the new files, then the `reload` handler sends `reload` to the master CLI and expects `Success=1`. Open TCP connections finish on the old workers; open HTTP/3 connections are cut, since the new workers take over the shared UDP sockets, and clients reconnect. The master holds the inherited sockets, so it checks and loads the new configuration; when HAProxy refuses it, the old workers keep running and the reload fails. Andaru does not show HAProxy's reply.
 - **Certificate renewals:** with the `certificate/renewed` grant, the event handler reloads HAProxy when a certificate its settings name is renewed, so new connections get it at once; open ones fare as on any other reload. A live `set ssl cert` swap needs the certificate's PEM, which a script never sees.
 - **Health:** HAProxy answers on `127.0.0.1:8405`.
+- **pfBlockerNG:** with `pfblockerngAccess`, Andaru mounts the folder of pfBlockerNG's SPOA socket at `/run/andaru/pfblockerng-spoa` and keeps the group that may connect for the container. HAProxy must not change its user or group, which would drop it.
 
 ## Scripts
 
@@ -25,6 +26,7 @@ What the render script writes:
 - network lists in files (`list-N.lst`), loaded with `-n` so HAProxy resolves no entry as a host name, each distinct list once;
 - each TLS frontend's certificates as a crt-list (`crt-<frontend>.lst`), with each certificate's custom options on its line;
 - servers given by host name resolved again while HAProxy runs (`resolvers default`, which HAProxy builds from `/etc/resolv.conf`), so a name that did not resolve at start comes back without a restart; TLS servers by host name get it as SNI, for health checks too (`check-sni`);
+- for a frontend that asks pfBlockerNG: an SPOE filter (`pfblockerng.spoe`) that sends the client's address ahead of the frontend's rules, a rule that refuses every answer but `allow`, and the agent's backend, `_pfblockerng`, on the socket. The variables are `txn.pfb.*`, as with pfBlockerNG's own HAProxy snippets. No rule refuses on `txn.pfb.error`, so requests pass while pfBlockerNG does not answer;
 - a shared frontend merged into its primary: its certificates join the primary's, and its rules follow the primary's;
 - integer conditions with `-m int`, since an ACL keyword of the same name may parse its values otherwise;
 - string values quoted, or refused when they cannot be, and names, addresses and numbers checked before they are written, so a value never becomes a flag or a second word;

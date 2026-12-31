@@ -1,3 +1,9 @@
+# 0.1.6
+
+HAProxy 3.2.28.
+
+- An HTTP or HTTPS frontend can ask pfBlockerNG about each client and refuse one that pfBlockerNG blocks: a client in a Deny group, or one that CrowdSec bans. Turn it on for a frontend with "Ask pfBlockerNG about each client". While pfBlockerNG does not answer, requests pass.
+
 # 0.1.5
 
 HAProxy 3.2.28.

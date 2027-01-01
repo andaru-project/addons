@@ -343,9 +343,8 @@ def test_pfblockerng():
            "\thttp-request deny deny_status 403 if { var(txn.pfb.remediation) -m found } !{ var(txn.pfb.remediation) -m str allow }\n"
     for want in [
         asks,
-        # The folder Andaru mounts for an add-on with pfblockerngAccess. A health check that speaks SPOP: Core counts a
-        # plain connection as an error.
-        "\nbackend _pfblockerng\n\tmode spop\n\toption spop-check\n\ttimeout connect 1s\n\ttimeout server 35s\n" +
+        # The folder Andaru mounts for an add-on with pfblockerngAccess.
+        "\nbackend _pfblockerng\n\tmode spop\n\toption spop-check\n\ttimeout connect 1s\n" +
         "\tserver core unix@/run/andaru/pfblockerng-spoa/spoa.sock check\n",
     ]:
         if want not in cfg:
@@ -360,8 +359,8 @@ def test_pfblockerng():
     if "pfb.error" in cfg:
         fail("a request is refused while pfBlockerNG does not answer:\n%s" % cfg)
     want = "[pfblockerng]\nspoe-agent pfblockerng\n\tgroups check\n\toption var-prefix pfb\n\toption set-on-error error\n" + \
-           "\ttimeout hello 100ms\n\ttimeout idle 30s\n\ttimeout processing 100ms\n\tuse-backend _pfblockerng\n" + \
-           "\tlog global\n\toption dontlog-normal\n\nspoe-group check\n\tmessages check\n\nspoe-message check\n\targs src-ip=src\n"
+           "\ttimeout processing 100ms\n\tuse-backend _pfblockerng\n" + \
+           "\nspoe-group check\n\tmessages check\n\nspoe-message check\n\targs src-ip=src\n"
     if files["pfblockerng.spoe"] != want:
         fail("pfblockerng.spoe is %r" % files["pfblockerng.spoe"])
 
@@ -371,3 +370,10 @@ def test_pfblockerng():
     cfg = config(ctx)["haproxy.cfg"]
     if cfg.count("\nbackend _pfblockerng\n") != 1 or cfg.count(asks) != 2:
         fail("two frontends that ask:\n%s" % cfg)
+
+    # A shared frontend is part of its primary, whose switch counts: one left on the shared frontend does nothing.
+    ctx = base()
+    site = ctx["settings"]["frontends"][0]
+    ctx["settings"]["frontends"].append({"name": "b", "type": site["type"], "shared": True, "primary": site["name"], "pfblockerng": True})
+    if "pfblockerng" in config(ctx)["haproxy.cfg"]:
+        fail("a shared frontend's switch asks pfBlockerNG:\n%s" % config(ctx)["haproxy.cfg"])

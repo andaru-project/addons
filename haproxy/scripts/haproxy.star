@@ -140,10 +140,9 @@ def generate(g):
     for i, b in enumerate(s.get("backends", [])):
         backend(g, "/backends/%d" % i, b)
     if PFB_SPOE in g["files"]:
-        # The health check speaks SPOP: Core counts a plain connection as an error. The server's timeout is above the
-        # agent's idle timeout.
+        # The health check speaks SPOP, so a Core that accepts and does not answer counts as down.
         g["out"].append("\nbackend %s\n" % PFB_BACKEND)
-        for l in ["mode spop", "option spop-check", "timeout connect 1s", "timeout server 35s", "server core unix@%s check" % PFB_SOCKET]:
+        for l in ["mode spop", "option spop-check", "timeout connect 1s", "server core unix@%s check" % PFB_SOCKET]:
             line(g, l)
 
 def kind_of(frontend_type):
@@ -192,12 +191,8 @@ def pfblockerng(g):
         "groups check",
         "option var-prefix pfb",
         "option set-on-error error",
-        "timeout hello 100ms",
-        "timeout idle 30s",
         "timeout processing 100ms",
         "use-backend " + PFB_BACKEND,
-        "log global",
-        "option dontlog-normal",
     ]]) + "\nspoe-group check\n\tmessages check\n\nspoe-message check\n\targs src-ip=src\n"
     line(g, "filter spoe engine pfblockerng config %s%s" % (SETTINGS_DIR, PFB_SPOE))
     line(g, "http-request send-spoe-group pfblockerng check")

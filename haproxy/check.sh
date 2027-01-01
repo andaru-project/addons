@@ -84,6 +84,10 @@ elif ! jq -e -s '.[1] as $want | .[0] as $have | all($want | keys[]; $have[.] ==
 	status=1
 fi
 
+mkdir -p "$work/visitor-pages"
+# File placeholders let HAProxy parse the configured log formats; the built firewall supplies the real pages.
+printf '<!doctype html><title>Test</title>\n' >"$work/visitor-pages/ban.html"
+cp "$work/visitor-pages/ban.html" "$work/visitor-pages/captcha.html"
 for fixture in data/test-*.json; do
 	name=$(basename "$fixture" .json)
 	mkdir -p "$work/$name/settings" "$work/$name/certs"
@@ -100,6 +104,7 @@ for fixture in data/test-*.json; do
 	done
 	chmod -R a+rX "$work/$name"
 	if ! podman run --rm -v "$work/$name/settings:/run/andaru/settings:ro,z" -v "$work/$name/certs:/run/andaru/certs:ro,z" \
+		-v "$work/visitor-pages:/run/andaru/pfblockerng-pages:ro,z" \
 		"$image" haproxy -c -f /run/andaru/settings/haproxy.cfg; then
 		echo "HAProxy refused what the render script writes for $fixture" >&2
 		status=1

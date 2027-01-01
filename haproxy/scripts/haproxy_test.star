@@ -381,6 +381,7 @@ def test_pfblockerng():
 def test_pfblockerng_appsec_and_captcha():
     ctx = base()
     ctx["settings"]["frontends"][0]["pfblockerng"] = True
+    ctx["settings"]["customGlobal"] = "tune.bufsize 32768"
     ctx["pfblockerng"] = {
         "pages": "/run/andaru/pfblockerng-pages",
         "appsec": True,
@@ -393,16 +394,19 @@ def test_pfblockerng_appsec_and_captcha():
     for want in [
         "tune.bufsize 65536",
         "option http-buffer-request",
-        "send-spoe-group pfblockerng check-body if { req.body_size -m int le 51200 }",
+        "send-spoe-group pfblockerng check-body if { req.body_size -m int le 51200 } || !{ req.body_size -m found }",
         "send-spoe-group pfblockerng check if { req.body_size -m int gt 51200 }",
         "if { var(txn.pfb.error) -m found }",
         "redirect code 302 location %[var(txn.pfb.redirect)]",
         "lf-file /run/andaru/pfblockerng-pages/ban.html",
         "lf-file /run/andaru/pfblockerng-pages/captcha.html",
         "Set-Cookie %[var(txn.pfb.captcha_cookie)]",
+        "!{ var(txn.pfb.remediation) -m str allow } || { var(txn.pfb.redirect) -m found }",
     ]:
         if want not in cfg:
             fail("configuration lacks %r:\n%s" % (want, cfg))
+    if cfg.index("tune.bufsize 65536") < cfg.index("tune.bufsize 32768"):
+        fail("the custom buffer size overrides the minimum required for AppSec")
     if cfg.index("redirect code 302 location %[var(txn.pfb.redirect)]") > cfg.index("lf-file /run/andaru/pfblockerng-pages/ban.html"):
         fail("Core's redirect must be obeyed before evaluating its remediation")
     spoe = files["pfblockerng.spoe"]

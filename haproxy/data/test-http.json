@@ -1,4 +1,11 @@
 {
+ "pfblockerng": {
+  "pages": "/run/andaru/pfblockerng-pages",
+  "appsec": true,
+  "captcha": true,
+  "denyOnError": true,
+  "processingMillis": 4000
+ },
  "settings": {
   "backends": [
    {

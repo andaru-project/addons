@@ -113,17 +113,17 @@ def generate(g):
 
     # An unprivileged HAProxy shares each inherited UDP socket among its connections.
     line(g, "tune.quic.socket-owner listener")
-    if (g["pfb"].get("appsec") or g["pfb"].get("captcha")) and any([
-        f.get("pfblockerng") and not f.get("shared") and kind_of(choice(f.get("type"))) == HTTP
-        for f in s.get("frontends", [])
-    ]):
-        # AppSec and CAPTCHA carry HTTP headers and up to 50 KiB of body in a SPOE frame.
-        line(g, "tune.bufsize 65536")
     line(g, "ssl-default-bind-curves %s" % TLS_CURVES)
     line(g, "ssl-default-bind-ciphers %s" % TLS_CIPHERS)
     line(g, "ssl-default-bind-ciphersuites %s" % TLS_CIPHERSUITES)
     line(g, "ssl-default-bind-options prefer-client-ciphers no-tls-tickets ssl-min-ver %s" % TLS_MIN_VERSION[tls_profile])
     text(g, "/customGlobal", s.get("customGlobal"))
+    if (g["pfb"].get("appsec") or g["pfb"].get("captcha")) and any([
+        f.get("pfblockerng") and not f.get("shared") and kind_of(choice(f.get("type"))) == HTTP
+        for f in s.get("frontends", [])
+    ]):
+        # Use the Core-compatible buffer after custom globals: AppSec and CAPTCHA carry headers and up to 50 KiB of body.
+        line(g, "tune.bufsize 65536")
     g["out"].append("\ndefaults\n")
     line(g, "log global")
     line(g, "option dontlognull")

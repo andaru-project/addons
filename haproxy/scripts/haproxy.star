@@ -2,7 +2,7 @@
 # has HAProxy's master load them, and on_event reloads it when a certificate it serves is renewed.
 
 load("conditions.star", "CATALOG", "HTTP", "TCP", "choice", "criterion")
-load("values.star", "check_text", "has_comment", "log_format", "msg", "only", "q", "quote", "server_address")
+load("values.star", "check_text", "first_word", "has_comment", "log_format", "msg", "only", "q", "quote", "server_address")
 
 # Andaru validates the settings against the manifest before render runs: names, enums, ranges, required fields, keys
 # and references are as the manifest declares them, and a string holds no line break. Render checks only what the
@@ -100,6 +100,17 @@ def write_list(g, lines):
         g["files"][g["lists"][content]] = content
     return SETTINGS_DIR + g["lists"][content]
 
+def custom_buffer_size(globals_text):
+    """The last explicit tune.bufsize in the custom global section."""
+    size = 0
+    for text_line in globals_text.split("\n"):
+        words = text_line.lstrip().split(None, 1)
+        if len(words) == 2 and first_word(words[0]) == "tune.bufsize":
+            value = first_word(words[1])
+            if only(value, "0123456789", 1, 10):
+                size = int(value)
+    return size
+
 def generate(g):
     s = g["s"]
     log_level = choice(s.get("logLevel")) or "info"
@@ -117,12 +128,13 @@ def generate(g):
     line(g, "ssl-default-bind-ciphers %s" % TLS_CIPHERS)
     line(g, "ssl-default-bind-ciphersuites %s" % TLS_CIPHERSUITES)
     line(g, "ssl-default-bind-options prefer-client-ciphers no-tls-tickets ssl-min-ver %s" % TLS_MIN_VERSION[tls_profile])
-    text(g, "/customGlobal", s.get("customGlobal"))
+    custom = s.get("customGlobal") or ""
+    text(g, "/customGlobal", custom)
     if (g["pfb"].get("appsec") or g["pfb"].get("captcha")) and any([
         f.get("pfblockerng") and not f.get("shared") and kind_of(choice(f.get("type"))) == HTTP
         for f in s.get("frontends", [])
-    ]):
-        # Use the Core-compatible buffer after custom globals: AppSec and CAPTCHA carry headers and up to 50 KiB of body.
+    ]) and custom_buffer_size(custom) < 65536:
+        # AppSec and CAPTCHA carry headers and up to 50 KiB of body.
         line(g, "tune.bufsize 65536")
     g["out"].append("\ndefaults\n")
     line(g, "log global")

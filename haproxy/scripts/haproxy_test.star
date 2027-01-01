@@ -417,6 +417,15 @@ def test_pfblockerng_appsec_and_captcha():
         if want not in spoe:
             fail("SPOE lacks %r:\n%s" % (want, spoe))
 
+    ctx["settings"]["customGlobal"] = 'tune.bufsize 32768\n"tune.bufsize" "131072" # inherited limit'
+    cfg = config(ctx)["haproxy.cfg"]
+    if "tune.bufsize 65536" in cfg or '"tune.bufsize" "131072"' not in cfg:
+        fail("AppSec replaced a larger custom buffer")
+    ctx["settings"]["customGlobal"] += "\ntune.bufsize 32768"
+    cfg = config(ctx)["haproxy.cfg"]
+    if "tune.bufsize 65536" not in cfg:
+        fail("AppSec did not raise the last custom buffer setting to its minimum")
+
     ctx["pfblockerng"]["denyOnError"] = False
     ctx["pfblockerng"]["captcha"] = False
     cfg = config(ctx)["haproxy.cfg"]

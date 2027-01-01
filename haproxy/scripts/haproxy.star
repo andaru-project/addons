@@ -140,9 +140,11 @@ def generate(g):
     for i, b in enumerate(s.get("backends", [])):
         backend(g, "/backends/%d" % i, b)
     if PFB_SPOE in g["files"]:
-        # The health check speaks SPOP, so a Core that accepts and does not answer counts as down.
+        # The health check speaks SPOP, so a Core that accepts and does not answer counts as down. The server's timeout
+        # is how long an idle connection to Core lives: above the 30 s after which Core closes one, whatever the
+        # timeout of the defaults is.
         g["out"].append("\nbackend %s\n" % PFB_BACKEND)
-        for l in ["mode spop", "option spop-check", "timeout connect 1s", "server core unix@%s check" % PFB_SOCKET]:
+        for l in ["mode spop", "option spop-check", "timeout connect 1s", "timeout server 35s", "server core unix@%s check" % PFB_SOCKET]:
             line(g, l)
 
 def kind_of(frontend_type):

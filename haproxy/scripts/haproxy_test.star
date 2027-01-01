@@ -344,7 +344,7 @@ def test_pfblockerng():
     for want in [
         asks,
         # The folder Andaru mounts for an add-on with pfblockerngAccess.
-        "\nbackend _pfblockerng\n\tmode spop\n\toption spop-check\n\ttimeout connect 1s\n" +
+        "\nbackend _pfblockerng\n\tmode spop\n\toption spop-check\n\ttimeout connect 1s\n\ttimeout server 35s\n" +
         "\tserver core unix@/run/andaru/pfblockerng-spoa/spoa.sock check\n",
     ]:
         if want not in cfg:

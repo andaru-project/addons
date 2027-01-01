@@ -91,6 +91,7 @@ backend _pfblockerng
 	mode spop
 	option spop-check
 	timeout connect 1s
+	timeout server 35s
 	server core unix@/run/andaru/pfblockerng-spoa/spoa.sock check
 ==> list-1.lst <==
 192.168.0.0/16

@@ -377,3 +377,45 @@ def test_pfblockerng():
     ctx["settings"]["frontends"].append({"name": "b", "type": site["type"], "shared": True, "primary": site["name"], "pfblockerng": True})
     if "pfblockerng" in config(ctx)["haproxy.cfg"]:
         fail("a shared frontend's switch asks pfBlockerNG:\n%s" % config(ctx)["haproxy.cfg"])
+
+def test_pfblockerng_appsec_and_captcha():
+    ctx = base()
+    ctx["settings"]["frontends"][0]["pfblockerng"] = True
+    ctx["pfblockerng"] = {
+        "pages": "/run/andaru/pfblockerng-pages",
+        "appsec": True,
+        "captcha": True,
+        "denyOnError": True,
+        "processingMillis": 4000,
+    }
+    files = config(ctx)
+    cfg = files["haproxy.cfg"]
+    for want in [
+        "tune.bufsize 65536",
+        "option http-buffer-request",
+        "send-spoe-group pfblockerng check-body if { req.body_size -m int le 51200 }",
+        "send-spoe-group pfblockerng check if { req.body_size -m int gt 51200 }",
+        "if { var(txn.pfb.error) -m found }",
+        "redirect code 302 location %[var(txn.pfb.redirect)]",
+        "lf-file /run/andaru/pfblockerng-pages/ban.html",
+        "lf-file /run/andaru/pfblockerng-pages/captcha.html",
+        "Set-Cookie %[var(txn.pfb.captcha_cookie)]",
+    ]:
+        if want not in cfg:
+            fail("configuration lacks %r:\n%s" % (want, cfg))
+    if cfg.index("redirect code 302 location %[var(txn.pfb.redirect)]") > cfg.index("lf-file /run/andaru/pfblockerng-pages/ban.html"):
+        fail("Core's redirect must be obeyed before evaluating its remediation")
+    spoe = files["pfblockerng.spoe"]
+    for want in [
+        "timeout processing 4000ms",
+        "args src-ip=src method=method url=url version=req.ver headers=req.hdrs ssl=ssl_fc body=req.body",
+    ]:
+        if want not in spoe:
+            fail("SPOE lacks %r:\n%s" % (want, spoe))
+
+    ctx["pfblockerng"]["denyOnError"] = False
+    ctx["pfblockerng"]["captcha"] = False
+    cfg = config(ctx)["haproxy.cfg"]
+    for unwanted in ["txn.pfb.error", "captcha.html", "txn.pfb.captcha_cookie"]:
+        if unwanted in cfg:
+            fail("configuration has %r with the option off:\n%s" % (unwanted, cfg))

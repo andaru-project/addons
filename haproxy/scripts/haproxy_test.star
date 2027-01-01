@@ -426,9 +426,23 @@ def test_pfblockerng_appsec_and_captcha():
     if "tune.bufsize 65536" not in cfg:
         fail("AppSec did not raise the last custom buffer setting to its minimum")
 
+    for size in ["32768", "131072"]:
+        ctx["settings"]["customGlobal"] = 'tune.bufsize 131072\nsetenv PFB_BUFSIZE %s\ntune.bufsize "$PFB_BUFSIZE"' % size
+        errors = render(ctx).get("errors", [])
+        if len(errors) != 1 or errors[0]["path"] != "/customGlobal" or not matches(errors[0]["message"], msg("pfblockerngBufferSize")):
+            fail("indirect buffer size %s: expected one customGlobal finding, got %r" % (size, errors))
+    ctx["settings"]["customGlobal"] += "\ntune.bufsize 65536"
+    if config(ctx)["haproxy.cfg"].count("tune.bufsize 65536") != 1:
+        fail("an explicit final buffer at the minimum was not kept")
+
     ctx["pfblockerng"]["denyOnError"] = False
     ctx["pfblockerng"]["captcha"] = False
     cfg = config(ctx)["haproxy.cfg"]
     for unwanted in ["txn.pfb.error", "captcha.html", "txn.pfb.captcha_cookie"]:
         if unwanted in cfg:
             fail("configuration has %r with the option off:\n%s" % (unwanted, cfg))
+
+    ctx["pfblockerng"]["appsec"] = False
+    ctx["settings"]["customGlobal"] = 'setenv PFB_BUFSIZE 32768\ntune.bufsize "$PFB_BUFSIZE"'
+    if "tune.bufsize 65536" in config(ctx)["haproxy.cfg"]:
+        fail("inactive integration changed the custom buffer")

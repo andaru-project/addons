@@ -105,10 +105,9 @@ def custom_buffer_size(globals_text):
     size = 0
     for text_line in globals_text.split("\n"):
         words = text_line.lstrip().split(None, 1)
-        if len(words) == 2 and first_word(words[0]) == "tune.bufsize":
-            value = first_word(words[1])
-            if only(value, "0123456789", 1, 10):
-                size = int(value)
+        if words and first_word(words[0]) == "tune.bufsize":
+            value = first_word(words[1]) if len(words) == 2 else ""
+            size = int(value) if only(value, "0123456789", 1, 10) else None
     return size
 
 def generate(g):
@@ -133,9 +132,13 @@ def generate(g):
     if (g["pfb"].get("appsec") or g["pfb"].get("captcha")) and any([
         f.get("pfblockerng") and not f.get("shared") and kind_of(choice(f.get("type"))) == HTTP
         for f in s.get("frontends", [])
-    ]) and custom_buffer_size(custom) < 65536:
-        # AppSec and CAPTCHA carry headers and up to 50 KiB of body.
-        line(g, "tune.bufsize 65536")
+    ]):
+        size = custom_buffer_size(custom)
+        if size == None:
+            bad(g, "/customGlobal", msg("pfblockerngBufferSize"))
+        elif size < 65536:
+            # AppSec and CAPTCHA carry headers and up to 50 KiB of body.
+            line(g, "tune.bufsize 65536")
     g["out"].append("\ndefaults\n")
     line(g, "log global")
     line(g, "option dontlognull")

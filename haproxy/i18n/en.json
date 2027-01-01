@@ -442,6 +442,7 @@
   "messages.integersExactlyOne": "this comparison takes exactly one value",
   "messages.length": "{value} is not a length: enter a whole number from 0 to 65535",
   "messages.network": "{value} is not an address or network",
+  "messages.pfblockerngBufferSize": "Use a number of bytes for the last tune.bufsize in Custom global lines when AppSec or CAPTCHA is configured.",
   "messages.portAlreadyBound": "port {port} is already bound by {frontend}; make one frontend shared",
   "messages.portNoSocket": "port {port} has no listening socket; choose where it listens",
   "messages.portUdp": "{port} is a UDP port, which serves HTTP/3 and works only on an HTTPS frontend",

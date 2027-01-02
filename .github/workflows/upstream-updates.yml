@@ -1,0 +1,96 @@
+name: Check upstream add-on versions
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check and validate updates without opening pull requests
+        type: boolean
+        default: true
+
+concurrency:
+  group: upstream-addon-updates
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  # Same validator as the pull request and catalog workflows.
+  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@83ec58233bb17a782e764bbde70b1e1b756c0076
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: [haproxy, tailscale, vector]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Install ORAS
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install oras.land/oras/cmd/oras@v1.3.4
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Check the release channel
+        id: proposal
+        env:
+          SLUG: ${{ matrix.slug }}
+        run: python3 .github/propose-upstream-update.py "$SLUG"
+
+      - name: Validate the proposed catalog and tag
+        if: steps.proposal.outputs.version != ''
+        env:
+          SLUG: ${{ matrix.slug }}
+        run: |
+          sh .github/collect-catalog.sh "$RUNNER_TEMP/catalog"
+          go run "$ADDON_LINT" -registry "$RUNNER_TEMP/catalog" "$SLUG"
+
+      - name: Check whether this release was declined
+        id: review
+        if: steps.proposal.outputs.version != '' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ matrix.slug }}
+          VERSION: ${{ steps.proposal.outputs.version }}
+        run: |
+          declined=$(gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=closed -f base=main -f head="${GITHUB_REPOSITORY%%/*}:bot/upstream-$SLUG" \
+            --jq '.[] | select(.merged_at == null and .user.login == "github-actions[bot]") | .title')
+          if ! grep -Fxq "Update $SLUG to $VERSION" <<< "$declined"; then
+            echo "propose=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$SLUG $VERSION already has a closed, unmerged proposal."
+          fi
+
+      - name: Open or update the upgrade pull request
+        if: steps.review.outputs.propose == 'true'
+        uses: peter-evans/create-pull-request@9f65713476493cc4f5e5936bffc153e912e103d6 # v8.1.6
+        with:
+          branch: bot/upstream-${{ matrix.slug }}
+          sign-commits: true
+          add-paths: |
+            ${{ matrix.slug }}/manifest.json
+            ${{ matrix.slug }}/CHANGELOG.md
+          commit-message: "Update ${{ matrix.slug }} to ${{ steps.proposal.outputs.version }}"
+          title: "Update ${{ matrix.slug }} to ${{ steps.proposal.outputs.version }}"
+          body: |
+            Update `${{ matrix.slug }}` to upstream version `${{ steps.proposal.outputs.version }}` and pin its image digest.
+
+            Review the upstream changes and approve the catalog checks to run.

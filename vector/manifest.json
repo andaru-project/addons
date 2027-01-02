@@ -12,10 +12,10 @@
   "description": {
     "i18n": "description"
   },
-  "version": "0.1.7",
+  "version": "0.1.8",
   "application": {
     "name": "Vector",
-    "version": "0.63.0"
+    "version": "0.64.0"
   },
   "permissions": [
     {
@@ -326,8 +326,8 @@
     }
   ],
   "runtime": {
-    "image": "docker.io/timberio/vector@sha256:66a72f7c2ba5e0a8a188cf8d5ea50eb7f9802b24150190fed33e577eb60bba54",
-    "imageTag": "0.63.0-debian",
+    "image": "docker.io/timberio/vector@sha256:7082f74b3b403057f75fdde4233a61e91c665b3c94106cd1792b86c2a5042a63",
+    "imageTag": "0.64.0-debian",
     "network": "host",
     "command": [
       "/bin/sh",

@@ -3,7 +3,7 @@
   "requires": [
     {
       "name": "andaru.extension-api",
-      "version": ">=1.1.0 <2.0.0"
+      "version": ">=1.0.0 <2.0.0"
     }
   ],
   "id": "org.andaru.haproxy",
@@ -12,7 +12,7 @@
   "description": {
     "i18n": "description"
   },
-  "version": "0.1.7",
+  "version": "0.1.8",
   "application": {
     "name": "HAProxy",
     "version": "3.2.28"

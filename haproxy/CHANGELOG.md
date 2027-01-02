@@ -1,3 +1,7 @@
+# 0.1.8
+
+- The HAProxy add-on also loads with Andaru extension API 1.0.0. On a development firewall, first install an Andaru build containing [andaru#1180](https://github.com/andaru-project/andaru/pull/1180) that still advertises API 1.1.0. Then update HAProxy to 0.1.8, apply and confirm the change, and install the Andaru build that advertises API 1.0.0.
+
 # 0.1.7
 
 - Frontends that ask pfBlockerNG can use CrowdSec AppSec and CAPTCHA when set up on the firewall. The block and CAPTCHA pages use a browser language pfBlockerNG supports. If pfBlockerNG does not answer, HAProxy lets requests pass unless AppSec is set to refuse them.

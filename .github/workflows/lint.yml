@@ -32,6 +32,9 @@ jobs:
           go-version: stable
           cache: false
 
+      - name: Test upstream release selection
+        run: python3 .github/test-upstream-update.py
+
       # Add-on directories may also hold files outside the catalog: the catalog is only their catalog files.
       - name: Validate the catalog
         run: |

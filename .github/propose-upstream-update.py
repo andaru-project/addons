@@ -22,7 +22,7 @@ def upstream_version(slug, image, current):
     if slug == "tailscale":
         # The stable feed distinguishes published container builds from other packages.
         feed = subprocess.check_output(
-            ["curl", "-fsSL", "--max-time", "30",
+            ["curl", "-fsSL", "--max-time", "30", "--retry", "2", "--retry-max-time", "30",
              "https://pkgs.tailscale.com/stable/?mode=json"]
         )
         return json.loads(feed)["ContainersVersion"]

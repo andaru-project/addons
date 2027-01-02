@@ -45,6 +45,9 @@ frontend site
 	bind quic+fd@7 ssl crt-list /run/andaru/settings/crt-site.lst alpn h3 allow-0rtt tfo
 	timeout client 60s
 	option forwardfor
+	filter spoe engine pfblockerng config /run/andaru/settings/pfblockerng.spoe
+	http-request send-spoe-group pfblockerng check
+	http-request deny deny_status 403 if { var(txn.pfb.remediation) -m found } !{ var(txn.pfb.remediation) -m str allow }
 	http-response set-header Strict-Transport-Security "max-age=31536000"
 	http-response set-header alt-svc 'h3=":443"; ma=86400'
 	acl admin-lan-0 path -m beg -- '/admin'
@@ -83,6 +86,27 @@ backend blog
 	mode http
 	balance roundrobin
 	server b1 192.0.2.20:80 check
+
+backend _pfblockerng
+	mode spop
+	option spop-check
+	timeout connect 1s
+	timeout server 35s
+	server core unix@/run/andaru/pfblockerng-spoa/spoa.sock check
 ==> list-1.lst <==
 192.168.0.0/16
 fd00::/8
+==> pfblockerng.spoe <==
+[pfblockerng]
+spoe-agent pfblockerng
+	groups check
+	option var-prefix pfb
+	option set-on-error error
+	timeout processing 100ms
+	use-backend _pfblockerng
+
+spoe-group check
+	messages check
+
+spoe-message check
+	args src-ip=src

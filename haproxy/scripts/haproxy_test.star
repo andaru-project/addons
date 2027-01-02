@@ -322,3 +322,58 @@ def test_on_event():
     for topic, event in [("certificate/renewed", other), ("other/topic", renewed), ("certificate/renewed", None)]:
         if on_event(ctx, topic, event) != []:
             fail("on_event(%r, %r) = %r" % (topic, event, on_event(ctx, topic, event)))
+
+def test_pfblockerng():
+    ctx = base()
+    site, raw = ctx["settings"]["frontends"]
+    plain = config(ctx)
+    if "pfblockerng" in plain["haproxy.cfg"] or "pfblockerng.spoe" in plain:
+        fail("pfBlockerNG is asked though no frontend says so:\n%s" % plain["haproxy.cfg"])
+
+    # A TCP frontend has no such switch: one left from when it was an HTTP frontend does nothing.
+    raw["pfblockerng"] = True
+    if config(ctx) != plain:
+        fail("a TCP frontend asks pfBlockerNG")
+
+    site["pfblockerng"] = True
+    files = config(ctx)
+    cfg = files["haproxy.cfg"]
+    asks = "\tfilter spoe engine pfblockerng config /run/andaru/settings/pfblockerng.spoe\n" + \
+           "\thttp-request send-spoe-group pfblockerng check\n" + \
+           "\thttp-request deny deny_status 403 if { var(txn.pfb.remediation) -m found } !{ var(txn.pfb.remediation) -m str allow }\n"
+    for want in [
+        asks,
+        # The folder Andaru mounts for an add-on with pfblockerngAccess.
+        "\nbackend _pfblockerng\n\tmode spop\n\toption spop-check\n\ttimeout connect 1s\n\ttimeout server 35s\n" +
+        "\tserver core unix@/run/andaru/pfblockerng-spoa/spoa.sock check\n",
+    ]:
+        if want not in cfg:
+            fail("configuration lacks %r:\n%s" % (want, cfg))
+
+    # pfBlockerNG decides before the administrator's rules, of which an allow rule would end the evaluation.
+    if cfg.index(asks) > cfg.index("\thttp-request deny deny_status 403\n"):
+        fail("the administrator's rule comes before pfBlockerNG's answer:\n%s" % cfg)
+
+    # No request waits long for an answer, and none is refused for a missing one: with no "txn.pfb.error" rule, a request
+    # passes while pfBlockerNG does not answer.
+    if "pfb.error" in cfg:
+        fail("a request is refused while pfBlockerNG does not answer:\n%s" % cfg)
+    want = "[pfblockerng]\nspoe-agent pfblockerng\n\tgroups check\n\toption var-prefix pfb\n\toption set-on-error error\n" + \
+           "\ttimeout processing 100ms\n\tuse-backend _pfblockerng\n" + \
+           "\nspoe-group check\n\tmessages check\n\nspoe-message check\n\targs src-ip=src\n"
+    if files["pfblockerng.spoe"] != want:
+        fail("pfblockerng.spoe is %r" % files["pfblockerng.spoe"])
+
+    # Two frontends that ask share the agent's backend.
+    ctx["settings"]["frontends"].append({"name": "web", "type": ["http"], "binds": [{"port": "http"}], "defaultBackend": "app", "pfblockerng": True})
+    ctx["ports"].append({"name": "http", "protocol": "tcp", "fd": "fd@9"})
+    cfg = config(ctx)["haproxy.cfg"]
+    if cfg.count("\nbackend _pfblockerng\n") != 1 or cfg.count(asks) != 2:
+        fail("two frontends that ask:\n%s" % cfg)
+
+    # A shared frontend is part of its primary, whose switch counts: one left on the shared frontend does nothing.
+    ctx = base()
+    site = ctx["settings"]["frontends"][0]
+    ctx["settings"]["frontends"].append({"name": "b", "type": site["type"], "shared": True, "primary": site["name"], "pfblockerng": True})
+    if "pfblockerng" in config(ctx)["haproxy.cfg"]:
+        fail("a shared frontend's switch asks pfBlockerNG:\n%s" % config(ctx)["haproxy.cfg"])

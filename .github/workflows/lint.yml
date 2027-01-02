@@ -9,9 +9,9 @@ permissions:
 
 env:
   # Same reviewed Andaru commit as publish.yml, so pull requests are checked by the rules that publish.
-  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@27684db06a65d05c7dcb27121477b1508aa98981
+  ADDON_LINT: github.com/andaru-project/andaru/cmd/andaru-addon-lint@83ec58233bb17a782e764bbde70b1e1b756c0076
   # The helper Andaru runs scripts with, from the same commit.
-  ADDON_SCRIPT: github.com/andaru-project/andaru/cmd/andaru-addon-script@27684db06a65d05c7dcb27121477b1508aa98981
+  ADDON_SCRIPT: github.com/andaru-project/andaru/cmd/andaru-addon-script@83ec58233bb17a782e764bbde70b1e1b756c0076
 
 jobs:
   lint:

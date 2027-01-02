@@ -25,6 +25,7 @@ for m in "$catalog"/*/manifest.json; do
 		+ "              <a href=\"https://github.com/andaru-project/addons/tree/main/\($slug)\" target=\"_blank\" rel=\"noopener\">Source</a></p>\n"
 		+ (if .systemAccess then .systemAccess | access("Privileged") else "" end)
 		+ (if .journalAccess then .journalAccess | access("Reads every log on the firewall") else "" end)
+		+ (if .pfblockerngAccess then .pfblockerngAccess | access("Asks pfBlockerNG about clients") else "" end)
 		+ "          </article>"' "$m" >>"$cards"
 done
 grep -q "<!-- add-ons -->" "$here/page/index.html"

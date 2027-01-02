@@ -13,6 +13,12 @@ load("values.star", "check_text", "has_comment", "log_format", "msg", "only", "q
 SETTINGS_DIR = "/run/andaru/settings/"
 CONFIG = "haproxy.cfg"
 
+# pfBlockerNG's Core answers over SPOE on a Unix socket, in the folder Andaru mounts for an add-on with pfblockerngAccess.
+# The names are those of pfBlockerNG's own HAProxy snippets where a rule can see them: the variables are txn.pfb.*.
+PFB_SOCKET = "/run/andaru/pfblockerng-spoa/spoa.sock"
+PFB_SPOE = "pfblockerng.spoe"
+PFB_BACKEND = "_pfblockerng"
+
 # HEALTH is the health check's address, which the manifest's endpoint names.
 HEALTH = "127.0.0.1:8405"
 
@@ -133,6 +139,13 @@ def generate(g):
     frontends(g)
     for i, b in enumerate(s.get("backends", [])):
         backend(g, "/backends/%d" % i, b)
+    if PFB_SPOE in g["files"]:
+        # The health check speaks SPOP, so a Core that accepts and does not answer counts as down. The server's timeout
+        # is how long an idle connection to Core lives: above the 30 s after which Core closes one, whatever the
+        # timeout of the defaults is.
+        g["out"].append("\nbackend %s\n" % PFB_BACKEND)
+        for l in ["mode spop", "option spop-check", "timeout connect 1s", "timeout server 35s", "server core unix@%s check" % PFB_SOCKET]:
+            line(g, l)
 
 def kind_of(frontend_type):
     """kind_of is the rule and backend kind of a frontend type."""
@@ -170,6 +183,24 @@ def frontends(g):
     for f in fronts:
         if not f.get("shared"):
             frontend(g, members[f["name"]])
+
+def pfblockerng(g):
+    """pfblockerng has a frontend ask pfBlockerNG about each client, ahead of its rules, and refuse one that it blocks."""
+
+    # One message with the client's address: pfBlockerNG answers txn.pfb.remediation, allow or ban. With no rule on
+    # txn.pfb.error, a request passes while pfBlockerNG does not answer, as with pfBlockerNG's own snippets.
+    g["files"][PFB_SPOE] = "[pfblockerng]\nspoe-agent pfblockerng\n" + "".join(["\t%s\n" % l for l in [
+        "groups check",
+        "option var-prefix pfb",
+        "option set-on-error error",
+        "timeout processing 100ms",
+        "use-backend " + PFB_BACKEND,
+    ]]) + "\nspoe-group check\n\tmessages check\n\nspoe-message check\n\targs src-ip=src\n"
+    line(g, "filter spoe engine pfblockerng config %s%s" % (SETTINGS_DIR, PFB_SPOE))
+    line(g, "http-request send-spoe-group pfblockerng check")
+
+    # Anything but allow is refused, an answer this version does not know too.
+    line(g, "http-request deny deny_status 403 if { var(txn.pfb.remediation) -m found } !{ var(txn.pfb.remediation) -m str allow }")
 
 def frontend(g, members):
     """frontend writes a primary frontend, merged with its shared ones (members, primary first)."""
@@ -243,6 +274,8 @@ def frontend(g, members):
         line(g, "timeout client %ds" % f["timeoutClient"])
     if kind == HTTP and f.get("forwardedFor"):
         line(g, "option forwardfor")
+    if kind == HTTP and f.get("pfblockerng"):
+        pfblockerng(g)
     if ftype == "https" and f.get("hsts"):
         line(g, "http-response set-header Strict-Transport-Security \"max-age=%d\"" % f["hstsMaxAge"])
     # Browsers move to HTTP/3 on a UDP port number that listens everywhere the TCP ports do: alt-svc names a port on

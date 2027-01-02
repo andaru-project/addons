@@ -3,7 +3,7 @@
   "requires": [
     {
       "name": "andaru.extension-api",
-      "version": ">=1.0.0 <2.0.0"
+      "version": ">=1.1.0 <2.0.0"
     }
   ],
   "id": "org.andaru.haproxy",
@@ -12,7 +12,7 @@
   "description": {
     "i18n": "description"
   },
-  "version": "0.1.5",
+  "version": "0.1.6",
   "application": {
     "name": "HAProxy",
     "version": "3.2.28"
@@ -410,6 +410,32 @@
           "type": "boolean",
           "title": {
             "i18n": "properties.frontends.items.forwardedFor.title"
+          },
+          "default": false,
+          "visibleWhen": [
+            {
+              "property": "type",
+              "in": [
+                "http",
+                "https"
+              ]
+            },
+            {
+              "property": "shared",
+              "in": [
+                "false"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "pfblockerng",
+          "type": "boolean",
+          "title": {
+            "i18n": "properties.frontends.items.pfblockerng.title"
+          },
+          "description": {
+            "i18n": "properties.frontends.items.pfblockerng.description"
           },
           "default": false,
           "visibleWhen": [
@@ -4194,6 +4220,13 @@
     ],
     "settingsActivation": "reload",
     "stopTimeoutSeconds": 10
+  },
+  "pfblockerngAccess": {
+    "reasons": [
+      {
+        "i18n": "pfblockerngAccess.reasons.0"
+      }
+    ]
   },
   "ports": {
     "userDefined": true

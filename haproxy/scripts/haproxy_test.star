@@ -377,3 +377,72 @@ def test_pfblockerng():
     ctx["settings"]["frontends"].append({"name": "b", "type": site["type"], "shared": True, "primary": site["name"], "pfblockerng": True})
     if "pfblockerng" in config(ctx)["haproxy.cfg"]:
         fail("a shared frontend's switch asks pfBlockerNG:\n%s" % config(ctx)["haproxy.cfg"])
+
+def test_pfblockerng_appsec_and_captcha():
+    ctx = base()
+    ctx["settings"]["frontends"][0]["pfblockerng"] = True
+    ctx["settings"]["customGlobal"] = "tune.bufsize 32768"
+    ctx["pfblockerng"] = {
+        "pages": "/run/andaru/pfblockerng-pages",
+        "appsec": True,
+        "captcha": True,
+        "denyOnError": True,
+        "processingMillis": 4000,
+    }
+    files = config(ctx)
+    cfg = files["haproxy.cfg"]
+    for want in [
+        "tune.bufsize 65536",
+        "option http-buffer-request",
+        "send-spoe-group pfblockerng check-body if { req.body_size -m int le 51200 } || !{ req.body_size -m found }",
+        "send-spoe-group pfblockerng check if { req.body_size -m int gt 51200 }",
+        "if { var(txn.pfb.error) -m found }",
+        "redirect code 302 location %[var(txn.pfb.redirect)]",
+        "lf-file /run/andaru/pfblockerng-pages/ban.html",
+        "lf-file /run/andaru/pfblockerng-pages/captcha.html",
+        "Set-Cookie %[var(txn.pfb.captcha_cookie)]",
+        "!{ var(txn.pfb.remediation) -m str allow } || { var(txn.pfb.redirect) -m found }",
+    ]:
+        if want not in cfg:
+            fail("configuration lacks %r:\n%s" % (want, cfg))
+    if cfg.index("tune.bufsize 65536") < cfg.index("tune.bufsize 32768"):
+        fail("the custom buffer size overrides the minimum required for AppSec")
+    if cfg.index("redirect code 302 location %[var(txn.pfb.redirect)]") > cfg.index("lf-file /run/andaru/pfblockerng-pages/ban.html"):
+        fail("Core's redirect must be obeyed before evaluating its remediation")
+    spoe = files["pfblockerng.spoe"]
+    for want in [
+        "timeout processing 4000ms",
+        "args src-ip=src method=method url=url version=req.ver headers=req.hdrs ssl=ssl_fc body=req.body",
+    ]:
+        if want not in spoe:
+            fail("SPOE lacks %r:\n%s" % (want, spoe))
+
+    ctx["settings"]["customGlobal"] = 'tune.bufsize 32768\n"tune.bufsize" "131072" # inherited limit'
+    cfg = config(ctx)["haproxy.cfg"]
+    if "tune.bufsize 65536" in cfg or '"tune.bufsize" "131072"' not in cfg:
+        fail("AppSec replaced a larger custom buffer")
+    ctx["settings"]["customGlobal"] += "\ntune.bufsize 32768"
+    cfg = config(ctx)["haproxy.cfg"]
+    if "tune.bufsize 65536" not in cfg:
+        fail("AppSec did not raise the last custom buffer setting to its minimum")
+
+    for size in ["32768", "131072"]:
+        ctx["settings"]["customGlobal"] = 'tune.bufsize 131072\nsetenv PFB_BUFSIZE %s\ntune.bufsize "$PFB_BUFSIZE"' % size
+        errors = render(ctx).get("errors", [])
+        if len(errors) != 1 or errors[0]["path"] != "/customGlobal" or not matches(errors[0]["message"], msg("pfblockerngBufferSize")):
+            fail("indirect buffer size %s: expected one customGlobal finding, got %r" % (size, errors))
+    ctx["settings"]["customGlobal"] += "\ntune.bufsize 65536"
+    if config(ctx)["haproxy.cfg"].count("tune.bufsize 65536") != 1:
+        fail("an explicit final buffer at the minimum was not kept")
+
+    ctx["pfblockerng"]["denyOnError"] = False
+    ctx["pfblockerng"]["captcha"] = False
+    cfg = config(ctx)["haproxy.cfg"]
+    for unwanted in ["txn.pfb.error", "captcha.html", "txn.pfb.captcha_cookie"]:
+        if unwanted in cfg:
+            fail("configuration has %r with the option off:\n%s" % (unwanted, cfg))
+
+    ctx["pfblockerng"]["appsec"] = False
+    ctx["settings"]["customGlobal"] = 'setenv PFB_BUFSIZE 32768\ntune.bufsize "$PFB_BUFSIZE"'
+    if "tune.bufsize 65536" in config(ctx)["haproxy.cfg"]:
+        fail("inactive integration changed the custom buffer")

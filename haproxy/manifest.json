@@ -12,7 +12,7 @@
   "description": {
     "i18n": "description"
   },
-  "version": "0.1.6",
+  "version": "0.1.7",
   "application": {
     "name": "HAProxy",
     "version": "3.2.28"

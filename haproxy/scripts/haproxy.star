@@ -2,7 +2,7 @@
 # has HAProxy's master load them, and on_event reloads it when a certificate it serves is renewed.
 
 load("conditions.star", "CATALOG", "HTTP", "TCP", "choice", "criterion")
-load("values.star", "check_text", "has_comment", "log_format", "msg", "only", "q", "quote", "server_address")
+load("values.star", "check_text", "first_word", "has_comment", "log_format", "msg", "only", "q", "quote", "server_address")
 
 # Andaru validates the settings against the manifest before render runs: names, enums, ranges, required fields, keys
 # and references are as the manifest declares them, and a string holds no line break. Render checks only what the
@@ -51,6 +51,7 @@ def render(ctx):
     """render turns the settings into haproxy.cfg and the list and crt-list files it reads."""
     g = {
         "s": ctx["settings"],
+        "pfb": ctx.get("pfblockerng", {}),
         "ports": {p["name"]: p for p in ctx["ports"]},
         "certs": {c["id"]: c["files"] for c in ctx["certificates"]},
         "out": [],
@@ -99,6 +100,16 @@ def write_list(g, lines):
         g["files"][g["lists"][content]] = content
     return SETTINGS_DIR + g["lists"][content]
 
+def custom_buffer_size(globals_text):
+    """The last explicit tune.bufsize in the custom global section."""
+    size = 0
+    for text_line in globals_text.split("\n"):
+        words = text_line.lstrip().split(None, 1)
+        if words and first_word(words[0]) == "tune.bufsize":
+            value = first_word(words[1]) if len(words) == 2 else ""
+            size = int(value) if only(value, "0123456789", 1, 10) else None
+    return size
+
 def generate(g):
     s = g["s"]
     log_level = choice(s.get("logLevel")) or "info"
@@ -116,7 +127,18 @@ def generate(g):
     line(g, "ssl-default-bind-ciphers %s" % TLS_CIPHERS)
     line(g, "ssl-default-bind-ciphersuites %s" % TLS_CIPHERSUITES)
     line(g, "ssl-default-bind-options prefer-client-ciphers no-tls-tickets ssl-min-ver %s" % TLS_MIN_VERSION[tls_profile])
-    text(g, "/customGlobal", s.get("customGlobal"))
+    custom = s.get("customGlobal") or ""
+    text(g, "/customGlobal", custom)
+    if (g["pfb"].get("appsec") or g["pfb"].get("captcha")) and any([
+        f.get("pfblockerng") and not f.get("shared") and kind_of(choice(f.get("type"))) == HTTP
+        for f in s.get("frontends", [])
+    ]):
+        size = custom_buffer_size(custom)
+        if size == None:
+            bad(g, "/customGlobal", msg("pfblockerngBufferSize"))
+        elif size < 65536:
+            # AppSec and CAPTCHA carry headers and up to 50 KiB of body.
+            line(g, "tune.bufsize 65536")
     g["out"].append("\ndefaults\n")
     line(g, "log global")
     line(g, "option dontlognull")
@@ -187,20 +209,51 @@ def frontends(g):
 def pfblockerng(g):
     """pfblockerng has a frontend ask pfBlockerNG about each client, ahead of its rules, and refuse one that it blocks."""
 
-    # One message with the client's address: pfBlockerNG answers txn.pfb.remediation, allow or ban. With no rule on
-    # txn.pfb.error, a request passes while pfBlockerNG does not answer, as with pfBlockerNG's own snippets.
+    pfb = g["pfb"]
+    captcha = pfb.get("captcha", False)
+    request = pfb.get("appsec", False) or captcha
+    args = "args src-ip=src"
+    if request:
+        args += " method=method url=url version=req.ver headers=req.hdrs ssl=ssl_fc"
+    groups = "check check-body" if request else "check"
     g["files"][PFB_SPOE] = "[pfblockerng]\nspoe-agent pfblockerng\n" + "".join(["\t%s\n" % l for l in [
-        "groups check",
+        "groups " + groups,
         "option var-prefix pfb",
         "option set-on-error error",
-        "timeout processing 100ms",
+        "timeout processing %dms" % pfb.get("processingMillis", 100),
         "use-backend " + PFB_BACKEND,
-    ]]) + "\nspoe-group check\n\tmessages check\n\nspoe-message check\n\targs src-ip=src\n"
-    line(g, "filter spoe engine pfblockerng config %s%s" % (SETTINGS_DIR, PFB_SPOE))
-    line(g, "http-request send-spoe-group pfblockerng check")
+    ]]) + "\nspoe-group check\n\tmessages check\n\nspoe-message check\n\t" + args + "\n"
+    if request:
+        g["files"][PFB_SPOE] += "\nspoe-group check-body\n\tmessages check-body\n\nspoe-message check-body\n\t" + args + " body=req.body\n"
 
-    # Anything but allow is refused, an answer this version does not know too.
-    line(g, "http-request deny deny_status 403 if { var(txn.pfb.remediation) -m found } !{ var(txn.pfb.remediation) -m str allow }")
+    line(g, "filter spoe engine pfblockerng config %s%s" % (SETTINGS_DIR, PFB_SPOE))
+    if request:
+        line(g, "option http-buffer-request")
+        line(g, "http-request send-spoe-group pfblockerng check-body if { req.body_size -m int le 51200 } || !{ req.body_size -m found }")
+        line(g, "http-request send-spoe-group pfblockerng check if { req.body_size -m int gt 51200 }")
+    else:
+        line(g, "http-request send-spoe-group pfblockerng check")
+    if pfb.get("denyOnError"):
+        line(g, "http-request deny deny_status 403 if { var(txn.pfb.error) -m found }")
+
+    if captcha:
+        line(g, "http-request redirect code 302 location %[var(txn.pfb.redirect)] if { var(txn.pfb.redirect) -m found }")
+    pages = pfb.get("pages")
+    html = "{ req.hdr(Accept) -m sub text/html }"
+    no_cache = 'hdr Cache-Control "no-cache, no-store"'
+    if pages:
+        line(g, 'http-request return status 403 content-type "text/html; charset=utf-8" %s lf-file %s/ban.html if { var(txn.pfb.remediation) -m str ban } %s' % (no_cache, pages, html))
+        line(g, 'http-request return status 403 content-type text/plain %s string "Forbidden\\n" if { var(txn.pfb.remediation) -m str ban }' % no_cache)
+    if captcha:
+        line(g, 'http-request return status 200 content-type "text/html; charset=utf-8" %s lf-file %s/captcha.html if { var(txn.pfb.remediation) -m str captcha } %s' % (no_cache, pages, html))
+        line(g, 'http-request return status 200 content-type text/plain %s string "Captcha required\\n" if { var(txn.pfb.remediation) -m str captcha }' % no_cache)
+        line(g, "http-after-response add-header Set-Cookie %[var(txn.pfb.captcha_cookie)] if { var(txn.pfb.captcha_cookie) -m found }")
+
+    # Refuse an answer this version cannot handle. An absent answer follows the failure action above.
+    fallback = "http-request deny deny_status 403 if { var(txn.pfb.remediation) -m found } !{ var(txn.pfb.remediation) -m str allow }"
+    if pfb:
+        fallback += " || { var(txn.pfb.redirect) -m found }"
+    line(g, fallback)
 
 def frontend(g, members):
     """frontend writes a primary frontend, merged with its shared ones (members, primary first)."""

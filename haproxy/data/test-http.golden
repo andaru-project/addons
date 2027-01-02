@@ -12,6 +12,7 @@ global
 	ssl-default-bind-ciphersuites TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
 	ssl-default-bind-options prefer-client-ciphers no-tls-tickets ssl-min-ver TLSv1.2
 	tune.bufsize 32768
+	tune.bufsize 65536
 
 defaults
 	log global
@@ -46,8 +47,17 @@ frontend site
 	timeout client 60s
 	option forwardfor
 	filter spoe engine pfblockerng config /run/andaru/settings/pfblockerng.spoe
-	http-request send-spoe-group pfblockerng check
-	http-request deny deny_status 403 if { var(txn.pfb.remediation) -m found } !{ var(txn.pfb.remediation) -m str allow }
+	option http-buffer-request
+	http-request send-spoe-group pfblockerng check-body if { req.body_size -m int le 51200 } || !{ req.body_size -m found }
+	http-request send-spoe-group pfblockerng check if { req.body_size -m int gt 51200 }
+	http-request deny deny_status 403 if { var(txn.pfb.error) -m found }
+	http-request redirect code 302 location %[var(txn.pfb.redirect)] if { var(txn.pfb.redirect) -m found }
+	http-request return status 403 content-type "text/html; charset=utf-8" hdr Cache-Control "no-cache, no-store" lf-file /run/andaru/pfblockerng-pages/ban.html if { var(txn.pfb.remediation) -m str ban } { req.hdr(Accept) -m sub text/html }
+	http-request return status 403 content-type text/plain hdr Cache-Control "no-cache, no-store" string "Forbidden\n" if { var(txn.pfb.remediation) -m str ban }
+	http-request return status 200 content-type "text/html; charset=utf-8" hdr Cache-Control "no-cache, no-store" lf-file /run/andaru/pfblockerng-pages/captcha.html if { var(txn.pfb.remediation) -m str captcha } { req.hdr(Accept) -m sub text/html }
+	http-request return status 200 content-type text/plain hdr Cache-Control "no-cache, no-store" string "Captcha required\n" if { var(txn.pfb.remediation) -m str captcha }
+	http-after-response add-header Set-Cookie %[var(txn.pfb.captcha_cookie)] if { var(txn.pfb.captcha_cookie) -m found }
+	http-request deny deny_status 403 if { var(txn.pfb.remediation) -m found } !{ var(txn.pfb.remediation) -m str allow } || { var(txn.pfb.redirect) -m found }
 	http-response set-header Strict-Transport-Security "max-age=31536000"
 	http-response set-header alt-svc 'h3=":443"; ma=86400'
 	acl admin-lan-0 path -m beg -- '/admin'
@@ -99,14 +109,20 @@ fd00::/8
 ==> pfblockerng.spoe <==
 [pfblockerng]
 spoe-agent pfblockerng
-	groups check
+	groups check check-body
 	option var-prefix pfb
 	option set-on-error error
-	timeout processing 100ms
+	timeout processing 4000ms
 	use-backend _pfblockerng
 
 spoe-group check
 	messages check
 
 spoe-message check
-	args src-ip=src
+	args src-ip=src method=method url=url version=req.ver headers=req.hdrs ssl=ssl_fc
+
+spoe-group check-body
+	messages check-body
+
+spoe-message check-body
+	args src-ip=src method=method url=url version=req.ver headers=req.hdrs ssl=ssl_fc body=req.body

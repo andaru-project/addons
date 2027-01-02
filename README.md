@@ -43,6 +43,12 @@ Only these files go into the catalog. A directory may hold others, such as `hapr
 4. **Declare access.** An add-on runs rootless, with no capabilities or devices. One that needs more declares `systemAccess`, one that reads the firewall's logs declares `journalAccess`, and one that asks pfBlockerNG about clients declares `pfblockerngAccess`, which needs `andaru.extension-api` `>=1.1.0`. Each takes `reasons`, one short action each ("Create the tailscale0 network interface"), which Andaru shows before the add-on is installed.
 5. **Check it**, as the next section says, and open a pull request.
 
+### Upstream update proposals
+
+The **Check upstream add-on versions** workflow runs daily at 06:23 UTC. It tracks patches on HAProxy's current maintenance branch, Tailscale's stable container releases, and Vector's released Debian images. Each add-on has one bot-managed PR branch (`bot/upstream-<slug>`). Closing a proposal without merging skips that version and digest on later runs. If a proposal needs additional changes, close it and start a maintainer PR from its commit on a new branch. The bot refreshes its own branches from `main`. The workflow validates the exact tag and its multi-architecture digest before opening or updating a proposal.
+
+Run the workflow manually from `main` to verify upstream availability. **Dry run** is on by default for manual runs. To let the workflow open a PR, turn it off. A maintainer with write access selects **Approve workflows to run** on GitHub Actions bot PRs to start the catalog checks. The repo must allow GitHub Actions to create pull requests.
+
 ### Run the checks
 
 The first command checks the whole catalog, and that the image's tag names the pinned digest. The second runs the add-on's script tests.

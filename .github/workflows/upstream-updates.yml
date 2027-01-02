@@ -1,0 +1,34 @@
+name: Check upstream add-on versions
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check and validate updates without opening pull requests
+        type: boolean
+        default: true
+
+concurrency:
+  group: upstream-addon-updates
+
+permissions: {}
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && inputs.dry_run
+    permissions:
+      contents: read
+    uses: ./.github/workflows/upstream-update-check.yml
+    with:
+      propose: false
+
+  propose:
+    if: github.ref == 'refs/heads/main' && !inputs.dry_run
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/upstream-update-check.yml
+    with:
+      propose: true

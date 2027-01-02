@@ -52,6 +52,7 @@ jobs:
 
       - name: Check whether this image was declined
         id: review
+        shell: bash
         if: steps.proposal.outputs.version != '' && inputs.propose
         env:
           GH_TOKEN: ${{ github.token }}

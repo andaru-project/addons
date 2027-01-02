@@ -32,8 +32,8 @@ def upstream_version(slug, image, current):
     versions = [match[1] for tag in tags.splitlines() if (match := re.fullmatch(pattern, tag))]
     if slug == "haproxy":
         # Follow the catalog's current maintenance series.
-        series = version_key(current)[:2]
-        versions = [version for version in versions if version_key(version)[:2] == series]
+        series = current.rsplit(".", 1)[0] + "."
+        versions = [version for version in versions if version.startswith(series)]
     if not versions:
         raise ValueError(f"No tags found in the supported channel for {image}")
     return max(versions, key=version_key)
@@ -78,13 +78,15 @@ def propose(slug):
     )
     path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{slug}: {current} -> {version} ({image}:{tag}@{digest})")
-    return version
+    return version, digest
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("slug", choices=TAG_FORMATS)
-    version = propose(parser.parse_args().slug)
-    if version and "GITHUB_OUTPUT" in os.environ:
+    proposal = propose(parser.parse_args().slug)
+    if proposal and "GITHUB_OUTPUT" in os.environ:
+        version, digest = proposal
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
             print(f"version={version}", file=outputs)
+            print(f"digest={digest}", file=outputs)

@@ -45,7 +45,7 @@ Only these files go into the catalog. A directory may hold others, such as `hapr
 
 ### Upstream update proposals
 
-The **Check upstream add-on versions** workflow runs daily at 06:23 UTC. It tracks patches on HAProxy's current maintenance branch, Tailscale's stable container releases, and Vector's released Debian images. Each add-on has one bot-managed PR branch (`bot/upstream-<slug>`). Closing a proposal without merging skips that version on later runs. The workflow validates the exact tag and its multi-architecture digest before opening or updating a proposal.
+The **Check upstream add-on versions** workflow runs daily at 06:23 UTC. It tracks patches on HAProxy's current maintenance branch, Tailscale's stable container releases, and Vector's released Debian images. Each add-on has one bot-managed PR branch (`bot/upstream-<slug>`). Closing a proposal without merging skips that version and digest on later runs. If a proposal needs additional changes, close it and start a maintainer PR from its commit on a new branch. The bot refreshes its own branches from `main`. The workflow validates the exact tag and its multi-architecture digest before opening or updating a proposal.
 
 Run the workflow manually from `main` to verify upstream availability. **Dry run** is on by default for manual runs. To let the workflow open a PR, turn it off. A maintainer with write access selects **Approve workflows to run** on GitHub Actions bot PRs to start the catalog checks. The repo must allow GitHub Actions to create pull requests.
 
